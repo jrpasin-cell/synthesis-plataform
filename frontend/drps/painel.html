@@ -79,6 +79,7 @@ tbody tr:last-child td { border-bottom: 0; }
 .pill.p1   { background: var(--leve-bg); color: var(--leve); }
 .pill.p2   { background: var(--warn-bg); color: var(--warn); }
 .pill.p3   { background: var(--sens-bg); color: var(--sens); }
+.pill.med  { background: #FFF8E1; color: #B8860B; }
 
 .score-bar { display: inline-block; width: 80px; height: 8px; background: var(--cinza); border-radius: 4px; overflow: hidden; vertical-align: middle; margin-left: 6px; }
 .score-bar > i { display: block; height: 100%; transition: width 0.3s; }
@@ -677,6 +678,16 @@ function renderConfiabilidade() {
 const LIKERT_LABELS_ESCORES = ['','Nunca','Raramente','Ocasionalmente','Frequentemente','Sempre'];
 const DIST_CORES = ['#2980B9','#27AE60','#F39C12','#E67E22','#C0392B'];
 
+// Classificação em 4 níveis (escala 1–5 corrigida)
+// Baixo < 2.0 · Médio 2.0–2.99 · Alto 3.0–3.99 · Crítico ≥ 4.0
+function gravClass(v) {
+  if (v == null) return null;
+  if (v >= 4.0) return { label: 'Crítico', pill: 'bad',  bar: 'high' };
+  if (v >= 3.0) return { label: 'Alto',    pill: 'warn', bar: 'mid'  };
+  if (v >= 2.0) return { label: 'Médio',   pill: 'med',  bar: 'mid'  };
+  return               { label: 'Baixo',   pill: 'ok',   bar: 'low'  };
+}
+
 function renderEscores() {
   const wrap=document.getElementById('escores-wrap');
   if (!respostas.length){ wrap.innerHTML='<div class="empty-state">Sem respostas ainda.</div>'; return; }
@@ -685,10 +696,14 @@ function renderEscores() {
   const nCols=2+sOrd.length;
 
   const cellG=(v)=>{
-    if(v==null) return '<td style="text-align:center;color:var(--texto-lt)">—</td>';
-    const cls=v>=3.5?'high':v>=2.5?'mid':'low', pct=Math.min(100,Math.max(0,(v/5)*100));
-    const tc=v>=3.5?'pill bad':v>=2.5?'pill warn':'pill ok';
-    return `<td style="text-align:center"><span class="${tc}">${v.toFixed(2)}</span><div class="score-bar ${cls}"><i style="width:${pct}%"></i></div></td>`;
+    if (v==null) return '<td style="text-align:center;color:var(--texto-lt)">—</td>';
+    const gc=gravClass(v);
+    const pct=Math.min(100,Math.max(0,(v/5)*100));
+    return `<td style="text-align:center">
+      <span class="pill ${gc.pill}">${v.toFixed(2)}</span>
+      <div style="font-size:10px;font-weight:700;color:var(--texto-mid);margin-top:3px;letter-spacing:0.03em">${gc.label}</div>
+      <div class="score-bar ${gc.bar}"><i style="width:${pct}%"></i></div>
+    </td>`;
   };
 
   // Distribuição de respostas brutas (lista de respostas para um código de questão)
