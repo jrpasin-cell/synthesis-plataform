@@ -118,6 +118,33 @@ tbody tr:last-child td { border-bottom: 0; }
 .setores-grid { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
 .setor-chip { background: var(--cinza); border: 1px solid var(--cinza-brd); border-radius: 6px; padding: 5px 12px; font-size: 13px; }
 
+/* Controles */
+.controle-cat { margin-bottom: 20px; }
+.controle-cat-titulo {
+  font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.07em;
+  color: var(--azul); background: var(--azul-light); padding: 7px 12px;
+  border-radius: 7px; margin-bottom: 10px;
+}
+.controle-item {
+  display: flex; align-items: center; gap: 10px;
+  padding: 8px 10px; border-radius: 6px; cursor: pointer;
+  transition: background 0.12s;
+}
+.controle-item:hover { background: var(--cinza); }
+.controle-item input[type=checkbox] { width: 16px; height: 16px; accent-color: var(--azul); flex-shrink: 0; cursor: pointer; }
+.controle-item label { font-size: 13.5px; cursor: pointer; flex: 1; }
+.controle-item.checked label { color: var(--azul); font-weight: 600; }
+.controle-item.checked { background: var(--azul-light); }
+
+/* Divergências */
+.div-status { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 600; padding: 3px 9px; border-radius: 6px; }
+.div-ok      { background: var(--ok-bg);  color: #2E7D32; }
+.div-alerta  { background: var(--warn-bg); color: var(--warn); }
+.div-critico { background: var(--sens-bg); color: var(--sens); }
+.div-neutro  { background: var(--cinza);   color: var(--texto-lt); }
+.controles-tags { display: flex; flex-wrap: wrap; gap: 4px; }
+.controle-tag { background: var(--azul-light); color: var(--azul); font-size: 11px; padding: 2px 8px; border-radius: 999px; }
+
 /* Avaliação */
 .aval-setor-wrap { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
 .aval-setor-wrap label { font-size: 11.5px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: var(--texto-mid); white-space: nowrap; }
@@ -233,6 +260,7 @@ tbody tr:last-child td { border-bottom: 0; }
     <div class="painel-tabs">
       <button class="painel-tab active" data-tab="resultados">📊 Resultados</button>
       <button class="painel-tab" data-tab="avaliacao">✏️ Avaliação</button>
+      <button class="painel-tab" data-tab="controles">🛡️ Controles</button>
       <button class="painel-tab" data-tab="matriz">⬛ Matriz de Risco</button>
     </div>
 
@@ -301,6 +329,20 @@ tbody tr:last-child td { border-bottom: 0; }
         <div id="aval-wrap">
           <div class="empty-state">Selecione um setor para ver os tópicos.</div>
         </div>
+      </section>
+    </div>
+
+    <!-- TAB: CONTROLES -->
+    <div id="tab-controles" class="tab-pane">
+      <section class="section">
+        <h3>Controles e Processos Implantados</h3>
+        <div class="desc">Marque os controles já implantados pela empresa. Salvo automaticamente ao marcar/desmarcar.</div>
+        <div id="controles-wrap"></div>
+      </section>
+      <section class="section" style="margin-top:0">
+        <h3>Análise de Divergências</h3>
+        <div class="desc">Cruzamento entre os controles declarados e o nível de risco calculado por tópico.</div>
+        <div id="divergencias-wrap"></div>
       </section>
     </div>
 
@@ -380,6 +422,70 @@ tbody tr:last-child td { border-bottom: 0; }
 <script src="../config.js"></script>
 <script>
 // ============================================================
+//  CATÁLOGO DE CONTROLES IMPLANTADOS
+// ============================================================
+const CONTROLES_CATALOGO = [
+  {
+    categoria: 'Governança e Políticas',
+    controles: [
+      { id: 'gov_canal_escuta',         label: 'Canal de Escuta / Ouvidoria' },
+      { id: 'gov_politica_antiassedio', label: 'Política Antiassédio Formalizada' },
+      { id: 'gov_codigo_etica',         label: 'Código de Ética / Conduta' },
+      { id: 'gov_comite_diversidade',   label: 'Comitê de Diversidade e Inclusão' },
+      { id: 'gov_cipa_psicossocial',    label: 'CIPA com Pauta Psicossocial Ativa' },
+    ]
+  },
+  {
+    categoria: 'Comunicação e Relacionamento',
+    controles: [
+      { id: 'com_pesquisa_clima',        label: 'Pesquisa de Clima Organizacional Periódica' },
+      { id: 'com_politicas_comunicacao', label: 'Políticas de Comunicação Transparentes' },
+      { id: 'com_endomarketing',         label: 'Programa de Endomarketing' },
+    ]
+  },
+  {
+    categoria: 'Carreira',
+    controles: [
+      { id: 'car_plano_cargos',    label: 'Plano de Cargos e Salários' },
+      { id: 'car_pdi',             label: 'Plano de Desenvolvimento Individual (PDI)' },
+      { id: 'car_capacitacao',     label: 'Programa de Capacitação Técnica Contínua' },
+      { id: 'car_reconhecimento',  label: 'Programa Estruturado de Reconhecimento' },
+    ]
+  },
+  {
+    categoria: 'Organização do Trabalho',
+    controles: [
+      { id: 'org_descricao_cargos',        label: 'Descrição Formal de Cargos e Responsabilidades' },
+      { id: 'org_flexibilidade',           label: 'Flexibilidade de Jornada / Home Office Formal' },
+      { id: 'org_rodizio',                 label: 'Rodízio Formal de Tarefas e Funções' },
+      { id: 'org_gestao_participativa',    label: 'Gestão Participativa / Comitê de Melhoria' },
+      { id: 'org_simplificacao_processos', label: 'Programa de Simplificação e Mapeamento de Processos' },
+    ]
+  }
+];
+
+// Mapeamento controle → tópicos que cobre
+const CONTROLE_TOPICOS = {
+  'gov_canal_escuta':          ['T01','T07','T08','T11'],
+  'gov_politica_antiassedio':  ['T01','T08'],
+  'gov_codigo_etica':          ['T01','T07','T11'],
+  'gov_comite_diversidade':    ['T01','T07','T11'],
+  'gov_cipa_psicossocial':     ['T01','T02','T08','T10'],
+  'com_pesquisa_clima':        ['T02','T03','T05','T07','T11'],
+  'com_politicas_comunicacao': ['T03','T04','T12','T13'],
+  'com_endomarketing':         ['T03','T05','T11'],
+  'car_plano_cargos':          ['T04','T05','T07'],
+  'car_pdi':                   ['T04','T05','T06','T09'],
+  'car_capacitacao':           ['T04','T05','T06','T09'],
+  'car_reconhecimento':        ['T05','T07'],
+  'org_descricao_cargos':      ['T04','T06'],
+  'org_flexibilidade':         ['T10','T13'],
+  'org_rodizio':               ['T06','T09'],
+  'org_gestao_participativa':  ['T03','T06','T07'],
+  'org_simplificacao_processos':['T04','T06','T10'],
+};
+
+// ============================================================
 //  MODELO DE CRITÉRIOS (idêntico para os 13 tópicos)
 // ============================================================
 const CRITERIOS = [
@@ -420,6 +526,7 @@ let setoresMap = {}, setoresLista = [];
 let respostas = [];
 let avaliacoesMap = {}; // `${topicoId}::${setorId}` → { id, classificacao, justificativa, respostas_criterios }
 let avalModalTopicoId = null, avalModalSetorId = null, avalClassSel = 0;
+let controlesSet = new Set(); // códigos dos controles marcados
 
 // ============================================================
 //  UTILITÁRIOS
@@ -484,6 +591,7 @@ function computeGravidade() {
       tab.classList.add('active');
       document.getElementById('tab-'+tab.dataset.tab).classList.add('active');
       if (tab.dataset.tab === 'avaliacao') renderAvaliacao();
+      if (tab.dataset.tab === 'controles') renderControles();
       if (tab.dataset.tab === 'matriz')    renderMatriz();
     });
   });
@@ -563,11 +671,13 @@ async function carregarPainel(aplicacaoId) {
   document.getElementById('empresa-ctx').textContent =
     `${aplicacaoAtual.titulo} · status: ${aplicacaoAtual.status} · coleta: ${aplicacaoAtual.status_coleta}`;
 
-  const [setResp, respResp, avalResp] = await Promise.all([
+  const [setResp, respResp, avalResp, ctrlResp] = await Promise.all([
     sb.schema('drps').from('setores').select('id,nome,ordem').eq('aplicacao_id',aplicacaoId).order('ordem').order('nome'),
     sb.schema('drps').from('respostas').select('id,setor_id,cargo,respostas,enviada_em').eq('aplicacao_id',aplicacaoId),
     sb.schema('drps').from('avaliacoes_probabilidade')
-      .select('id,setor_id,topico_id,classificacao,justificativa,respostas_criterios').eq('aplicacao_id',aplicacaoId)
+      .select('id,setor_id,topico_id,classificacao,justificativa,respostas_criterios').eq('aplicacao_id',aplicacaoId),
+    sb.schema('drps').from('controles_implantados')
+      .select('controle_codigo').eq('aplicacao_id',aplicacaoId)
   ]);
   if (setResp.error||respResp.error) { console.error(setResp.error||respResp.error); return; }
 
@@ -576,6 +686,7 @@ async function carregarPainel(aplicacaoId) {
   respostas = respResp.data || [];
   avaliacoesMap = {};
   (avalResp.data||[]).forEach(a=>{ avaliacoesMap[`${a.topico_id}::${a.setor_id}`] = a; });
+  controlesSet = new Set((ctrlResp.data||[]).map(c=>c.controle_codigo));
 
   // Atualiza seletor avaliação
   const setorSel = document.getElementById('aval-setor-sel');
@@ -909,6 +1020,141 @@ async function salvarAvaliacao(topicoId, setorId, classificacao, justificativa, 
 // ============================================================
 //  MATRIZ DE RISCO
 // ============================================================
+// ============================================================
+//  CONTROLES IMPLANTADOS
+// ============================================================
+function renderControles() {
+  const wrap = document.getElementById('controles-wrap');
+  let html = '';
+  CONTROLES_CATALOGO.forEach(cat => {
+    html += `<div class="controle-cat">
+      <div class="controle-cat-titulo">${escapeHtml(cat.categoria)}</div>`;
+    cat.controles.forEach(c => {
+      const checked = controlesSet.has(c.id);
+      html += `<div class="controle-item${checked?' checked':''}" id="ci-${c.id}">
+        <input type="checkbox" id="chk-${c.id}" ${checked?'checked':''} data-codigo="${c.id}">
+        <label for="chk-${c.id}">${escapeHtml(c.label)}</label>
+      </div>`;
+    });
+    html += '</div>';
+  });
+  wrap.innerHTML = html;
+
+  wrap.querySelectorAll('input[type=checkbox]').forEach(chk => {
+    chk.addEventListener('change', () => toggleControle(chk.dataset.codigo, chk.checked));
+  });
+
+  renderDivergencias();
+}
+
+async function toggleControle(codigo, marcar) {
+  if (!aplicacaoAtual || !usuarioAtual) return;
+  try {
+    if (marcar) {
+      const { error } = await sb.schema('drps').from('controles_implantados')
+        .insert({ aplicacao_id: aplicacaoAtual.id, controle_codigo: codigo, registrado_por: usuarioAtual.id });
+      if (error && error.code !== '23505') throw error; // ignora duplicata
+      controlesSet.add(codigo);
+    } else {
+      const { error } = await sb.schema('drps').from('controles_implantados')
+        .delete().eq('aplicacao_id', aplicacaoAtual.id).eq('controle_codigo', codigo);
+      if (error) throw error;
+      controlesSet.delete(codigo);
+    }
+    // Atualiza visual do item
+    const item = document.getElementById(`ci-${codigo}`);
+    if (item) item.className = 'controle-item' + (marcar ? ' checked' : '');
+    renderDivergencias();
+  } catch(err) {
+    showToast('Erro: ' + (err.message || err.code), 'error');
+    // Reverte o checkbox
+    const chk = document.getElementById(`chk-${codigo}`);
+    if (chk) chk.checked = !marcar;
+  }
+}
+
+function renderDivergencias() {
+  const wrap = document.getElementById('divergencias-wrap');
+  if (!respostas.length) {
+    wrap.innerHTML = '<div class="empty-state">Sem respostas para calcular divergências.</div>';
+    return;
+  }
+
+  const gs = computeGravidade();
+
+  // Para cada tópico: gravidade geral (média de todos os setores)
+  const gravGeral = {};
+  topicos.forEach(t => {
+    const qsT = questoes.filter(q => q.topico_id === t.id);
+    gravGeral[t.id] = media(respostas.flatMap(r =>
+      qsT.map(q => { const v = r.respostas?.[q.codigo]; return typeof v === 'number' ? corrigir(v, q.logica) : null; })
+    ));
+  });
+
+  // Inverso: tópico → controles que o cobrem (do catálogo)
+  const topicoControles = {}; // T01 → [{ id, label }]
+  Object.entries(CONTROLE_TOPICOS).forEach(([cid, tcods]) => {
+    // Encontra label
+    let label = cid;
+    CONTROLES_CATALOGO.forEach(cat => { const c = cat.controles.find(x => x.id === cid); if (c) label = c.label; });
+    tcods.forEach(tcod => {
+      if (!topicoControles[tcod]) topicoControles[tcod] = [];
+      topicoControles[tcod].push({ id: cid, label });
+    });
+  });
+
+  let html = `<table><thead><tr>
+    <th>Tópico</th>
+    <th style="text-align:center">Gravidade</th>
+    <th>Controles implantados (relacionados)</th>
+    <th>Status</th>
+  </tr></thead><tbody>`;
+
+  topicos.forEach(t => {
+    const g = gravGeral[t.id];
+    const gc = gravClass(g);
+    const gCell = g != null
+      ? `<span class="pill ${gc.pill}">${g.toFixed(2)}</span><div style="font-size:10px;font-weight:700;color:var(--texto-mid);margin-top:2px">${gc.label}</div>`
+      : '<span class="pill na">—</span>';
+
+    const relacionados = topicoControles[t.codigo] || [];
+    const implantados = relacionados.filter(c => controlesSet.has(c.id));
+    const semDados = g == null;
+    const riscoAlto = g != null && g >= 3.0;
+    const riscoBaixo = g != null && g < 2.0;
+
+    let status = '';
+    if (semDados) {
+      status = '<span class="div-status div-neutro">Sem dados</span>';
+    } else if (riscoBaixo && implantados.length > 0) {
+      status = '<span class="div-status div-ok">✅ Risco baixo — controles adequados</span>';
+    } else if (riscoBaixo) {
+      status = '<span class="div-status div-neutro">Risco baixo</span>';
+    } else if (riscoAlto && implantados.length > 0) {
+      status = '<span class="div-status div-alerta">⚠️ Revisar eficácia — risco elevado mesmo com controles</span>';
+    } else if (riscoAlto) {
+      status = '<span class="div-status div-critico">🔴 Risco elevado sem controles — ação prioritária</span>';
+    } else if (implantados.length > 0) {
+      status = '<span class="div-status div-ok">✅ Controles implantados</span>';
+    } else {
+      status = '<span class="div-status div-neutro">Considerar implantação de controles</span>';
+    }
+
+    const tagsHtml = implantados.length
+      ? `<div class="controles-tags">${implantados.map(c=>`<span class="controle-tag">${escapeHtml(c.label)}</span>`).join('')}</div>`
+      : '<span style="color:var(--texto-lt);font-size:12px">Nenhum controle relacionado marcado</span>';
+
+    html += `<tr>
+      <td><strong>${escapeHtml(t.codigo)}</strong><div style="font-size:11.5px;color:var(--texto-lt);margin-top:2px">${escapeHtml(t.nome)}</div></td>
+      <td style="text-align:center">${gCell}</td>
+      <td>${tagsHtml}</td>
+      <td>${status}</td>
+    </tr>`;
+  });
+
+  wrap.innerHTML = html + '</tbody></table>';
+}
+
 function renderMatriz() {
   const wrap=document.getElementById('matriz-wrap');
   const avaliados=Object.values(avaliacoesMap).filter(a=>a.classificacao);
