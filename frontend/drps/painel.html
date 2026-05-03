@@ -1388,7 +1388,6 @@ function renderAnalise() {
       <th style="text-align:center;min-width:90px">Gravidade<br><small style="font-weight:400;text-transform:none">(Severidade)</small></th>
       <th style="text-align:center;min-width:90px">Probabilidade<br><small style="font-weight:400;text-transform:none">(Ocorrência)</small></th>
       <th style="text-align:center;min-width:100px">Resultado<br><small style="font-weight:400;text-transform:none">(Matriz)</small></th>
-      <th style="min-width:200px">Possíveis Agravos à Saúde Mental</th>
     </tr></thead><tbody>`;
 
   topicos.forEach(t => {
@@ -1417,7 +1416,6 @@ function renderAnalise() {
       <td style="text-align:center">${gravCell}</td>
       <td style="text-align:center">${probCell}</td>
       <td style="text-align:center">${resultCell}</td>
-      <td class="fontes" style="font-size:12px">${escapeHtml(AGRAVOS_SAUDE[t.codigo]||'—')}</td>
     </tr>`;
   });
 
