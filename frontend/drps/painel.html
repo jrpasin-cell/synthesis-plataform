@@ -86,6 +86,24 @@ tbody tr:last-child td { border-bottom: 0; }
 .score-bar.mid  > i { background: var(--warn); }
 .score-bar.low  > i { background: var(--leve); }
 
+/* Escores expandíveis */
+.topico-row { cursor: pointer; }
+.topico-row:hover { background: rgba(200,169,110,0.08) !important; }
+.topico-row td:first-child::before { content: '▶ '; font-size: 10px; color: var(--texto-lt); transition: transform 0.15s; display: inline-block; }
+.topico-row.expanded td:first-child::before { content: '▼ '; color: var(--dourado); }
+.detalhe-row { display: none; }
+.detalhe-row.show { display: table-row; }
+.detalhe-row td { background: var(--azul-light); padding: 0; border-bottom: 2px solid var(--dourado-lt); }
+.detalhe-inner { padding: 14px 18px; overflow-x: auto; }
+.detalhe-inner table { font-size: 12px; background: transparent; }
+.detalhe-inner th { background: rgba(26,46,90,0.07); font-size: 10.5px; }
+.detalhe-inner td { border-bottom: 1px solid rgba(26,46,90,0.08); padding: 7px 10px; }
+.detalhe-inner tbody tr:last-child td { border-bottom: none; }
+.dist-bar { display: flex; gap: 2px; align-items: center; margin-top: 4px; }
+.dist-seg { height: 6px; border-radius: 2px; flex-shrink: 0; }
+.dist-labels { display: flex; gap: 2px; flex-wrap: wrap; margin-top: 3px; }
+.dist-label { font-size: 10px; color: var(--texto-lt); white-space: nowrap; }
+
 .empty-state { padding: 40px 18px; text-align: center; color: var(--texto-lt); font-size: 13.5px; font-style: italic; }
 
 .btn-sm { padding: 6px 13px; border-radius: 6px; font-size: 12.5px; font-weight: 600; font-family: inherit; cursor: pointer; border: 1px solid transparent; display: inline-flex; align-items: center; gap: 5px; }
@@ -472,7 +490,7 @@ function computeGravidade() {
   // Instrumento
   const [topResp, qResp] = await Promise.all([
     sb.schema('drps').from('topicos').select('id,codigo,nome,ordem').eq('versao_instrumento',1).eq('ativo',true).order('ordem'),
-    sb.schema('drps').from('questoes').select('id,codigo,topico_id,logica').eq('versao_instrumento',1).eq('ativo',true)
+    sb.schema('drps').from('questoes').select('id,codigo,topico_id,logica,texto,ordem_topico').eq('versao_instrumento',1).eq('ativo',true).order('ordem_topico')
   ]);
   if (topResp.error||qResp.error) { alert('Erro ao carregar instrumento.'); return; }
   topicos = topResp.data || [];
@@ -656,24 +674,89 @@ function renderConfiabilidade() {
 // ============================================================
 //  ESCORES
 // ============================================================
+const LIKERT_LABELS_ESCORES = ['','Nunca','Raramente','Ocasionalmente','Frequentemente','Sempre'];
+const DIST_CORES = ['#2980B9','#27AE60','#F39C12','#E67E22','#C0392B'];
+
 function renderEscores() {
   const wrap=document.getElementById('escores-wrap');
   if (!respostas.length){ wrap.innerHTML='<div class="empty-state">Sem respostas ainda.</div>'; return; }
   const sIds=[...new Set(respostas.map(r=>r.setor_id))];
   const sOrd=sIds.map(id=>({id,nome:setoresMap[id]||'—'})).sort((a,b)=>a.nome.localeCompare(b.nome));
-  let html=`<table><thead><tr><th>Tópico</th><th style="text-align:center">Geral</th>${sOrd.map(s=>`<th style="text-align:center">${escapeHtml(s.nome)}</th>`).join('')}</tr></thead><tbody>`;
+  const nCols=2+sOrd.length;
+
   const cellG=(v)=>{
     if(v==null) return '<td style="text-align:center;color:var(--texto-lt)">—</td>';
     const cls=v>=3.5?'high':v>=2.5?'mid':'low', pct=Math.min(100,Math.max(0,(v/5)*100));
     const tc=v>=3.5?'pill bad':v>=2.5?'pill warn':'pill ok';
     return `<td style="text-align:center"><span class="${tc}">${v.toFixed(2)}</span><div class="score-bar ${cls}"><i style="width:${pct}%"></i></div></td>`;
   };
+
+  // Distribuição de respostas brutas (lista de respostas para um código de questão)
+  const distHtml=(lista, codigo)=>{
+    const vals=[1,2,3,4,5].map(v=>lista.filter(r=>r.respostas?.[codigo]===v).length);
+    const total=vals.reduce((a,b)=>a+b,0);
+    if (!total) return '<span style="color:var(--texto-lt);font-size:11px">—</span>';
+    const segs=vals.map((n,i)=>n?`<div class="dist-seg" style="width:${Math.max(4,Math.round(n/total*80))}px;background:${DIST_CORES[i]}" title="${LIKERT_LABELS_ESCORES[i+1]}: ${n}"></div>`:'').join('');
+    const labels=vals.map((n,i)=>n?`<span class="dist-label">${LIKERT_LABELS_ESCORES[i+1].slice(0,3)}: ${n}</span>`:'').join('');
+    return `<div class="dist-bar">${segs}</div><div class="dist-labels">${labels}</div>`;
+  };
+
+  let html=`<table>
+    <thead><tr>
+      <th>Tópico</th>
+      <th style="text-align:center">Geral</th>
+      ${sOrd.map(s=>`<th style="text-align:center">${escapeHtml(s.nome)}</th>`).join('')}
+    </tr></thead>
+    <tbody>`;
+
   topicos.forEach(t=>{
-    const qsT=questoes.filter(q=>q.topico_id===t.id);
+    const qsT=questoes.filter(q=>q.topico_id===t.id).sort((a,b)=>a.ordem_topico-b.ordem_topico);
     const g=(lista)=>media(lista.flatMap(r=>qsT.map(q=>{const v=r.respostas?.[q.codigo];return typeof v==='number'?corrigir(v,q.logica):null;})));
-    html+=`<tr><td>${escapeHtml(t.codigo)} — ${escapeHtml(t.nome)}</td>${cellG(g(respostas))}${sOrd.map(s=>cellG(g(respostas.filter(r=>r.setor_id===s.id)))).join('')}</tr>`;
+
+    // Linha do tópico (clicável)
+    html+=`<tr class="topico-row" data-topico="${t.id}">
+      <td><strong>${escapeHtml(t.codigo)}</strong> — ${escapeHtml(t.nome)}</td>
+      ${cellG(g(respostas))}
+      ${sOrd.map(s=>cellG(g(respostas.filter(r=>r.setor_id===s.id)))).join('')}
+    </tr>`;
+
+    // Linha de detalhe (questões) — inicialmente oculta
+    let det=`<table style="width:100%"><thead><tr>
+      <th style="min-width:220px">Questão</th>
+      <th style="text-align:center;min-width:80px">Geral</th>
+      ${sOrd.map(s=>`<th style="text-align:center;min-width:90px">${escapeHtml(s.nome)}</th>`).join('')}
+      <th style="min-width:140px">Distribuição (geral)</th>
+    </tr></thead><tbody>`;
+
+    qsT.forEach(q=>{
+      const gq=(lista)=>{
+        const v=lista.map(r=>r.respostas?.[q.codigo]).filter(v=>typeof v==='number');
+        return media(v.map(v=>corrigir(v,q.logica)));
+      };
+      det+=`<tr>
+        <td><span style="font-weight:700;color:var(--dourado)">${escapeHtml(q.codigo)}</span><div style="font-size:11px;color:var(--texto-mid);margin-top:2px">${escapeHtml((q.texto||'').slice(0,90))}${q.texto&&q.texto.length>90?'…':''}</div></td>
+        ${cellG(gq(respostas))}
+        ${sOrd.map(s=>cellG(gq(respostas.filter(r=>r.setor_id===s.id)))).join('')}
+        <td>${distHtml(respostas, q.codigo)}</td>
+      </tr>`;
+    });
+    det+='</tbody></table>';
+
+    html+=`<tr class="detalhe-row" data-det="${t.id}"><td colspan="${nCols}" class=""><div class="detalhe-inner">${det}</div></td></tr>`;
   });
-  wrap.innerHTML=html+'</tbody></table>';
+
+  html+='</tbody></table>';
+  wrap.innerHTML=html;
+
+  // Toggle expandir
+  wrap.querySelectorAll('.topico-row').forEach(row=>{
+    row.addEventListener('click',()=>{
+      const id=row.dataset.topico;
+      row.classList.toggle('expanded');
+      const det=wrap.querySelector(`.detalhe-row[data-det="${id}"]`);
+      if (det) det.classList.toggle('show');
+    });
+  });
 }
 
 // ============================================================
