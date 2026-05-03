@@ -133,6 +133,86 @@ tbody tr:last-child td { border-bottom: 0; }
 
 .empty-state { padding: 40px 18px; text-align: center; color: var(--texto-lt); font-size: 13.5px; font-style: italic; }
 
+.btn-sm {
+  padding: 6px 13px; border-radius: 6px; font-size: 12.5px; font-weight: 600;
+  font-family: inherit; cursor: pointer; border: 1px solid transparent;
+  display: inline-flex; align-items: center; gap: 5px;
+}
+.btn-primary-sm { background: var(--azul); color: var(--branco); }
+.btn-primary-sm:hover { background: var(--azul-mid); }
+.btn-ghost-sm { background: transparent; color: var(--texto-mid); border-color: var(--cinza-brd); }
+.btn-ghost-sm:hover { background: var(--cinza); }
+
+.section-head-row {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 10px; margin-bottom: 4px;
+}
+
+.setores-grid {
+  display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px;
+}
+.setor-chip {
+  background: var(--cinza); border: 1px solid var(--cinza-brd);
+  border-radius: 6px; padding: 5px 12px; font-size: 13px; color: var(--texto);
+}
+
+/* Modal */
+.modal-overlay {
+  position: fixed; inset: 0; background: rgba(26,46,90,0.55);
+  display: none; align-items: center; justify-content: center;
+  z-index: 200; padding: 20px;
+}
+.modal-overlay.show { display: flex; }
+.modal {
+  background: var(--branco); border-radius: 14px;
+  width: 100%; max-width: 440px;
+  box-shadow: 0 24px 60px rgba(0,0,0,0.32);
+}
+.modal-header {
+  padding: 18px 24px 14px; border-bottom: 1px solid var(--cinza-brd);
+  display: flex; align-items: center; justify-content: space-between;
+}
+.modal-header h3 { font-family: 'DM Serif Display', serif; font-size: 18px; color: var(--azul); font-weight: normal; }
+.modal-close {
+  background: none; border: none; font-size: 22px; color: var(--texto-lt);
+  cursor: pointer; padding: 4px 10px; line-height: 1;
+}
+.modal-close:hover { color: var(--azul); }
+.modal-body { padding: 20px 24px 24px; }
+.field { margin-bottom: 14px; }
+.field label {
+  display: block; font-size: 11.5px; font-weight: 600;
+  text-transform: uppercase; letter-spacing: 0.04em;
+  color: var(--texto-mid); margin-bottom: 5px;
+}
+.field input {
+  width: 100%; padding: 10px 12px;
+  border: 1px solid var(--cinza-brd); border-radius: 7px;
+  font-size: 13.5px; font-family: inherit; background: var(--branco);
+  outline: none; transition: border-color 0.15s, box-shadow 0.15s;
+}
+.field input:focus {
+  border-color: var(--dourado); box-shadow: 0 0 0 3px rgba(200,169,110,0.18);
+}
+.modal-actions {
+  display: flex; gap: 10px; justify-content: flex-end;
+  padding-top: 16px; border-top: 1px solid var(--cinza-brd);
+}
+
+/* Toast */
+.toast {
+  position: fixed; bottom: 28px; left: 50%;
+  transform: translateX(-50%) translateY(20px);
+  background: var(--azul); color: var(--branco);
+  padding: 12px 22px; border-radius: 8px; font-size: 13.5px;
+  box-shadow: 0 10px 30px rgba(0,0,0,0.25);
+  opacity: 0; pointer-events: none;
+  transition: opacity 0.25s, transform 0.25s;
+  z-index: 300; max-width: 90vw; text-align: center;
+}
+.toast.show { opacity: 1; transform: translateX(-50%) translateY(0); pointer-events: auto; }
+.toast.error { background: var(--sens); }
+
 @media (max-width: 900px) {
   .metrics { grid-template-columns: repeat(2, 1fr); }
 }
@@ -200,6 +280,19 @@ tbody tr:last-child td { border-bottom: 0; }
       </div>
     </section>
 
+    <section class="section" id="section-setores">
+      <div class="section-head-row">
+        <div>
+          <h3>Setores</h3>
+          <div class="desc" style="margin-bottom:0">Setores cadastrados nesta aplicação.</div>
+        </div>
+        <button class="btn-sm btn-primary-sm" id="btn-novo-setor">+ Novo setor</button>
+      </div>
+      <div class="setores-grid" id="setores-grid">
+        <div class="empty-state" style="width:100%">Carregando…</div>
+      </div>
+    </section>
+
     <section class="section">
       <h3>Painel de Confiabilidade</h3>
       <div class="desc">Avaliação técnica da qualidade das respostas — uso interno SYNTHESIS. <strong>DAQ</strong> = aquiescência · <strong>IDT</strong> = dispersão · <strong>ICR</strong> = concentração na moda.</div>
@@ -220,6 +313,30 @@ tbody tr:last-child td { border-bottom: 0; }
   </main>
 </div>
 
+<!-- Modal: Novo setor -->
+<div class="modal-overlay" id="modal-setor">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>Novo setor</h3>
+      <button class="modal-close" id="modal-setor-close">×</button>
+    </div>
+    <div class="modal-body">
+      <form id="form-novo-setor">
+        <div class="field">
+          <label>Nome do setor *</label>
+          <input type="text" id="input-novo-setor" required maxlength="80" placeholder="Ex: Operacional">
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn-sm btn-ghost-sm" id="modal-setor-cancel">Cancelar</button>
+          <button type="submit" class="btn-sm btn-primary-sm" id="btn-salvar-setor">Adicionar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="../config.js"></script>
 <script>
@@ -233,6 +350,13 @@ function escapeHtml(s) {
   return String(s == null ? '' : s)
     .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
     .replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+}
+function showToast(msg, kind) {
+  const t = document.getElementById('toast');
+  t.className = 'toast show' + (kind ? ' ' + kind : '');
+  t.textContent = msg;
+  clearTimeout(showToast._t);
+  showToast._t = setTimeout(() => t.classList.remove('show'), 3500);
 }
 
 (async function main_() {
@@ -290,6 +414,18 @@ function escapeHtml(s) {
 
   sel.addEventListener('change', () => carregarPainel(sel.value));
   await carregarPainel(sel.value);
+
+  // Modal novo setor
+  const modalSetor = document.getElementById('modal-setor');
+  document.getElementById('btn-novo-setor').addEventListener('click', () => {
+    document.getElementById('form-novo-setor').reset();
+    modalSetor.classList.add('show');
+    setTimeout(() => document.getElementById('input-novo-setor').focus(), 80);
+  });
+  document.getElementById('modal-setor-close').addEventListener('click', () => modalSetor.classList.remove('show'));
+  document.getElementById('modal-setor-cancel').addEventListener('click', () => modalSetor.classList.remove('show'));
+  modalSetor.addEventListener('click', e => { if (e.target === modalSetor) modalSetor.classList.remove('show'); });
+  document.getElementById('form-novo-setor').addEventListener('submit', salvarNovoSetor);
 })();
 
 async function carregarPainel(aplicacaoId) {
@@ -312,9 +448,50 @@ async function carregarPainel(aplicacaoId) {
   setoresMap = Object.fromEntries(setores.map(s => [s.id, s.nome]));
   respostas = respResp.data || [];
 
+  renderSetoresGrid(setores);
   renderMetricas();
   renderConfiabilidade();
   renderEscores();
+}
+
+function renderSetoresGrid(setores) {
+  const grid = document.getElementById('setores-grid');
+  if (!setores.length) {
+    grid.innerHTML = '<div class="empty-state" style="width:100%">Nenhum setor cadastrado.</div>';
+    return;
+  }
+  grid.innerHTML = setores.map(s => `<div class="setor-chip">${escapeHtml(s.nome)}</div>`).join('');
+}
+
+async function salvarNovoSetor(e) {
+  e.preventDefault();
+  if (!aplicacaoAtual) return;
+  const btn = document.getElementById('btn-salvar-setor');
+  btn.disabled = true; btn.textContent = 'Salvando…';
+  try {
+    const nome = document.getElementById('input-novo-setor').value.trim();
+    if (!nome) throw new Error('Nome obrigatório.');
+    const nomeExiste = Object.values(setoresMap).some(n => n.toLowerCase() === nome.toLowerCase());
+    if (nomeExiste) throw new Error('Setor já cadastrado nesta aplicação.');
+
+    const proxOrdem = Object.keys(setoresMap).length;
+    const { data, error } = await sb.schema('drps').from('setores')
+      .insert({ aplicacao_id: aplicacaoAtual.id, nome, ordem: proxOrdem })
+      .select('id, nome, ordem').single();
+    if (error) throw error;
+
+    setoresMap[data.id] = data.nome;
+    document.getElementById('modal-setor').classList.remove('show');
+    showToast(`Setor "${nome}" adicionado.`);
+
+    const { data: setores } = await sb.schema('drps').from('setores')
+      .select('id, nome, ordem').eq('aplicacao_id', aplicacaoAtual.id).order('ordem').order('nome');
+    renderSetoresGrid(setores || []);
+  } catch (err) {
+    showToast('Erro: ' + (err.message || err.code), 'error');
+  } finally {
+    btn.disabled = false; btn.textContent = 'Adicionar';
+  }
 }
 
 function renderMetricas() {

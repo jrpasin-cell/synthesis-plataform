@@ -191,6 +191,24 @@ tbody tr:last-child td { border-bottom: 0; }
   padding-top: 16px; border-top: 1px solid var(--cinza-brd);
 }
 
+/* Setores */
+.setores-add-row { display: flex; gap: 8px; margin-bottom: 8px; }
+.setores-add-row input { flex: 1; }
+.setores-list { display: flex; flex-direction: column; gap: 5px; }
+.setor-item {
+  display: flex; align-items: center; justify-content: space-between;
+  background: var(--cinza); border: 1px solid var(--cinza-brd);
+  border-radius: 6px; padding: 7px 10px; font-size: 13px;
+}
+.setor-nome { flex: 1; }
+.setor-remove {
+  background: none; border: none; color: var(--texto-lt);
+  cursor: pointer; font-size: 18px; padding: 0 4px; line-height: 1;
+}
+.setor-remove:hover { color: var(--sens); }
+.setores-empty { font-size: 12.5px; color: var(--texto-lt); font-style: italic; padding: 6px 0; }
+.field-hint { font-size: 11.5px; color: var(--texto-lt); margin-top: 4px; }
+
 /* Toast */
 .toast {
   position: fixed; bottom: 28px; left: 50%;
@@ -384,6 +402,17 @@ tbody tr:last-child td { border-bottom: 0; }
           <label>Observações</label>
           <textarea id="apl-obs"></textarea>
         </div>
+        <div class="field">
+          <label>Setores da empresa *</label>
+          <div class="setores-add-row">
+            <input type="text" id="setor-input" placeholder="Ex: Operacional, Administrativo…" maxlength="80">
+            <button type="button" class="btn-ghost" id="btn-add-setor">+ Adicionar</button>
+          </div>
+          <div class="setores-list" id="setores-list">
+            <div class="setores-empty">Nenhum setor adicionado.</div>
+          </div>
+          <div class="field-hint">Mínimo de 1 setor obrigatório.</div>
+        </div>
         <div class="modal-actions">
           <button type="button" class="btn-ghost" data-close>Cancelar</button>
           <button type="submit" class="btn-primary" id="btn-salvar-aplicacao">Criar aplicação</button>
@@ -401,6 +430,7 @@ tbody tr:last-child td { border-bottom: 0; }
 let sb, usuarioAtual;
 let empresas = [];
 let aplicacoes = [];
+let setoresTemp = [];
 
 function showToast(msg, kind) {
   const t = document.getElementById('toast');
@@ -476,11 +506,18 @@ function genToken() {
     popularSelectEmpresas();
     document.getElementById('form-aplicacao').reset();
     document.getElementById('apl-titulo').value = 'DRPS';
+    setoresTemp = [];
+    renderSetores();
     document.getElementById('modal-aplicacao').classList.add('show');
   });
 
   document.getElementById('form-empresa').addEventListener('submit', salvarEmpresa);
   document.getElementById('form-aplicacao').addEventListener('submit', salvarAplicacao);
+
+  document.getElementById('btn-add-setor').addEventListener('click', adicionarSetor);
+  document.getElementById('setor-input').addEventListener('keydown', e => {
+    if (e.key === 'Enter') { e.preventDefault(); adicionarSetor(); }
+  });
 
   await Promise.all([carregarEmpresas(), carregarAplicacoes()]);
 })();
@@ -545,6 +582,41 @@ async function salvarEmpresa(e) {
   } finally {
     btn.disabled = false; btn.textContent = 'Salvar';
   }
+}
+
+// ========== SETORES (temp, usados na criação da aplicação) ==========
+function renderSetores() {
+  const list = document.getElementById('setores-list');
+  if (!list) return;
+  if (!setoresTemp.length) {
+    list.innerHTML = '<div class="setores-empty">Nenhum setor adicionado.</div>';
+    return;
+  }
+  list.innerHTML = setoresTemp.map((nome, i) => `
+    <div class="setor-item">
+      <span class="setor-nome">${escapeHtml(nome)}</span>
+      <button type="button" class="setor-remove" data-idx="${i}" title="Remover">×</button>
+    </div>`).join('');
+  list.querySelectorAll('.setor-remove').forEach(btn => {
+    btn.addEventListener('click', () => {
+      setoresTemp.splice(parseInt(btn.dataset.idx), 1);
+      renderSetores();
+    });
+  });
+}
+
+function adicionarSetor() {
+  const input = document.getElementById('setor-input');
+  const nome = input.value.trim();
+  if (!nome) return;
+  if (setoresTemp.some(s => s.toLowerCase() === nome.toLowerCase())) {
+    showToast('Setor já adicionado.', 'error');
+    return;
+  }
+  setoresTemp.push(nome);
+  input.value = '';
+  input.focus();
+  renderSetores();
 }
 
 // ========== APLICAÇÕES ==========
@@ -626,6 +698,7 @@ async function salvarAplicacao(e) {
     if (!empresa_id) throw new Error('Selecione uma empresa.');
     const total = parseInt(document.getElementById('apl-total').value, 10);
     if (!total || total < 1) throw new Error('Total de colaboradores inválido.');
+    if (!setoresTemp.length) throw new Error('Adicione pelo menos 1 setor.');
     const limite = document.getElementById('apl-limite').value || null;
     const obs = document.getElementById('apl-obs').value.trim() || null;
     const titulo = document.getElementById('apl-titulo').value.trim() || 'DRPS';
@@ -642,11 +715,19 @@ async function salvarAplicacao(e) {
       responsavel_tecnico_id: usuarioAtual ? usuarioAtual.id : null,
       observacoes: obs
     };
-    const { error } = await sb.schema('drps').from('aplicacoes').insert(payload);
+    const { data: aplData, error } = await sb.schema('drps').from('aplicacoes').insert(payload).select('id').single();
     if (error) throw error;
 
+    const setoresPayload = setoresTemp.map((nome, i) => ({
+      aplicacao_id: aplData.id,
+      nome,
+      ordem: i
+    }));
+    const { error: errSetores } = await sb.schema('drps').from('setores').insert(setoresPayload);
+    if (errSetores) throw errSetores;
+
     document.getElementById('modal-aplicacao').classList.remove('show');
-    showToast('Aplicação criada.');
+    showToast(`Aplicação criada com ${setoresTemp.length} setor(es).`);
     await carregarAplicacoes();
   } catch (err) {
     console.error(err);
