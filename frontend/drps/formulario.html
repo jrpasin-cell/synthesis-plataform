@@ -80,6 +80,26 @@ h1 {
   border-color: var(--dourado); box-shadow: 0 0 0 3px rgba(200,169,110,0.18);
 }
 
+/* Tópico header */
+.topico-header {
+  background: var(--azul); color: var(--branco);
+  border: none; padding: 20px 26px 18px;
+}
+.topico-header .topico-titulo {
+  font-family: 'DM Serif Display', serif; font-size: 18px; font-weight: normal;
+  letter-spacing: 0.02em; margin-bottom: 8px; color: var(--branco);
+}
+.topico-header .topico-desc {
+  font-size: 13.5px; line-height: 1.6; color: rgba(255,255,255,0.82);
+}
+
+/* Escala legend */
+.escala-legend {
+  display: flex; justify-content: space-between; align-items: center;
+  font-size: 11px; color: var(--texto-lt); margin-bottom: 4px;
+  padding: 0 2px;
+}
+
 /* Likert */
 .questao {
   padding: 18px 20px; border: 1px solid var(--cinza-brd);
@@ -104,8 +124,8 @@ h1 {
 }
 .likert-opt input { position: absolute; opacity: 0; pointer-events: none; }
 .likert-opt .pad {
-  display: flex; flex-direction: column; align-items: center; gap: 4px;
-  padding: 11px 6px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 0; padding: 10px 4px; min-height: 52px;
   background: var(--cinza); border: 1.5px solid var(--cinza-brd);
   border-radius: 8px;
   transition: border-color 0.12s, background 0.12s, color 0.12s;
@@ -114,8 +134,10 @@ h1 {
 .likert-opt input:checked + .pad {
   background: var(--azul); color: var(--branco); border-color: var(--azul);
 }
-.likert-opt .num { font-weight: 700; font-size: 16px; }
-.likert-opt .lbl { font-size: 10.5px; line-height: 1.15; text-align: center; }
+.likert-opt .lbl {
+  font-size: 10.5px; font-weight: 600; line-height: 1.25;
+  text-align: center; word-break: break-word;
+}
 
 /* Botões */
 .actions {
@@ -171,10 +193,11 @@ footer {
   .empresa-nome { font-size: 11.5px; }
   main { padding: 18px 14px; }
   .card { padding: 20px 16px; }
+  .topico-header { padding: 16px 16px 14px; }
   h1 { font-size: 20px; }
   .likert { grid-template-columns: repeat(5, 1fr); gap: 4px; }
-  .likert-opt .pad { padding: 9px 2px; }
-  .likert-opt .lbl { display: none; }
+  .likert-opt .pad { padding: 8px 2px; min-height: 48px; }
+  .likert-opt .lbl { font-size: 9px; }
   .questao { padding: 14px 14px; }
 }
 </style>
@@ -209,9 +232,23 @@ const main = document.getElementById('main');
 const loadingCard = document.getElementById('loading-card');
 const empresaNomeEl = document.getElementById('empresa-nome');
 
-const LIKERT_LABELS = [
-  '', 'Discordo totalmente', 'Discordo', 'Indiferente', 'Concordo', 'Concordo totalmente'
-];
+const LIKERT_LABELS = ['', 'Nunca', 'Raramente', 'Ocasionalmente', 'Frequentemente', 'Sempre'];
+
+const TOPICO_INFO = {
+  'T01': 'Este tópico visa verificar se o colaborador vivencia ou presencia situações de assédio moral, sexual ou qualquer conduta desrespeitosa no ambiente de trabalho. Você marcará conforme sente e percebe o processo.',
+  'T02': 'Este tópico visa verificar se o colaborador percebe apoio por parte de colegas, liderança e RH diante das dificuldades do trabalho. Você marcará conforme sente e percebe o processo.',
+  'T03': 'Este tópico visa verificar como o colaborador vivencia processos de mudança organizacional — comunicação, transparência e sensação de segurança durante essas transições. Você marcará conforme sente e percebe o processo.',
+  'T04': 'Este tópico visa verificar se o colaborador possui clareza sobre suas responsabilidades, funções e o que é esperado do seu trabalho. Você marcará conforme sente e percebe o processo.',
+  'T05': 'Este tópico visa verificar se o colaborador se sente reconhecido e valorizado pela empresa em relação ao seu esforço e desempenho. Você marcará conforme sente e percebe o processo.',
+  'T06': 'Este tópico visa verificar o grau de autonomia e liberdade que o colaborador possui para organizar e executar suas tarefas no dia a dia. Você marcará conforme sente e percebe o processo.',
+  'T07': 'Este tópico visa verificar se o colaborador percebe que as decisões e avaliações da empresa são feitas de forma justa, transparente e igualitária. Você marcará conforme sente e percebe o processo.',
+  'T08': 'Este tópico visa verificar se o colaborador vivenciou ou presenciou situações de violência, ameaça ou eventos graves e traumáticos no ambiente de trabalho. Você marcará conforme sente e percebe o processo.',
+  'T09': 'Este tópico visa verificar se o colaborador enfrenta situações de subutilização — pouco volume de trabalho, tarefas repetitivas ou falta de desafio que podem gerar desânimo. Você marcará conforme sente e percebe o processo.',
+  'T10': 'Este tópico visa verificar se o colaborador enfrenta excesso de demandas — horas extras frequentes, esgotamento físico ou emocional relacionados à sobrecarga de tarefas. Você marcará conforme sente e percebe o processo.',
+  'T11': 'Este tópico visa verificar a qualidade das relações interpessoais no trabalho — conflitos, rivalidades e a forma como desentendimentos são resolvidos no ambiente. Você marcará conforme sente e percebe o processo.',
+  'T12': 'Este tópico visa verificar se as condições de trabalho — como turnos, distância física ou trabalho externo — dificultam a comunicação e o acesso às informações necessárias. Você marcará conforme sente e percebe o processo.',
+  'T13': 'Este tópico visa verificar se o trabalho remoto ou isolado impacta o sentimento de pertencimento, o suporte recebido e a conexão com a equipe e a empresa. Você marcará conforme sente e percebe o processo.',
+};
 
 function escapeHtml(s) {
   return String(s == null ? '' : s)
@@ -307,17 +344,29 @@ function renderFormulario(ctx) {
   let html = `
     <div class="card">
       <h1>Diagnóstico de Riscos Psicossociais</h1>
-      <p class="intro">
-        Este questionário faz parte do programa de saúde mental e segurança psicológica da
-        <strong>${escapeHtml(empresa ? empresa.razao_social : 'sua empresa')}</strong>,
-        operado pela equipe técnica da <strong>SYNTHESIS</strong> em conformidade com a NR-1.
-        Suas respostas são <strong>anônimas e confidenciais</strong>: a empresa só recebe os
-        resultados consolidados por setor — nunca respostas individuais.
+      <p class="intro" style="margin-bottom:10px">
+        Você foi convidado(a) a responder esta avaliação pela equipe de Saúde e Segurança Ocupacional
+        da <strong>${escapeHtml(empresa ? empresa.razao_social : 'sua empresa')}</strong>.
+      </p>
+      <p class="intro" style="margin-bottom:10px">
+        Este instrumento é parte do Programa de Gerenciamento de Riscos da empresa, em conformidade
+        com a <strong>Norma Regulamentadora NR-1</strong>. Suas respostas são
+        <strong>totalmente anônimas e confidenciais</strong> — os resultados são analisados em conjunto,
+        por setor, pela equipe técnica da <strong>SYNTHESIS</strong>. Nenhuma resposta individual é
+        identificada ou compartilhada com a empresa.
+      </p>
+      <p class="intro" style="margin-bottom:14px">
+        Responda com sinceridade, sem se preocupar com julgamentos.
+        Não existem respostas certas ou erradas.
+        <strong>Sua opinião ajuda a construir um ambiente de trabalho mais saudável,
+        respeitoso e seguro para todos.</strong>
       </p>
       <div class="badges">
         <span class="badge">🔒 Anônimo</span>
         <span class="badge">⚖ Sem julgamento</span>
         <span class="badge">✓ NR-1 / PGR</span>
+        <span class="badge">50 perguntas</span>
+        <span class="badge">Nova versão 23/02/2026</span>
       </div>
     </div>
 
@@ -340,8 +389,17 @@ function renderFormulario(ctx) {
   topicos.forEach(t => {
     const qs = (porTopico.get(t.id) || []).sort((a,b) => a.ordem_topico - b.ordem_topico);
     if (!qs.length) return;
+
+    const nOrdem = String(t.ordem).padStart(2, '0');
+    const desc = TOPICO_INFO[t.codigo] || '';
+
+    html += `<div class="card topico-header">
+      <div class="topico-titulo">Tópico ${nOrdem} — ${escapeHtml(t.nome)}</div>
+      ${desc ? `<div class="topico-desc">${escapeHtml(desc)}</div>` : ''}
+    </div>`;
+
     html += `<div class="card">`;
-    html += `<h2 style="font-family:'DM Serif Display',serif;font-size:17px;color:var(--azul);font-weight:normal;margin-bottom:14px">${escapeHtml(t.nome)}</h2>`;
+    html += `<div class="escala-legend"><span>◀ Nunca</span><span>Sempre ▶</span></div>`;
     qs.forEach(q => {
       html += `
         <div class="questao" id="q-${q.id}" data-questao-id="${q.id}">
@@ -352,7 +410,6 @@ function renderFormulario(ctx) {
               <label class="likert-opt">
                 <input type="radio" name="resp_${q.id}" value="${v}" data-codigo="${q.codigo}">
                 <div class="pad">
-                  <div class="num">${v}</div>
                   <div class="lbl">${LIKERT_LABELS[v]}</div>
                 </div>
               </label>

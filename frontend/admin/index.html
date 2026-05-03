@@ -422,6 +422,27 @@ tbody tr:last-child td { border-bottom: 0; }
   </div>
 </div>
 
+<!-- Modal: Setores da aplicação -->
+<div class="modal-overlay" id="modal-setores">
+  <div class="modal" style="max-width:500px">
+    <div class="modal-header">
+      <h3 id="modal-setores-titulo">Setores</h3>
+      <button class="modal-close" id="modal-setores-close">×</button>
+    </div>
+    <div class="modal-body">
+      <div id="setores-lista-admin" style="margin-bottom:16px"></div>
+      <div style="border-top:1px solid var(--cinza-brd);padding-top:14px">
+        <label style="display:block;font-size:11.5px;font-weight:600;text-transform:uppercase;letter-spacing:0.04em;color:var(--texto-mid);margin-bottom:6px">Adicionar setor</label>
+        <div style="display:flex;gap:8px">
+          <input type="text" id="admin-setor-input" placeholder="Nome do setor…" maxlength="80"
+            style="flex:1;padding:10px 12px;border:1px solid var(--cinza-brd);border-radius:7px;font-size:13.5px;font-family:inherit;outline:none">
+          <button type="button" class="btn-primary" id="admin-btn-add-setor" style="white-space:nowrap">+ Adicionar</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
 <div class="toast" id="toast"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -517,6 +538,18 @@ function genToken() {
   document.getElementById('btn-add-setor').addEventListener('click', adicionarSetor);
   document.getElementById('setor-input').addEventListener('keydown', e => {
     if (e.key === 'Enter') { e.preventDefault(); adicionarSetor(); }
+  });
+
+  // Modal setores por aplicação
+  document.getElementById('modal-setores-close').addEventListener('click', () => {
+    document.getElementById('modal-setores').classList.remove('show');
+  });
+  document.getElementById('modal-setores').addEventListener('click', e => {
+    if (e.target === document.getElementById('modal-setores')) document.getElementById('modal-setores').classList.remove('show');
+  });
+  document.getElementById('admin-btn-add-setor').addEventListener('click', adicionarSetorAdmin);
+  document.getElementById('admin-setor-input').addEventListener('keydown', e => {
+    if (e.key === 'Enter') { e.preventDefault(); adicionarSetorAdmin(); }
   });
 
   await Promise.all([carregarEmpresas(), carregarAplicacoes()]);
@@ -667,6 +700,7 @@ async function carregarAplicacoes() {
         <td>
           <div class="row-actions">
             ${linkPub ? `<button class="icon-btn" data-copy="${escapeHtml(linkPub)}">Link</button>` : ''}
+            <button class="icon-btn" data-setores="${a.id}" data-titulo="${escapeHtml(a.titulo)}">Setores</button>
             <a class="icon-btn" href="../drps/painel.html?aplicacao=${a.id}">Painel</a>
           </div>
         </td>
@@ -679,6 +713,82 @@ async function carregarAplicacoes() {
       catch (_) { prompt('Copie manualmente:', b.dataset.copy); }
     });
   });
+
+  tb.querySelectorAll('button[data-setores]').forEach(b => {
+    b.addEventListener('click', () => abrirModalSetores(b.dataset.setores, b.dataset.titulo));
+  });
+}
+
+// ========== SETORES (gestão por aplicação) ==========
+let setoresAplicacaoAtual = null;
+
+async function abrirModalSetores(aplicacaoId, titulo) {
+  setoresAplicacaoAtual = aplicacaoId;
+  document.getElementById('modal-setores-titulo').textContent = `Setores — ${titulo}`;
+  document.getElementById('admin-setor-input').value = '';
+  document.getElementById('modal-setores').classList.add('show');
+  await carregarSetoresAdmin();
+}
+
+async function carregarSetoresAdmin() {
+  const lista = document.getElementById('setores-lista-admin');
+  lista.innerHTML = '<div style="color:var(--texto-lt);font-size:13px">Carregando…</div>';
+  const { data, error } = await sb.schema('drps').from('setores')
+    .select('id, nome, ordem').eq('aplicacao_id', setoresAplicacaoAtual)
+    .order('ordem').order('nome');
+  if (error) {
+    lista.innerHTML = `<div style="color:var(--sens);font-size:13px">Erro: ${escapeHtml(error.message)}</div>`;
+    return;
+  }
+  const setores = data || [];
+  if (!setores.length) {
+    lista.innerHTML = '<div style="color:var(--texto-lt);font-size:13px;font-style:italic">Nenhum setor cadastrado.</div>';
+    return;
+  }
+  lista.innerHTML = setores.map(s => `
+    <div style="display:flex;align-items:center;justify-content:space-between;padding:8px 10px;background:var(--cinza);border:1px solid var(--cinza-brd);border-radius:6px;margin-bottom:6px;font-size:13px">
+      <span>${escapeHtml(s.nome)}</span>
+      <button class="btn-danger" style="padding:4px 10px;font-size:12px" data-del-setor="${s.id}" data-del-nome="${escapeHtml(s.nome)}">Remover</button>
+    </div>`).join('');
+  lista.querySelectorAll('button[data-del-setor]').forEach(b => {
+    b.addEventListener('click', () => removerSetorAdmin(b.dataset.delSetor, b.dataset.delNome));
+  });
+}
+
+async function adicionarSetorAdmin() {
+  const input = document.getElementById('admin-setor-input');
+  const nome = input.value.trim();
+  if (!nome) return;
+  const btn = document.getElementById('admin-btn-add-setor');
+  btn.disabled = true; btn.textContent = 'Salvando…';
+  try {
+    const { data: existentes } = await sb.schema('drps').from('setores')
+      .select('nome').eq('aplicacao_id', setoresAplicacaoAtual);
+    const nomes = (existentes || []).map(s => s.nome.toLowerCase());
+    if (nomes.includes(nome.toLowerCase())) throw new Error('Setor já cadastrado nesta aplicação.');
+    const ordem = (existentes || []).length;
+    const { error } = await sb.schema('drps').from('setores')
+      .insert({ aplicacao_id: setoresAplicacaoAtual, nome, ordem });
+    if (error) throw error;
+    input.value = '';
+    showToast(`Setor "${nome}" adicionado.`);
+    await carregarSetoresAdmin();
+  } catch (err) {
+    showToast('Erro: ' + (err.message || err.code), 'error');
+  } finally {
+    btn.disabled = false; btn.textContent = '+ Adicionar';
+  }
+}
+
+async function removerSetorAdmin(id, nome) {
+  if (!confirm(`Remover setor "${nome}"?\n\nAtenção: não é possível remover setores que já possuem respostas vinculadas.`)) return;
+  const { error } = await sb.schema('drps').from('setores').delete().eq('id', id);
+  if (error) {
+    showToast('Erro: ' + (error.message || 'Verifique se há respostas vinculadas.'), 'error');
+    return;
+  }
+  showToast('Setor removido.');
+  await carregarSetoresAdmin();
 }
 
 function popularSelectEmpresas() {
