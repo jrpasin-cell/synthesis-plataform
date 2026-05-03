@@ -479,20 +479,21 @@ async function enviar(ctx) {
   btn.disabled = true;
   btn.innerHTML = '<span class="spinner"></span>Enviando…';
 
-  const payload = {
-    aplicacao_id: aplicacao.id,
-    setor_id,
-    cargo,
-    versao_instrumento: aplicacao.versao_instrumento || 1,
-    respostas,
-    metadata: {
-      ua: navigator.userAgent.slice(0, 200),
-      tela: `${screen.width}x${screen.height}`,
+  const token = new URLSearchParams(location.search).get('token');
+
+  const { error } = await sb.schema('drps').rpc('registrar_resposta', {
+    p_token:     token,
+    p_setor_id:  setor_id,
+    p_cargo:     cargo,
+    p_versao:    aplicacao.versao_instrumento || 1,
+    p_respostas: respostas,
+    p_metadata:  {
+      ua:       navigator.userAgent.slice(0, 200),
+      tela:     `${screen.width}x${screen.height}`,
       ts_local: new Date().toISOString()
     }
-  };
+  });
 
-  const { error } = await sb.schema('drps').from('respostas').insert(payload);
   if (error) {
     console.error(error);
     btn.disabled = false; btn.textContent = 'Enviar respostas';
