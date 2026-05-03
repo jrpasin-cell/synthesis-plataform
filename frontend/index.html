@@ -3,43 +3,250 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>SYNTHESIS Platform</title>
+<title>SYNTHESIS Platform — Acesso</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=DM+Serif+Display&display=swap" rel="stylesheet">
 <style>
-  body {
-    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
-    background: #F7F3EC;
-    color: #1A2E5A;
-    display: flex;
-    min-height: 100vh;
-    align-items: center;
-    justify-content: center;
-    margin: 0;
-    text-align: center;
-    padding: 20px;
-  }
-  h1 {
-    font-size: 28px;
-    letter-spacing: 0.04em;
-    margin: 0 0 8px;
-  }
-  p {
-    color: #4A5568;
-    font-size: 14px;
-    margin: 4px 0;
-  }
-  .tag {
-    color: #C8A96E;
-    font-style: italic;
-    font-size: 13px;
-    letter-spacing: 0.05em;
-  }
+:root {
+  --azul: #1A2E5A;
+  --azul-mid: #2C4F7C;
+  --dourado: #C8A96E;
+  --dourado-lt: #E8D6A8;
+  --creme: #F7F3EC;
+  --branco: #FFFFFF;
+  --cinza: #F4F6F8;
+  --cinza-brd: #E2E8F0;
+  --texto: #1A2733;
+  --texto-mid: #4A5568;
+  --texto-lt: #8A99A8;
+  --erro: #C0392B;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: 'DM Sans', system-ui, sans-serif;
+  background: var(--azul);
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  color: var(--texto);
+}
+.card {
+  background: var(--branco);
+  border-radius: 16px;
+  padding: 40px 36px 32px;
+  width: 100%;
+  max-width: 400px;
+  box-shadow: 0 24px 60px rgba(0,0,0,0.35);
+  text-align: center;
+}
+.brand {
+  font-family: 'DM Serif Display', serif;
+  font-size: 28px;
+  color: var(--azul);
+  letter-spacing: 0.06em;
+}
+.tag {
+  font-size: 11.5px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--dourado);
+  font-weight: 600;
+  margin-top: 2px;
+}
+h1 {
+  font-family: 'DM Serif Display', serif;
+  font-size: 19px;
+  color: var(--texto);
+  margin: 22px 0 4px;
+  font-weight: normal;
+}
+.sub {
+  font-size: 12.5px;
+  color: var(--texto-lt);
+  margin-bottom: 22px;
+}
+label {
+  display: block;
+  text-align: left;
+  font-size: 11.5px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--texto-mid);
+  margin: 10px 0 4px;
+}
+input {
+  width: 100%;
+  padding: 11px 14px;
+  border: 1px solid var(--cinza-brd);
+  border-radius: 8px;
+  font-size: 14px;
+  font-family: inherit;
+  outline: none;
+  transition: border-color 0.15s, box-shadow 0.15s;
+  color: var(--texto);
+}
+input:focus {
+  border-color: var(--dourado);
+  box-shadow: 0 0 0 3px rgba(200,169,110,0.18);
+}
+button.primary {
+  width: 100%;
+  padding: 12px;
+  background: var(--azul);
+  color: var(--branco);
+  border: none;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  font-family: inherit;
+  cursor: pointer;
+  margin-top: 18px;
+  transition: background 0.2s;
+}
+button.primary:hover { background: var(--azul-mid); }
+button.primary:disabled { background: var(--texto-lt); cursor: not-allowed; }
+.link-btn {
+  background: none;
+  border: none;
+  color: var(--azul-mid);
+  font-size: 12.5px;
+  cursor: pointer;
+  text-decoration: underline;
+  font-family: inherit;
+  margin-top: 14px;
+  padding: 4px 8px;
+}
+.link-btn:hover { color: var(--azul); }
+.msg {
+  margin-top: 12px;
+  font-size: 12.5px;
+  min-height: 18px;
+  text-align: left;
+}
+.msg.err { color: var(--erro); }
+.msg.ok { color: var(--azul); }
+.spinner {
+  display: inline-block;
+  width: 13px; height: 13px;
+  border: 2px solid rgba(255,255,255,0.4);
+  border-top-color: var(--branco);
+  border-radius: 50%;
+  animation: spin 0.7s linear infinite;
+  margin-right: 6px;
+  vertical-align: -2px;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+.foot {
+  margin-top: 22px;
+  font-size: 11px;
+  color: var(--texto-lt);
+  letter-spacing: 0.03em;
+}
 </style>
 </head>
 <body>
-  <div>
-    <h1>SYNTHESIS Platform</h1>
-    <p class="tag">Psicologia e Consultoria Organizacional</p>
-    <p>Plataforma em construção · Módulo DRPS (piloto)</p>
-  </div>
+<div class="card">
+  <div class="brand">SYNTHESIS</div>
+  <div class="tag">Plataforma</div>
+
+  <h1>Acessar</h1>
+  <p class="sub">Equipe SYNTHESIS e gestores de empresas clientes</p>
+
+  <form id="login-form" autocomplete="on">
+    <label for="email">E-mail</label>
+    <input type="email" id="email" required autocomplete="username" placeholder="seu@email.com">
+
+    <label for="senha">Senha</label>
+    <input type="password" id="senha" required autocomplete="current-password" placeholder="••••••••">
+
+    <button type="submit" class="primary" id="btn-entrar">Entrar</button>
+    <div class="msg err" id="msg"></div>
+
+    <button type="button" class="link-btn" id="link-reset">Esqueci minha senha</button>
+  </form>
+
+  <div class="foot">Psicologia e Consultoria Organizacional</div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js"></script>
+<script>
+const sb = window.initSupabase();
+const form = document.getElementById('login-form');
+const msg  = document.getElementById('msg');
+const btn  = document.getElementById('btn-entrar');
+
+function setMsg(t, kind) {
+  msg.className = 'msg ' + (kind || '');
+  msg.textContent = t || '';
+}
+function setLoading(on) {
+  btn.disabled = !!on;
+  btn.innerHTML = on ? '<span class="spinner"></span>Entrando…' : 'Entrar';
+}
+function traduzirErro(e) {
+  const m = (e && (e.message || e.code)) || '';
+  if (/invalid login credentials/i.test(m)) return 'E-mail ou senha incorretos.';
+  if (/email not confirmed/i.test(m))       return 'E-mail ainda não confirmado.';
+  if (/too many requests/i.test(m))         return 'Muitas tentativas. Tente novamente em alguns minutos.';
+  if (/network/i.test(m))                   return 'Falha de rede. Verifique sua conexão.';
+  return m || 'Erro ao autenticar.';
+}
+
+async function redirecionarPorRole(session) {
+  // Lê o perfil em core.usuarios para decidir destino.
+  let role = null;
+  try {
+    const { data, error } = await sb.schema('core').from('usuarios')
+      .select('role').eq('id', session.user.id).maybeSingle();
+    if (!error && data) role = data.role;
+  } catch (_) { /* schema pode não estar exposto ainda */ }
+
+  if (role === 'admin_synthesis' || role === 'psicologo') {
+    location.href = 'admin/index.html';
+  } else if (role === 'gestor' || role === 'rh') {
+    // futuro: dashboard do cliente
+    setMsg('Painel da empresa ainda em construção.', 'ok');
+  } else {
+    setMsg('Conta autenticada, mas sem perfil cadastrado em core.usuarios. Avise a equipe SYNTHESIS.', 'err');
+    await sb.auth.signOut();
+  }
+}
+
+// Já logado? Pula direto.
+sb.auth.getSession().then(({ data: { session } }) => {
+  if (session) redirecionarPorRole(session);
+});
+
+form.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const email = document.getElementById('email').value.trim().toLowerCase();
+  const senha = document.getElementById('senha').value;
+  if (!email || !senha) { setMsg('Informe e-mail e senha.', 'err'); return; }
+  setMsg('', '');
+  setLoading(true);
+  const { data, error } = await sb.auth.signInWithPassword({ email, password: senha });
+  if (error) {
+    setMsg(traduzirErro(error), 'err');
+    setLoading(false);
+    return;
+  }
+  await redirecionarPorRole(data.session);
+});
+
+document.getElementById('link-reset').addEventListener('click', async () => {
+  const email = document.getElementById('email').value.trim();
+  if (!email) { setMsg('Digite seu e-mail acima e clique de novo.', 'err'); return; }
+  const { error } = await sb.auth.resetPasswordForEmail(email, {
+    redirectTo: location.origin + '/index.html'
+  });
+  if (error) setMsg(traduzirErro(error), 'err');
+  else setMsg('Enviamos um e-mail para você redefinir a senha.', 'ok');
+});
+</script>
 </body>
 </html>

@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DRPS · SYNTHESIS</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=DM+Serif+Display&display=swap" rel="stylesheet">
+<style>
+:root {
+  --azul: #1A2E5A; --azul-mid: #2C4F7C; --azul-light: #EAF0F8;
+  --dourado: #C8A96E; --dourado-lt: #E8D6A8;
+  --creme: #F7F3EC; --branco: #FFFFFF;
+  --cinza: #F4F6F8; --cinza-brd: #E2E8F0;
+  --texto: #1A2733; --texto-mid: #4A5568; --texto-lt: #8A99A8;
+  --erro: #C0392B; --erro-bg: #FCE8E5;
+  --warn: #E67E22; --warn-bg: #FCEEDC;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: 'DM Sans', system-ui, sans-serif;
+  background: var(--creme); color: var(--texto);
+  min-height: 100vh; display: flex; flex-direction: column;
+}
+
+/* Header */
+.header {
+  background: var(--azul); color: var(--branco);
+  padding: 14px 24px; min-height: 64px;
+  display: flex; align-items: center; justify-content: space-between;
+  box-shadow: 0 2px 12px rgba(0,0,0,0.18);
+}
+.brand-line { display: flex; align-items: center; gap: 12px; }
+.brand-name {
+  font-family: 'DM Serif Display', serif; font-size: 18px; letter-spacing: 0.06em;
+}
+.brand-divider { width: 1px; height: 24px; background: rgba(255,255,255,0.22); }
+.brand-tag { font-size: 11.5px; color: var(--dourado-lt); letter-spacing: 0.06em; text-transform: uppercase; }
+.empresa-nome { font-size: 13px; color: var(--azul-light); text-align: right; }
+
+/* Layout */
+main { flex: 1; max-width: 760px; width: 100%; margin: 0 auto; padding: 28px 22px 60px; }
+.card {
+  background: var(--branco); border: 1px solid var(--cinza-brd);
+  border-radius: 14px; padding: 28px 26px; margin-bottom: 18px;
+  box-shadow: 0 1px 6px rgba(0,0,0,0.04);
+}
+h1 {
+  font-family: 'DM Serif Display', serif; font-size: 24px;
+  color: var(--azul); font-weight: normal; margin-bottom: 6px; line-height: 1.25;
+}
+.intro {
+  font-size: 13.5px; color: var(--texto-mid); line-height: 1.6;
+}
+.intro strong { color: var(--azul); }
+.badges {
+  display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px;
+}
+.badge {
+  background: var(--azul-light); color: var(--azul);
+  padding: 5px 12px; border-radius: 999px; font-size: 11.5px; font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+/* Forms */
+.field { margin-bottom: 14px; }
+.field label {
+  display: block; font-size: 12px; font-weight: 600; color: var(--texto-mid);
+  margin-bottom: 5px; letter-spacing: 0.02em;
+}
+.field label .req { color: var(--erro); }
+.field input, .field select, .field textarea {
+  width: 100%; padding: 11px 14px;
+  border: 1px solid var(--cinza-brd); border-radius: 8px;
+  font-size: 14px; font-family: inherit; outline: none;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+.field input:focus, .field select:focus, .field textarea:focus {
+  border-color: var(--dourado); box-shadow: 0 0 0 3px rgba(200,169,110,0.18);
+}
+
+/* Likert */
+.questao {
+  padding: 18px 20px; border: 1px solid var(--cinza-brd);
+  border-radius: 10px; margin-bottom: 12px; background: var(--branco);
+  scroll-margin-top: 80px;
+}
+.questao.answered { border-color: var(--dourado-lt); background: rgba(200,169,110,0.04); }
+.questao.invalid { border-color: var(--erro); background: var(--erro-bg); }
+.questao-num {
+  font-family: 'DM Serif Display', serif; font-size: 13px;
+  color: var(--dourado); letter-spacing: 0.04em; margin-bottom: 4px;
+}
+.questao-texto {
+  font-size: 14px; color: var(--texto); line-height: 1.5;
+  margin-bottom: 14px;
+}
+.likert {
+  display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px;
+}
+.likert-opt {
+  position: relative; cursor: pointer; user-select: none;
+}
+.likert-opt input { position: absolute; opacity: 0; pointer-events: none; }
+.likert-opt .pad {
+  display: flex; flex-direction: column; align-items: center; gap: 4px;
+  padding: 11px 6px;
+  background: var(--cinza); border: 1.5px solid var(--cinza-brd);
+  border-radius: 8px;
+  transition: border-color 0.12s, background 0.12s, color 0.12s;
+}
+.likert-opt:hover .pad { border-color: var(--dourado-lt); }
+.likert-opt input:checked + .pad {
+  background: var(--azul); color: var(--branco); border-color: var(--azul);
+}
+.likert-opt .num { font-weight: 700; font-size: 16px; }
+.likert-opt .lbl { font-size: 10.5px; line-height: 1.15; text-align: center; }
+
+/* Botões */
+.actions {
+  display: flex; flex-direction: column; gap: 10px;
+  margin-top: 16px; align-items: stretch;
+}
+.btn {
+  padding: 13px 26px; border-radius: 8px; border: none;
+  font-size: 14.5px; font-weight: 700; font-family: inherit; cursor: pointer;
+  transition: background 0.15s; display: inline-flex; align-items: center; gap: 8px; justify-content: center;
+}
+.btn.primary { background: var(--azul); color: var(--branco); }
+.btn.primary:hover { background: var(--azul-mid); }
+.btn.primary:disabled { background: var(--texto-lt); cursor: not-allowed; }
+
+.spinner {
+  display: inline-block; width: 13px; height: 13px;
+  border: 2px solid rgba(255,255,255,0.4); border-top-color: var(--branco);
+  border-radius: 50%; animation: spin 0.7s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.alerta {
+  background: var(--erro-bg); border-left: 4px solid var(--erro);
+  padding: 14px 18px; border-radius: 8px; color: var(--texto);
+  font-size: 13.5px; line-height: 1.5;
+}
+.alerta strong { color: var(--erro); display: block; margin-bottom: 4px; }
+.aviso {
+  background: var(--warn-bg); border-left: 4px solid var(--warn);
+  padding: 14px 18px; border-radius: 8px; color: var(--texto);
+  font-size: 13.5px; line-height: 1.5;
+}
+.aviso strong { color: var(--warn); display: block; margin-bottom: 4px; }
+
+/* Sucesso */
+.sucesso { text-align: center; padding: 16px 12px; }
+.sucesso .ico { font-size: 56px; margin-bottom: 12px; }
+.sucesso h2 {
+  font-family: 'DM Serif Display', serif; font-size: 24px; color: var(--azul);
+  font-weight: normal; margin-bottom: 8px;
+}
+.sucesso p { color: var(--texto-mid); font-size: 14px; line-height: 1.6; }
+
+footer {
+  background: var(--azul); color: rgba(255,255,255,0.75);
+  font-size: 11.5px; text-align: center; padding: 14px 18px; line-height: 1.7;
+}
+
+@media (max-width: 540px) {
+  .header { padding: 12px 14px; min-height: 56px; }
+  .brand-tag { display: none; }
+  .empresa-nome { font-size: 11.5px; }
+  main { padding: 18px 14px; }
+  .card { padding: 20px 16px; }
+  h1 { font-size: 20px; }
+  .likert { grid-template-columns: repeat(5, 1fr); gap: 4px; }
+  .likert-opt .pad { padding: 9px 2px; }
+  .likert-opt .lbl { display: none; }
+  .questao { padding: 14px 14px; }
+}
+</style>
+</head>
+<body>
+
+<header class="header">
+  <div class="brand-line">
+    <div class="brand-name">SYNTHESIS</div>
+    <div class="brand-divider"></div>
+    <div class="brand-tag">DRPS · NR-1</div>
+  </div>
+  <div class="empresa-nome" id="empresa-nome">—</div>
+</header>
+
+<main id="main">
+  <div class="card" id="loading-card">
+    <div class="intro">Carregando…</div>
+  </div>
+</main>
+
+<footer>
+  <strong>SYNTHESIS — Psicologia e Consultoria Organizacional</strong><br>
+  Diagnóstico de Riscos Psicossociais conforme NR-1 / PGR
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="../config.js"></script>
+<script>
+const sb = window.initSupabase();
+const main = document.getElementById('main');
+const loadingCard = document.getElementById('loading-card');
+const empresaNomeEl = document.getElementById('empresa-nome');
+
+const LIKERT_LABELS = [
+  '', 'Discordo totalmente', 'Discordo', 'Indiferente', 'Concordo', 'Concordo totalmente'
+];
+
+function escapeHtml(s) {
+  return String(s == null ? '' : s)
+    .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+    .replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+}
+
+function renderAlerta(html) {
+  loadingCard.innerHTML = html;
+}
+
+(async function main_() {
+  const params = new URLSearchParams(location.search);
+  const token = params.get('token');
+  if (!token) {
+    renderAlerta(`<div class="alerta"><strong>⚠ Link inválido</strong>O endereço usado para acessar este formulário não tem o código de identificação. Solicite ao seu RH o link correto.</div>`);
+    return;
+  }
+
+  // Busca aplicação pelo token
+  const { data: aplicacao, error: errApl } = await sb.schema('drps').from('aplicacoes')
+    .select('id, empresa_id, titulo, status, status_coleta, total_colaboradores, versao_instrumento')
+    .eq('link_publico_token', token).maybeSingle();
+
+  if (errApl) {
+    renderAlerta(`<div class="alerta"><strong>⚠ Erro</strong>${escapeHtml(errApl.message)}<br><small>Avise a equipe SYNTHESIS.</small></div>`);
+    console.error(errApl);
+    return;
+  }
+  if (!aplicacao) {
+    renderAlerta(`<div class="alerta"><strong>⚠ Link não encontrado</strong>Este código não corresponde a nenhuma aplicação ativa. Verifique se copiou o endereço completo.</div>`);
+    return;
+  }
+  if (aplicacao.status_coleta !== 'aberta') {
+    renderAlerta(`<div class="aviso"><strong>Coleta encerrada</strong>O período de respostas para este DRPS já foi finalizado. Obrigado pelo interesse — caso precise se manifestar, fale com seu RH ou a SYNTHESIS.</div>`);
+    return;
+  }
+
+  // Bloqueio anti-resubmit por dispositivo
+  const sessKey = 'drps_done_' + aplicacao.id;
+  if (localStorage.getItem(sessKey) === '1') {
+    renderAlerta(`<div class="aviso"><strong>Você já respondeu</strong>Nossa contagem indica que este dispositivo já enviou uma resposta para este DRPS. Cada colaborador deve responder apenas uma vez.</div>`);
+    return;
+  }
+
+  // Busca empresa (apenas razão social) e setores + questões em paralelo
+  const [empResp, setoresResp, questoesResp, topicosResp] = await Promise.all([
+    sb.schema('core').from('empresas').select('id, razao_social').eq('id', aplicacao.empresa_id).maybeSingle(),
+    sb.schema('drps').from('setores').select('id, nome, ordem').eq('aplicacao_id', aplicacao.id).order('ordem').order('nome'),
+    sb.schema('drps').from('questoes').select('id, codigo, topico_id, ordem_geral, ordem_topico, texto, logica')
+      .eq('versao_instrumento', aplicacao.versao_instrumento || 1).eq('ativo', true).order('ordem_geral'),
+    sb.schema('drps').from('topicos').select('id, codigo, nome, ordem')
+      .eq('versao_instrumento', aplicacao.versao_instrumento || 1).eq('ativo', true).order('ordem'),
+  ]);
+
+  if (empResp.error || setoresResp.error || questoesResp.error || topicosResp.error) {
+    const err = empResp.error || setoresResp.error || questoesResp.error || topicosResp.error;
+    renderAlerta(`<div class="alerta"><strong>⚠ Erro ao carregar</strong>${escapeHtml(err.message)}<br><small>Verifique se os schemas drps e core estão expostos no Supabase.</small></div>`);
+    console.error(err);
+    return;
+  }
+
+  const empresa = empResp.data;
+  const setores = setoresResp.data || [];
+  const questoes = questoesResp.data || [];
+  const topicos  = topicosResp.data  || [];
+
+  empresaNomeEl.textContent = (empresa && empresa.razao_social) || '';
+
+  if (!questoes.length) {
+    renderAlerta(`<div class="alerta"><strong>⚠ Instrumento não configurado</strong>Não há questões cadastradas. Avise a SYNTHESIS.</div>`);
+    return;
+  }
+
+  renderFormulario({ aplicacao, empresa, setores, questoes, topicos, sessKey });
+})();
+
+function renderFormulario(ctx) {
+  const { aplicacao, empresa, setores, questoes, topicos, sessKey } = ctx;
+  const tnome = Object.fromEntries(topicos.map(t => [t.id, t.nome]));
+
+  const setoresHtml = setores.length
+    ? setores.map(s => `<option value="${s.id}">${escapeHtml(s.nome)}</option>`).join('')
+    : '<option value="">(nenhum setor cadastrado — avise sua empresa)</option>';
+
+  // Agrupa questões por tópico para renderizar com header de tópico
+  const porTopico = new Map();
+  questoes.forEach(q => {
+    if (!porTopico.has(q.topico_id)) porTopico.set(q.topico_id, []);
+    porTopico.get(q.topico_id).push(q);
+  });
+
+  let html = `
+    <div class="card">
+      <h1>Diagnóstico de Riscos Psicossociais</h1>
+      <p class="intro">
+        Este questionário faz parte do programa de saúde mental e segurança psicológica da
+        <strong>${escapeHtml(empresa ? empresa.razao_social : 'sua empresa')}</strong>,
+        operado pela equipe técnica da <strong>SYNTHESIS</strong> em conformidade com a NR-1.
+        Suas respostas são <strong>anônimas e confidenciais</strong>: a empresa só recebe os
+        resultados consolidados por setor — nunca respostas individuais.
+      </p>
+      <div class="badges">
+        <span class="badge">🔒 Anônimo</span>
+        <span class="badge">⚖ Sem julgamento</span>
+        <span class="badge">✓ NR-1 / PGR</span>
+      </div>
+    </div>
+
+    <form id="form-drps">
+      <div class="card">
+        <div class="field">
+          <label>Seu cargo / função <span class="req">*</span></label>
+          <input type="text" id="cargo" required maxlength="80" placeholder="Ex.: Analista, Operador, Supervisor…">
+        </div>
+        <div class="field">
+          <label>Seu setor <span class="req">*</span></label>
+          <select id="setor" required>
+            <option value="">Selecione…</option>
+            ${setoresHtml}
+          </select>
+        </div>
+      </div>
+  `;
+
+  topicos.forEach(t => {
+    const qs = (porTopico.get(t.id) || []).sort((a,b) => a.ordem_topico - b.ordem_topico);
+    if (!qs.length) return;
+    html += `<div class="card">`;
+    html += `<h2 style="font-family:'DM Serif Display',serif;font-size:17px;color:var(--azul);font-weight:normal;margin-bottom:14px">${escapeHtml(t.nome)}</h2>`;
+    qs.forEach(q => {
+      html += `
+        <div class="questao" id="q-${q.id}" data-questao-id="${q.id}">
+          <div class="questao-num">${escapeHtml(q.codigo)}</div>
+          <div class="questao-texto">${escapeHtml(q.texto)}</div>
+          <div class="likert">
+            ${[1,2,3,4,5].map(v => `
+              <label class="likert-opt">
+                <input type="radio" name="resp_${q.id}" value="${v}" data-codigo="${q.codigo}">
+                <div class="pad">
+                  <div class="num">${v}</div>
+                  <div class="lbl">${LIKERT_LABELS[v]}</div>
+                </div>
+              </label>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    });
+    html += `</div>`;
+  });
+
+  html += `
+      <div class="card">
+        <div class="aviso" style="margin-bottom:14px">
+          <strong>Antes de enviar</strong>
+          Confira se respondeu todas as questões. Após o envio não é possível editar.
+        </div>
+        <div class="actions">
+          <button type="submit" class="btn primary" id="btn-enviar">Enviar respostas</button>
+        </div>
+      </div>
+    </form>
+  `;
+
+  main.innerHTML = html;
+
+  // Marca questão como respondida ao mudar
+  document.querySelectorAll('.likert-opt input').forEach(inp => {
+    inp.addEventListener('change', () => {
+      const card = inp.closest('.questao');
+      card.classList.add('answered');
+      card.classList.remove('invalid');
+    });
+  });
+
+  document.getElementById('form-drps').addEventListener('submit', e => {
+    e.preventDefault();
+    enviar(ctx);
+  });
+}
+
+async function enviar(ctx) {
+  const { aplicacao, questoes, sessKey } = ctx;
+  const cargo = document.getElementById('cargo').value.trim();
+  const setor_id = document.getElementById('setor').value;
+
+  if (!cargo) { document.getElementById('cargo').focus(); return; }
+  if (!setor_id) { document.getElementById('setor').focus(); return; }
+
+  // Coleta respostas
+  const respostas = {};
+  let primeiraFalha = null;
+  questoes.forEach(q => {
+    const sel = document.querySelector(`input[name="resp_${q.id}"]:checked`);
+    if (!sel) {
+      if (!primeiraFalha) primeiraFalha = q;
+      document.getElementById('q-' + q.id).classList.add('invalid');
+      return;
+    }
+    respostas[q.codigo] = parseInt(sel.value, 10);
+  });
+  if (primeiraFalha) {
+    document.getElementById('q-' + primeiraFalha.id).scrollIntoView({ behavior: 'smooth', block: 'center' });
+    return;
+  }
+
+  const btn = document.getElementById('btn-enviar');
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner"></span>Enviando…';
+
+  const payload = {
+    aplicacao_id: aplicacao.id,
+    setor_id,
+    cargo,
+    versao_instrumento: aplicacao.versao_instrumento || 1,
+    respostas,
+    metadata: {
+      ua: navigator.userAgent.slice(0, 200),
+      tela: `${screen.width}x${screen.height}`,
+      ts_local: new Date().toISOString()
+    }
+  };
+
+  const { error } = await sb.schema('drps').from('respostas').insert(payload);
+  if (error) {
+    console.error(error);
+    btn.disabled = false; btn.textContent = 'Enviar respostas';
+    if (/encerrada/i.test(error.message)) {
+      renderAlerta(`<div class="aviso"><strong>Coleta encerrada</strong>O período de respostas foi encerrado enquanto você preenchia. Obrigado mesmo assim.</div>`);
+    } else {
+      alert('Erro ao enviar: ' + error.message);
+    }
+    return;
+  }
+
+  localStorage.setItem(sessKey, '1');
+
+  main.innerHTML = `
+    <div class="card sucesso">
+      <div class="ico">✅</div>
+      <h2>Respostas enviadas com sucesso</h2>
+      <p>Obrigado por participar do DRPS.<br>Sua contribuição é fundamental para um ambiente de trabalho mais saudável.</p>
+      <p style="margin-top:14px;font-size:12.5px;color:var(--texto-lt)">Você pode fechar esta página.</p>
+    </div>
+  `;
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+</script>
+</body>
+</html>

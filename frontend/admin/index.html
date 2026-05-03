@@ -1,0 +1,660 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Admin · SYNTHESIS Platform</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=DM+Serif+Display&display=swap" rel="stylesheet">
+<style>
+:root {
+  --azul: #1A2E5A; --azul-mid: #2C4F7C; --azul-light: #EAF0F8;
+  --dourado: #C8A96E; --dourado-lt: #E8D6A8;
+  --creme: #F7F3EC; --branco: #FFFFFF;
+  --cinza: #F4F6F8; --cinza-brd: #E2E8F0;
+  --texto: #1A2733; --texto-mid: #4A5568; --texto-lt: #8A99A8;
+  --sens: #C0392B; --sens-bg: #FCE8E5;
+  --warn: #E67E22; --warn-bg: #FCEEDC;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: 'DM Sans', system-ui, sans-serif; background: var(--creme); color: var(--texto); min-height: 100vh; }
+
+/* Auth loading */
+.auth-loading {
+  position: fixed; inset: 0; background: var(--azul); z-index: 1100;
+  display: flex; align-items: center; justify-content: center;
+}
+.auth-loading-card { display: flex; flex-direction: column; align-items: center; gap: 22px; }
+.auth-loading-spinner {
+  width: 28px; height: 28px;
+  border: 3px solid rgba(255,255,255,0.18);
+  border-top-color: var(--dourado);
+  border-radius: 50%; animation: spin 0.8s linear infinite;
+}
+.auth-loading-text {
+  font-size: 11.5px; letter-spacing: 0.10em; text-transform: uppercase;
+  color: rgba(255,255,255,0.65);
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* Header */
+.header {
+  background: var(--azul); color: var(--branco);
+  padding: 0 28px; min-height: 64px;
+  display: flex; align-items: center; justify-content: space-between;
+  box-shadow: 0 2px 12px rgba(0,0,0,0.18);
+  position: sticky; top: 0; z-index: 100;
+}
+.brand { display: flex; align-items: center; gap: 12px; }
+.brand .name { font-family: 'DM Serif Display', serif; font-size: 18px; letter-spacing: 0.06em; }
+.brand .div { width: 1px; height: 24px; background: rgba(255,255,255,0.2); }
+.brand .sub { font-size: 11.5px; color: var(--dourado-lt); text-transform: uppercase; letter-spacing: 0.06em; }
+.user-info { display: flex; align-items: center; gap: 12px; }
+.user-name { font-size: 12.5px; color: var(--azul-light); }
+.btn-logout {
+  background: rgba(255,255,255,0.10); color: var(--branco);
+  border: 1px solid rgba(255,255,255,0.22); border-radius: 6px;
+  padding: 7px 14px; font-size: 13px; font-weight: 500; cursor: pointer; font-family: inherit;
+}
+.btn-logout:hover { background: rgba(255,255,255,0.20); }
+
+/* Tabs */
+.tabs {
+  background: var(--branco); border-bottom: 1px solid var(--cinza-brd);
+  padding: 0 28px; display: flex; gap: 0;
+  position: sticky; top: 64px; z-index: 90;
+}
+.tab {
+  background: none; border: none;
+  padding: 14px 22px; font-size: 13.5px; font-weight: 500; font-family: inherit;
+  color: var(--texto-mid); cursor: pointer;
+  border-bottom: 2px solid transparent;
+  transition: color 0.15s, border-color 0.15s;
+  letter-spacing: 0.02em;
+}
+.tab:hover { color: var(--azul); }
+.tab.active { color: var(--azul); border-bottom-color: var(--dourado); font-weight: 600; }
+
+main { max-width: 1200px; margin: 0 auto; padding: 24px 28px 60px; }
+
+.section { display: none; }
+.section.active { display: block; }
+
+.section-head {
+  display: flex; align-items: center; justify-content: space-between;
+  margin-bottom: 16px; flex-wrap: wrap; gap: 12px;
+}
+.section-head h2 {
+  font-family: 'DM Serif Display', serif; font-size: 22px; color: var(--azul);
+  font-weight: normal;
+}
+.section-head .count { font-size: 12.5px; color: var(--texto-lt); margin-left: 6px; }
+
+.btn-primary, .btn-ghost, .btn-danger {
+  padding: 9px 16px; border-radius: 7px; font-size: 13px; font-weight: 600;
+  font-family: inherit; cursor: pointer; border: 1px solid transparent;
+  transition: background 0.15s; text-decoration: none; display: inline-flex; align-items: center; gap: 6px;
+}
+.btn-primary { background: var(--azul); color: var(--branco); }
+.btn-primary:hover { background: var(--azul-mid); }
+.btn-primary:disabled { background: var(--texto-lt); cursor: not-allowed; }
+.btn-ghost { background: transparent; color: var(--texto-mid); border-color: var(--cinza-brd); }
+.btn-ghost:hover { background: var(--cinza); }
+.btn-danger { background: var(--sens); color: var(--branco); }
+
+.table-wrap {
+  background: var(--branco); border: 1px solid var(--cinza-brd);
+  border-radius: 12px; overflow: hidden;
+}
+table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+th, td {
+  padding: 12px 14px; text-align: left;
+  border-bottom: 1px solid var(--cinza-brd); vertical-align: middle;
+}
+th {
+  font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em;
+  color: var(--texto-lt); background: var(--cinza); font-weight: 700;
+}
+tbody tr:hover { background: rgba(200,169,110,0.05); }
+tbody tr:last-child td { border-bottom: 0; }
+
+.pill {
+  display: inline-block; padding: 3px 10px; border-radius: 999px;
+  font-size: 11px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase;
+}
+.pill.f1 { background: var(--azul-light); color: var(--azul); }
+.pill.f2 { background: var(--warn-bg); color: var(--warn); }
+.pill.aberta { background: var(--azul-light); color: var(--azul); }
+.pill.encerrada_automatico { background: var(--cinza); color: var(--texto-mid); }
+.pill.encerrada_manual { background: var(--cinza); color: var(--texto-mid); }
+.pill.rascunho { background: var(--cinza); color: var(--texto-mid); }
+.pill.coletando { background: var(--azul-light); color: var(--azul); }
+.pill.em_analise { background: var(--warn-bg); color: var(--warn); }
+.pill.finalizada { background: var(--cinza); color: var(--texto-mid); }
+.pill.arquivada { background: var(--cinza); color: var(--texto-lt); }
+
+.empty-state { padding: 50px 20px; text-align: center; color: var(--texto-lt); font-size: 13.5px; font-style: italic; }
+
+.row-actions { display: flex; gap: 6px; justify-content: flex-end; }
+.icon-btn {
+  background: var(--cinza); border: 1px solid var(--cinza-brd); color: var(--texto-mid);
+  padding: 5px 10px; font-size: 12px; font-weight: 500; border-radius: 6px;
+  cursor: pointer; font-family: inherit; text-decoration: none; display: inline-flex; align-items: center; gap: 4px;
+}
+.icon-btn:hover { background: var(--azul-light); color: var(--azul); border-color: var(--azul-light); }
+
+/* Modal */
+.modal-overlay {
+  position: fixed; inset: 0; background: rgba(26,46,90,0.55);
+  display: none; align-items: center; justify-content: center;
+  z-index: 200; padding: 20px; overflow-y: auto;
+}
+.modal-overlay.show { display: flex; }
+.modal {
+  background: var(--branco); border-radius: 14px;
+  width: 100%; max-width: 560px; max-height: 90vh; overflow-y: auto;
+  box-shadow: 0 24px 60px rgba(0,0,0,0.32);
+  position: relative;
+}
+.modal-header {
+  padding: 18px 24px 14px; border-bottom: 1px solid var(--cinza-brd);
+  display: flex; align-items: center; justify-content: space-between;
+}
+.modal-header h3 { font-family: 'DM Serif Display', serif; font-size: 18px; color: var(--azul); font-weight: normal; }
+.modal-close {
+  background: none; border: none; font-size: 22px; color: var(--texto-lt);
+  cursor: pointer; padding: 4px 10px; line-height: 1;
+}
+.modal-close:hover { color: var(--azul); }
+.modal-body { padding: 20px 24px 24px; }
+
+.field { margin-bottom: 14px; }
+.field label {
+  display: block; font-size: 11.5px; font-weight: 600;
+  text-transform: uppercase; letter-spacing: 0.04em;
+  color: var(--texto-mid); margin-bottom: 5px;
+}
+.field input, .field select, .field textarea {
+  width: 100%; padding: 10px 12px;
+  border: 1px solid var(--cinza-brd); border-radius: 7px;
+  font-size: 13.5px; font-family: inherit; background: var(--branco);
+  outline: none; transition: border-color 0.15s, box-shadow 0.15s;
+}
+.field input:focus, .field select:focus, .field textarea:focus {
+  border-color: var(--dourado); box-shadow: 0 0 0 3px rgba(200,169,110,0.18);
+}
+.field textarea { min-height: 70px; resize: vertical; }
+.field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.modal-actions {
+  display: flex; gap: 10px; justify-content: flex-end; margin-top: 16px;
+  padding-top: 16px; border-top: 1px solid var(--cinza-brd);
+}
+
+/* Toast */
+.toast {
+  position: fixed; bottom: 28px; left: 50%;
+  transform: translateX(-50%) translateY(20px);
+  background: var(--azul); color: var(--branco);
+  padding: 12px 22px; border-radius: 8px; font-size: 13.5px;
+  box-shadow: 0 10px 30px rgba(0,0,0,0.25);
+  opacity: 0; pointer-events: none;
+  transition: opacity 0.25s, transform 0.25s;
+  z-index: 300; max-width: 90vw; text-align: center;
+}
+.toast.show { opacity: 1; transform: translateX(-50%) translateY(0); pointer-events: auto; }
+.toast.error { background: var(--sens); }
+
+@media (max-width: 720px) {
+  .header { padding: 12px 16px; flex-wrap: wrap; gap: 8px; }
+  .user-name { display: none; }
+  .tabs { padding: 0 12px; overflow-x: auto; top: 64px; }
+  main { padding: 18px 14px; }
+  table { font-size: 12px; }
+  th, td { padding: 10px 8px; }
+  .hide-sm { display: none; }
+  .field-row { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+
+<div class="auth-loading" id="auth-loading">
+  <div class="auth-loading-card">
+    <div class="auth-loading-spinner"></div>
+    <div class="auth-loading-text">Verificando sessão…</div>
+  </div>
+</div>
+
+<div id="app" style="display:none">
+  <header class="header">
+    <div class="brand">
+      <div class="name">SYNTHESIS</div>
+      <div class="div"></div>
+      <div class="sub">Plataforma · Admin</div>
+    </div>
+    <div class="user-info">
+      <div class="user-name" id="user-name">—</div>
+      <button class="btn-logout" id="btn-logout">Sair</button>
+    </div>
+  </header>
+
+  <nav class="tabs">
+    <button class="tab active" data-section="empresas" type="button">🏢 Empresas</button>
+    <button class="tab" data-section="aplicacoes" type="button">📊 Aplicações DRPS</button>
+  </nav>
+
+  <main>
+    <!-- ========== EMPRESAS ========== -->
+    <section class="section active" id="section-empresas">
+      <div class="section-head">
+        <h2>Empresas <span class="count" id="emp-count"></span></h2>
+        <button class="btn-primary" id="btn-nova-empresa">+ Nova empresa</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Razão social</th>
+              <th class="hide-sm">CNPJ</th>
+              <th class="hide-sm">Cidade/UF</th>
+              <th>Formato</th>
+              <th>Status</th>
+              <th style="text-align:right">Ações</th>
+            </tr>
+          </thead>
+          <tbody id="emp-tbody">
+            <tr><td colspan="6" class="empty-state">Carregando…</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ========== APLICAÇÕES ========== -->
+    <section class="section" id="section-aplicacoes">
+      <div class="section-head">
+        <h2>Aplicações DRPS <span class="count" id="apl-count"></span></h2>
+        <button class="btn-primary" id="btn-nova-aplicacao">+ Nova aplicação</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Empresa</th>
+              <th class="hide-sm">Título</th>
+              <th>Status</th>
+              <th>Coleta</th>
+              <th class="hide-sm">Respostas / Alvo</th>
+              <th class="hide-sm">Criada em</th>
+              <th style="text-align:right">Ações</th>
+            </tr>
+          </thead>
+          <tbody id="apl-tbody">
+            <tr><td colspan="7" class="empty-state">Carregando…</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+</div>
+
+<!-- Modal: Nova empresa -->
+<div class="modal-overlay" id="modal-empresa">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>Nova empresa</h3>
+      <button class="modal-close" data-close>×</button>
+    </div>
+    <div class="modal-body">
+      <form id="form-empresa">
+        <div class="field">
+          <label>Razão social *</label>
+          <input type="text" id="emp-razao" required maxlength="120">
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label>CNPJ * (só dígitos)</label>
+            <input type="text" id="emp-cnpj" required inputmode="numeric" maxlength="14" placeholder="00000000000100">
+          </div>
+          <div class="field">
+            <label>Celular</label>
+            <input type="text" id="emp-celular" maxlength="15" placeholder="(00) 00000-0000">
+          </div>
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label>Segmento *</label>
+            <select id="emp-segmento" required>
+              <option value="">Selecione…</option>
+              <option value="industria">Indústria</option>
+              <option value="supermercado">Supermercado</option>
+              <option value="transportadora">Transportadora</option>
+              <option value="posto">Posto</option>
+              <option value="ferro_velho">Ferro-velho</option>
+              <option value="outro">Outro</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Formato *</label>
+            <select id="emp-formato" required>
+              <option value="1">1 — Synthesis Monitora</option>
+              <option value="2">2 — Empresa Monitora</option>
+            </select>
+          </div>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn-ghost" data-close>Cancelar</button>
+          <button type="submit" class="btn-primary" id="btn-salvar-empresa">Salvar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: Nova aplicação DRPS -->
+<div class="modal-overlay" id="modal-aplicacao">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>Nova aplicação DRPS</h3>
+      <button class="modal-close" data-close>×</button>
+    </div>
+    <div class="modal-body">
+      <form id="form-aplicacao">
+        <div class="field">
+          <label>Empresa *</label>
+          <select id="apl-empresa" required>
+            <option value="">Selecione…</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Título</label>
+          <input type="text" id="apl-titulo" placeholder="DRPS 2026 — 1º semestre" value="DRPS">
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label>Total de colaboradores *</label>
+            <input type="number" id="apl-total" required min="1" placeholder="100">
+          </div>
+          <div class="field">
+            <label>Data limite da coleta</label>
+            <input type="date" id="apl-limite">
+          </div>
+        </div>
+        <div class="field">
+          <label>Observações</label>
+          <textarea id="apl-obs"></textarea>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn-ghost" data-close>Cancelar</button>
+          <button type="submit" class="btn-primary" id="btn-salvar-aplicacao">Criar aplicação</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="../config.js"></script>
+<script>
+let sb, usuarioAtual;
+let empresas = [];
+let aplicacoes = [];
+
+function showToast(msg, kind) {
+  const t = document.getElementById('toast');
+  t.className = 'toast show' + (kind ? ' ' + kind : '');
+  t.textContent = msg;
+  clearTimeout(showToast._t);
+  showToast._t = setTimeout(() => t.classList.remove('show'), 3500);
+}
+function escapeHtml(s) {
+  return String(s == null ? '' : s)
+    .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+    .replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+}
+function fmtData(s) {
+  if (!s) return '—';
+  const d = new Date(s);
+  if (isNaN(d.getTime())) return '—';
+  return d.toLocaleDateString('pt-BR') + ' ' + d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+}
+function maskCnpj(v) {
+  v = String(v||'').replace(/\D+/g,'').slice(0,14);
+  return v.replace(/^(\d{2})(\d)/,'$1.$2').replace(/^(\d{2})\.(\d{3})(\d)/,'$1.$2.$3').replace(/\.(\d{3})(\d)/,'.$1/$2').replace(/(\d{4})(\d)/,'$1-$2');
+}
+function slugify(s) {
+  return String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,60);
+}
+function genToken() {
+  const a = new Uint8Array(24);
+  crypto.getRandomValues(a);
+  return Array.from(a).map(b => b.toString(16).padStart(2,'0')).join('');
+}
+
+// ========== AUTH ==========
+(async function main() {
+  const ctx = await window.requireAuth({ adminOnly: true, loginUrl: '../index.html' });
+  if (!ctx) return;
+  sb = ctx.sb; usuarioAtual = ctx.usuario;
+
+  document.getElementById('auth-loading').style.display = 'none';
+  document.getElementById('app').style.display = 'block';
+  document.getElementById('user-name').textContent = (usuarioAtual && (usuarioAtual.nome || usuarioAtual.email)) || '';
+
+  document.getElementById('btn-logout').addEventListener('click', async () => {
+    await sb.auth.signOut();
+    location.href = '../index.html';
+  });
+
+  // Tabs
+  document.querySelectorAll('.tab').forEach(tab => {
+    tab.addEventListener('click', () => {
+      document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+      document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+      tab.classList.add('active');
+      document.getElementById('section-' + tab.dataset.section).classList.add('active');
+    });
+  });
+
+  // Modal close
+  document.querySelectorAll('[data-close]').forEach(el => {
+    el.addEventListener('click', () => {
+      el.closest('.modal-overlay').classList.remove('show');
+    });
+  });
+  document.querySelectorAll('.modal-overlay').forEach(ov => {
+    ov.addEventListener('click', e => { if (e.target === ov) ov.classList.remove('show'); });
+  });
+
+  document.getElementById('btn-nova-empresa').addEventListener('click', () => {
+    document.getElementById('form-empresa').reset();
+    document.getElementById('modal-empresa').classList.add('show');
+  });
+  document.getElementById('btn-nova-aplicacao').addEventListener('click', () => {
+    popularSelectEmpresas();
+    document.getElementById('form-aplicacao').reset();
+    document.getElementById('apl-titulo').value = 'DRPS';
+    document.getElementById('modal-aplicacao').classList.add('show');
+  });
+
+  document.getElementById('form-empresa').addEventListener('submit', salvarEmpresa);
+  document.getElementById('form-aplicacao').addEventListener('submit', salvarAplicacao);
+
+  await Promise.all([carregarEmpresas(), carregarAplicacoes()]);
+})();
+
+// ========== EMPRESAS ==========
+async function carregarEmpresas() {
+  const tb = document.getElementById('emp-tbody');
+  const { data, error } = await sb.schema('core').from('empresas')
+    .select('id, razao_social, cnpj_formatado, endereco, segmento, formato_contrato, status, criada_em')
+    .order('razao_social', { ascending: true });
+  if (error) {
+    tb.innerHTML = `<tr><td colspan="6" class="empty-state">Erro: ${escapeHtml(error.message)}<br><small>Verifique se o schema "core" está exposto no Supabase Dashboard → Settings → API.</small></td></tr>`;
+    console.error(error);
+    return;
+  }
+  empresas = data || [];
+  document.getElementById('emp-count').textContent = `(${empresas.length})`;
+  if (!empresas.length) {
+    tb.innerHTML = '<tr><td colspan="6" class="empty-state">Nenhuma empresa cadastrada.</td></tr>';
+    return;
+  }
+  tb.innerHTML = empresas.map(e => {
+    const cidade = e.endereco ? (e.endereco.cidade || '—') + '/' + (e.endereco.estado || '—') : '—';
+    return `
+      <tr>
+        <td><strong>${escapeHtml(e.razao_social)}</strong></td>
+        <td class="hide-sm">${escapeHtml(e.cnpj_formatado || '—')}</td>
+        <td class="hide-sm">${escapeHtml(cidade)}</td>
+        <td><span class="pill f${e.formato_contrato}">F${e.formato_contrato}</span></td>
+        <td><span class="pill ${escapeHtml(e.status)}">${escapeHtml(e.status)}</span></td>
+        <td><div class="row-actions"></div></td>
+      </tr>`;
+  }).join('');
+}
+
+async function salvarEmpresa(e) {
+  e.preventDefault();
+  const btn = document.getElementById('btn-salvar-empresa');
+  btn.disabled = true; btn.textContent = 'Salvando…';
+  try {
+    const cnpjDigits = String(document.getElementById('emp-cnpj').value).replace(/\D+/g,'');
+    if (cnpjDigits.length !== 14) throw new Error('CNPJ deve ter 14 dígitos.');
+    const razao = document.getElementById('emp-razao').value.trim();
+    const payload = {
+      razao_social: razao,
+      cnpj_digits: cnpjDigits,
+      cnpj_formatado: maskCnpj(cnpjDigits),
+      celular: document.getElementById('emp-celular').value.trim() || null,
+      segmento: document.getElementById('emp-segmento').value,
+      formato_contrato: parseInt(document.getElementById('emp-formato').value, 10),
+      slug: slugify(razao) + '-' + cnpjDigits.slice(-4),
+      criada_por: usuarioAtual ? usuarioAtual.id : null
+    };
+    const { error } = await sb.schema('core').from('empresas').insert(payload);
+    if (error) throw error;
+    document.getElementById('modal-empresa').classList.remove('show');
+    showToast('Empresa cadastrada.');
+    await carregarEmpresas();
+  } catch (err) {
+    console.error(err);
+    showToast('Erro: ' + (err.message || err.code), 'error');
+  } finally {
+    btn.disabled = false; btn.textContent = 'Salvar';
+  }
+}
+
+// ========== APLICAÇÕES ==========
+async function carregarAplicacoes() {
+  const tb = document.getElementById('apl-tbody');
+  const { data, error } = await sb.schema('drps').from('aplicacoes')
+    .select('id, empresa_id, titulo, status, status_coleta, total_colaboradores, link_publico_token, criada_em')
+    .order('criada_em', { ascending: false });
+  if (error) {
+    tb.innerHTML = `<tr><td colspan="7" class="empty-state">Erro: ${escapeHtml(error.message)}<br><small>Verifique se o schema "drps" está exposto.</small></td></tr>`;
+    console.error(error);
+    return;
+  }
+  aplicacoes = data || [];
+  document.getElementById('apl-count').textContent = `(${aplicacoes.length})`;
+
+  // Conta respostas por aplicação para exibir progresso (best-effort)
+  const counts = {};
+  if (aplicacoes.length) {
+    const ids = aplicacoes.map(a => a.id);
+    const { data: counts_data } = await sb.schema('drps').from('respostas')
+      .select('aplicacao_id', { count: 'exact', head: false })
+      .in('aplicacao_id', ids);
+    (counts_data || []).forEach(r => { counts[r.aplicacao_id] = (counts[r.aplicacao_id] || 0) + 1; });
+  }
+
+  if (!aplicacoes.length) {
+    tb.innerHTML = '<tr><td colspan="7" class="empty-state">Nenhuma aplicação criada.</td></tr>';
+    return;
+  }
+
+  const empMap = Object.fromEntries(empresas.map(e => [e.id, e.razao_social]));
+
+  tb.innerHTML = aplicacoes.map(a => {
+    const respN = counts[a.id] || 0;
+    const total = a.total_colaboradores || '—';
+    const linkPub = a.link_publico_token
+      ? `${location.origin}/drps/formulario.html?token=${a.link_publico_token}`
+      : null;
+    return `
+      <tr>
+        <td><strong>${escapeHtml(empMap[a.empresa_id] || '(empresa removida)')}</strong></td>
+        <td class="hide-sm">${escapeHtml(a.titulo)}</td>
+        <td><span class="pill ${escapeHtml(a.status)}">${escapeHtml(a.status)}</span></td>
+        <td><span class="pill ${escapeHtml(a.status_coleta)}">${escapeHtml(a.status_coleta)}</span></td>
+        <td class="hide-sm">${respN} / ${total}</td>
+        <td class="hide-sm">${escapeHtml(fmtData(a.criada_em))}</td>
+        <td>
+          <div class="row-actions">
+            ${linkPub ? `<button class="icon-btn" data-copy="${escapeHtml(linkPub)}">Link</button>` : ''}
+            <a class="icon-btn" href="../drps/painel.html?aplicacao=${a.id}">Painel</a>
+          </div>
+        </td>
+      </tr>`;
+  }).join('');
+
+  tb.querySelectorAll('button[data-copy]').forEach(b => {
+    b.addEventListener('click', async () => {
+      try { await navigator.clipboard.writeText(b.dataset.copy); showToast('Link copiado.'); }
+      catch (_) { prompt('Copie manualmente:', b.dataset.copy); }
+    });
+  });
+}
+
+function popularSelectEmpresas() {
+  const sel = document.getElementById('apl-empresa');
+  sel.innerHTML = '<option value="">Selecione…</option>' +
+    empresas.filter(e => e.status === 'ativa').map(e =>
+      `<option value="${e.id}">${escapeHtml(e.razao_social)}</option>`
+    ).join('');
+}
+
+async function salvarAplicacao(e) {
+  e.preventDefault();
+  const btn = document.getElementById('btn-salvar-aplicacao');
+  btn.disabled = true; btn.textContent = 'Criando…';
+  try {
+    const empresa_id = document.getElementById('apl-empresa').value;
+    if (!empresa_id) throw new Error('Selecione uma empresa.');
+    const total = parseInt(document.getElementById('apl-total').value, 10);
+    if (!total || total < 1) throw new Error('Total de colaboradores inválido.');
+    const limite = document.getElementById('apl-limite').value || null;
+    const obs = document.getElementById('apl-obs').value.trim() || null;
+    const titulo = document.getElementById('apl-titulo').value.trim() || 'DRPS';
+
+    const payload = {
+      empresa_id,
+      titulo,
+      status: 'coletando',
+      status_coleta: 'aberta',
+      total_colaboradores: total,
+      data_inicio_coleta: new Date().toISOString().slice(0,10),
+      data_limite_coleta: limite,
+      link_publico_token: genToken(),
+      responsavel_tecnico_id: usuarioAtual ? usuarioAtual.id : null,
+      observacoes: obs
+    };
+    const { error } = await sb.schema('drps').from('aplicacoes').insert(payload);
+    if (error) throw error;
+
+    document.getElementById('modal-aplicacao').classList.remove('show');
+    showToast('Aplicação criada.');
+    await carregarAplicacoes();
+  } catch (err) {
+    console.error(err);
+    showToast('Erro: ' + (err.message || err.code), 'error');
+  } finally {
+    btn.disabled = false; btn.textContent = 'Criar aplicação';
+  }
+}
+</script>
+</body>
+</html>
