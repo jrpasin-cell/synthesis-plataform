@@ -1,0 +1,25 @@
+# Supabase CLI
+.supabase/
+supabase/.temp/
+
+# Node
+node_modules/
+*.log
+npm-debug.log*
+
+# Env
+.env
+.env.local
+.env.*.local
+
+# Editores
+.vscode/
+.idea/
+*.swp
+.DS_Store
+Thumbs.db
+
+# Outputs
+*.tmp
+dist/
+build/
