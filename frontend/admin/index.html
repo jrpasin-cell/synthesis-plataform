@@ -316,15 +316,16 @@ tbody tr:last-child td { border-bottom: 0; }
   </main>
 </div>
 
-<!-- Modal: Nova empresa -->
+<!-- Modal: Nova / Editar empresa -->
 <div class="modal-overlay" id="modal-empresa">
   <div class="modal">
     <div class="modal-header">
-      <h3>Nova empresa</h3>
+      <h3 id="modal-empresa-titulo">Nova empresa</h3>
       <button class="modal-close" data-close>×</button>
     </div>
     <div class="modal-body">
       <form id="form-empresa">
+        <input type="hidden" id="emp-id">
         <div class="field">
           <label>Razão social *</label>
           <input type="text" id="emp-razao" required maxlength="120">
@@ -359,6 +360,14 @@ tbody tr:last-child td { border-bottom: 0; }
               <option value="2">2 — Empresa Monitora</option>
             </select>
           </div>
+        </div>
+        <div class="field" id="field-emp-status" style="display:none">
+          <label>Status</label>
+          <select id="emp-status">
+            <option value="ativa">Ativa</option>
+            <option value="pausada">Pausada</option>
+            <option value="arquivada">Arquivada</option>
+          </select>
         </div>
         <div class="modal-actions">
           <button type="button" class="btn-ghost" data-close>Cancelar</button>
@@ -521,6 +530,9 @@ function genToken() {
 
   document.getElementById('btn-nova-empresa').addEventListener('click', () => {
     document.getElementById('form-empresa').reset();
+    document.getElementById('emp-id').value = '';
+    document.getElementById('modal-empresa-titulo').textContent = 'Nova empresa';
+    document.getElementById('field-emp-status').style.display = 'none';
     document.getElementById('modal-empresa').classList.add('show');
   });
   document.getElementById('btn-nova-aplicacao').addEventListener('click', () => {
@@ -581,9 +593,30 @@ async function carregarEmpresas() {
         <td class="hide-sm">${escapeHtml(cidade)}</td>
         <td><span class="pill f${e.formato_contrato}">F${e.formato_contrato}</span></td>
         <td><span class="pill ${escapeHtml(e.status)}">${escapeHtml(e.status)}</span></td>
-        <td><div class="row-actions"></div></td>
+        <td><div class="row-actions">
+          <button class="icon-btn" data-edit-emp="${e.id}">✏️ Editar</button>
+        </div></td>
       </tr>`;
   }).join('');
+
+  tb.querySelectorAll('button[data-edit-emp]').forEach(b => {
+    b.addEventListener('click', () => abrirEditarEmpresa(b.dataset.editEmp));
+  });
+}
+
+function abrirEditarEmpresa(id) {
+  const e = empresas.find(x => x.id === id);
+  if (!e) return;
+  document.getElementById('modal-empresa-titulo').textContent = 'Editar empresa';
+  document.getElementById('emp-id').value = e.id;
+  document.getElementById('emp-razao').value = e.razao_social || '';
+  document.getElementById('emp-cnpj').value = (e.cnpj_formatado || '').replace(/\D+/g,'');
+  document.getElementById('emp-celular').value = e.celular || '';
+  document.getElementById('emp-segmento').value = e.segmento || '';
+  document.getElementById('emp-formato').value = String(e.formato_contrato || 1);
+  document.getElementById('emp-status').value = e.status || 'ativa';
+  document.getElementById('field-emp-status').style.display = 'block';
+  document.getElementById('modal-empresa').classList.add('show');
 }
 
 async function salvarEmpresa(e) {
@@ -591,23 +624,42 @@ async function salvarEmpresa(e) {
   const btn = document.getElementById('btn-salvar-empresa');
   btn.disabled = true; btn.textContent = 'Salvando…';
   try {
+    const empId = document.getElementById('emp-id').value;
     const cnpjDigits = String(document.getElementById('emp-cnpj').value).replace(/\D+/g,'');
     if (cnpjDigits.length !== 14) throw new Error('CNPJ deve ter 14 dígitos.');
     const razao = document.getElementById('emp-razao').value.trim();
-    const payload = {
-      razao_social: razao,
-      cnpj_digits: cnpjDigits,
-      cnpj_formatado: maskCnpj(cnpjDigits),
-      celular: document.getElementById('emp-celular').value.trim() || null,
-      segmento: document.getElementById('emp-segmento').value,
-      formato_contrato: parseInt(document.getElementById('emp-formato').value, 10),
-      slug: slugify(razao) + '-' + cnpjDigits.slice(-4),
-      criada_por: usuarioAtual ? usuarioAtual.id : null
-    };
-    const { error } = await sb.schema('core').from('empresas').insert(payload);
-    if (error) throw error;
+
+    if (empId) {
+      // EDITAR
+      const payload = {
+        razao_social: razao,
+        cnpj_digits: cnpjDigits,
+        cnpj_formatado: maskCnpj(cnpjDigits),
+        celular: document.getElementById('emp-celular').value.trim() || null,
+        segmento: document.getElementById('emp-segmento').value,
+        formato_contrato: parseInt(document.getElementById('emp-formato').value, 10),
+        status: document.getElementById('emp-status').value,
+      };
+      const { error } = await sb.schema('core').from('empresas').update(payload).eq('id', empId);
+      if (error) throw error;
+      showToast('Empresa atualizada.');
+    } else {
+      // NOVO
+      const payload = {
+        razao_social: razao,
+        cnpj_digits: cnpjDigits,
+        cnpj_formatado: maskCnpj(cnpjDigits),
+        celular: document.getElementById('emp-celular').value.trim() || null,
+        segmento: document.getElementById('emp-segmento').value,
+        formato_contrato: parseInt(document.getElementById('emp-formato').value, 10),
+        slug: slugify(razao) + '-' + cnpjDigits.slice(-4),
+        criada_por: usuarioAtual ? usuarioAtual.id : null
+      };
+      const { error } = await sb.schema('core').from('empresas').insert(payload);
+      if (error) throw error;
+      showToast('Empresa cadastrada.');
+    }
     document.getElementById('modal-empresa').classList.remove('show');
-    showToast('Empresa cadastrada.');
     await carregarEmpresas();
   } catch (err) {
     console.error(err);
@@ -734,7 +786,7 @@ async function carregarSetoresAdmin() {
   const lista = document.getElementById('setores-lista-admin');
   lista.innerHTML = '<div style="color:var(--texto-lt);font-size:13px">Carregando…</div>';
   const { data, error } = await sb.schema('drps').from('setores')
-    .select('id, nome, ordem').eq('aplicacao_id', setoresAplicacaoAtual)
+    .select('id, nome, ordem, funcoes').eq('aplicacao_id', setoresAplicacaoAtual)
     .order('ordem').order('nome');
   if (error) {
     lista.innerHTML = `<div style="color:var(--sens);font-size:13px">Erro: ${escapeHtml(error.message)}</div>`;
@@ -746,12 +798,38 @@ async function carregarSetoresAdmin() {
     return;
   }
   lista.innerHTML = setores.map(s => `
-    <div style="display:flex;align-items:center;justify-content:space-between;padding:8px 10px;background:var(--cinza);border:1px solid var(--cinza-brd);border-radius:6px;margin-bottom:6px;font-size:13px">
-      <span>${escapeHtml(s.nome)}</span>
-      <button class="btn-danger" style="padding:4px 10px;font-size:12px" data-del-setor="${s.id}" data-del-nome="${escapeHtml(s.nome)}">Remover</button>
+    <div style="background:var(--cinza);border:1px solid var(--cinza-brd);border-radius:6px;margin-bottom:8px;overflow:hidden">
+      <div style="display:flex;align-items:center;justify-content:space-between;padding:8px 10px;font-size:13px">
+        <strong>${escapeHtml(s.nome)}</strong>
+        <button class="btn-danger" style="padding:4px 10px;font-size:12px" data-del-setor="${s.id}" data-del-nome="${escapeHtml(s.nome)}">Remover</button>
+      </div>
+      <div style="padding:0 10px 10px">
+        <label style="font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:0.04em;color:var(--texto-lt);display:block;margin-bottom:4px">Funções / Cargos neste setor</label>
+        <div style="display:flex;gap:8px">
+          <input type="text" class="setor-funcoes-input"
+            value="${escapeHtml(s.funcoes || '')}"
+            placeholder="Ex: Operador, Analista, Supervisor…"
+            data-setor-id="${s.id}"
+            style="flex:1;padding:7px 10px;border:1px solid var(--cinza-brd);border-radius:6px;font-size:12.5px;font-family:inherit;outline:none">
+          <button class="btn-ghost" style="padding:6px 12px;font-size:12px;white-space:nowrap" data-save-funcoes="${s.id}">Salvar</button>
+        </div>
+      </div>
     </div>`).join('');
+
   lista.querySelectorAll('button[data-del-setor]').forEach(b => {
     b.addEventListener('click', () => removerSetorAdmin(b.dataset.delSetor, b.dataset.delNome));
+  });
+  lista.querySelectorAll('button[data-save-funcoes]').forEach(b => {
+    b.addEventListener('click', async () => {
+      const setorId = b.dataset.saveFuncoes;
+      const inp = lista.querySelector(`.setor-funcoes-input[data-setor-id="${setorId}"]`);
+      const funcoes = inp ? inp.value.trim() || null : null;
+      b.disabled = true; b.textContent = '✓';
+      const { error } = await sb.schema('drps').from('setores').update({ funcoes }).eq('id', setorId);
+      if (error) { showToast('Erro: ' + error.message, 'error'); }
+      else { showToast('Funções salvas.'); }
+      setTimeout(() => { b.disabled = false; b.textContent = 'Salvar'; }, 1200);
+    });
   });
 }
 

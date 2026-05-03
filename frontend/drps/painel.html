@@ -801,7 +801,7 @@ async function carregarPainel(aplicacaoId) {
     `${aplicacaoAtual.titulo} · status: ${aplicacaoAtual.status} · coleta: ${aplicacaoAtual.status_coleta}`;
 
   const [setResp, respResp, avalResp, ctrlResp] = await Promise.all([
-    sb.schema('drps').from('setores').select('id,nome,ordem').eq('aplicacao_id',aplicacaoId).order('ordem').order('nome'),
+    sb.schema('drps').from('setores').select('id,nome,ordem,funcoes').eq('aplicacao_id',aplicacaoId).order('ordem').order('nome'),
     sb.schema('drps').from('respostas').select('id,setor_id,cargo,respostas,enviada_em').eq('aplicacao_id',aplicacaoId),
     sb.schema('drps').from('avaliacoes_probabilidade')
       .select('id,setor_id,topico_id,classificacao,justificativa,respostas_criterios').eq('aplicacao_id',aplicacaoId),
@@ -1320,8 +1320,8 @@ function renderAnalise() {
       <span class="analise-id-value">${escapeHtml(setorNome)}</span>
     </div>
     <div class="analise-id-field">
-      <span class="analise-id-label">Aplicação</span>
-      <span class="analise-id-value">${escapeHtml(aplicacaoAtual.titulo)}</span>
+      <span class="analise-id-label">Funções / Cargos</span>
+      <span class="analise-id-value">${escapeHtml(setoresLista.find(s=>s.id===setorId)?.funcoes || '—')}</span>
     </div>
     <div class="analise-id-field">
       <span class="analise-id-label">Total de colaboradores</span>
