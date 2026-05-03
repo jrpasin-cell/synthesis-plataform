@@ -505,6 +505,25 @@ const FONTES_GERADORAS = {
   'T13': 'Isolamento social; falta de acompanhamento; comunicação exclusivamente digital; baixa integração da equipe.',
 };
 
+// Possíveis agravos à saúde mental por tópico
+const AGRAVOS_SAUDE = {
+  'T01': 'Ansiedade, TEPT (Transtorno de Estresse Pós-Traumático), depressão, risco de suicídio.',
+  'T02': 'Ansiedade, estresse, sentimento de desamparo.',
+  'T03': 'Insegurança crônica, ansiedade, estresse, distúrbios do sono.',
+  'T04': 'Estresse, frustração, sentimento de incompetência.',
+  'T05': 'Desmotivação, Burnout, depressão.',
+  'T06': 'Estresse, frustração, desmotivação, sensação de impotência.',
+  'T07': 'Raiva, baixa autoestima, estresse.',
+  'T08': 'TEPT, ansiedade aguda, depressão, risco de suicídio.',
+  'T09': 'Desmotivação, baixa autoestima, ansiedade, depressão.',
+  'T10': 'Burnout, ansiedade, fadiga física e mental, distúrbios do sono.',
+  'T11': 'Estresse agudo, ansiedade, assédio moral, isolamento social.',
+  'T12': 'Frustração, estresse, ansiedade, risco de acidentes de trabalho.',
+  'T13': 'Burnout, isolamento social, ansiedade, estresse familiar.',
+};
+
+const RESULTADO_ORDEM = { 'Crítico': 4, 'Alto': 3, 'Médio': 2, 'Baixo': 1 };
+
 // Matriz 3×3 de risco (Probabilidade × Gravidade) — padrão NR-1
 const MATRIZ_RESULTADO = {
   '1_1':{ label:'Baixo',   cls:'resultado-baixo'  },
@@ -1305,6 +1324,23 @@ function renderAnalise() {
     return label;
   }).join('; ') || 'Nenhum controle declarado.';
 
+  // Possíveis agravos: baseado nos riscos mais destacados do setor
+  const topicosRanked = topicos.map(t => {
+    const g  = gravScores[t.id]?.[setorId];
+    const gc = gravClass3(g);
+    const prob = (avaliacoesMap[`${t.id}::${setorId}`] || {}).classificacao || null;
+    const res  = (gc && prob) ? MATRIZ_RESULTADO[`${prob}_${gc.n}`]?.label : null;
+    return { codigo: t.codigo, resultado: res, score: g || 0 };
+  }).sort((a, b) =>
+    (RESULTADO_ORDEM[b.resultado] || 0) - (RESULTADO_ORDEM[a.resultado] || 0) || b.score - a.score
+  );
+
+  const topDestacados = topicosRanked.filter(x => x.resultado === 'Crítico' || x.resultado === 'Alto');
+  const fonteAgravos  = topDestacados.length ? topDestacados : topicosRanked.slice(0, 2);
+  const agravosTexto  = [...new Set(
+    fonteAgravos.map(x => AGRAVOS_SAUDE[x.codigo]).filter(Boolean)
+  )].join(' / ');
+
   let html = `<div class="analise-id">
     <div class="analise-id-title">DRPS — Diagnóstico de Riscos Psicossociais</div>
     <div class="analise-id-field">
@@ -1336,6 +1372,10 @@ function renderAnalise() {
       <span class="analise-id-value">${escapeHtml(usuarioAtual?.nome||usuarioAtual?.email||'—')}</span>
     </div>
     <div class="analise-id-field analise-id-full">
+      <span class="analise-id-label">Possíveis Agravos à Saúde Mental</span>
+      <span class="analise-id-value" style="font-size:12.5px">${escapeHtml(agravosTexto || '—')}</span>
+    </div>
+    <div class="analise-id-field analise-id-full">
       <span class="analise-id-label">Medidas de controle existentes declaradas</span>
       <span class="analise-id-value" style="font-size:12.5px;opacity:0.9">${escapeHtml(controlesTexto)}</span>
     </div>
@@ -1348,6 +1388,7 @@ function renderAnalise() {
       <th style="text-align:center;min-width:90px">Gravidade<br><small style="font-weight:400;text-transform:none">(Severidade)</small></th>
       <th style="text-align:center;min-width:90px">Probabilidade<br><small style="font-weight:400;text-transform:none">(Ocorrência)</small></th>
       <th style="text-align:center;min-width:100px">Resultado<br><small style="font-weight:400;text-transform:none">(Matriz)</small></th>
+      <th style="min-width:200px">Possíveis Agravos à Saúde Mental</th>
     </tr></thead><tbody>`;
 
   topicos.forEach(t => {
@@ -1376,6 +1417,7 @@ function renderAnalise() {
       <td style="text-align:center">${gravCell}</td>
       <td style="text-align:center">${probCell}</td>
       <td style="text-align:center">${resultCell}</td>
+      <td class="fontes" style="font-size:12px">${escapeHtml(AGRAVOS_SAUDE[t.codigo]||'—')}</td>
     </tr>`;
   });
 
