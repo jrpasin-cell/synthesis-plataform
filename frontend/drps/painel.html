@@ -17,6 +17,7 @@
   --sens: #C0392B; --sens-bg: #FCE8E5;
   --warn: #E67E22; --warn-bg: #FCEEDC;
   --leve: #2980B9; --leve-bg: #DEEBF5;
+  --ok: #27AE60; --ok-bg: #E8F5E9;
 }
 * { box-sizing: border-box; margin: 0; padding: 0; }
 body { font-family: 'DM Sans', system-ui, sans-serif; background: var(--creme); color: var(--texto); min-height: 100vh; }
@@ -31,10 +32,7 @@ body { font-family: 'DM Sans', system-ui, sans-serif; background: var(--creme); 
   border: 3px solid rgba(255,255,255,0.18); border-top-color: var(--dourado);
   border-radius: 50%; animation: spin 0.8s linear infinite;
 }
-.auth-loading-text {
-  font-size: 11.5px; letter-spacing: 0.10em; text-transform: uppercase;
-  color: rgba(255,255,255,0.65);
-}
+.auth-loading-text { font-size: 11.5px; letter-spacing: 0.10em; text-transform: uppercase; color: rgba(255,255,255,0.65); }
 @keyframes spin { to { transform: rotate(360deg); } }
 
 .header {
@@ -52,8 +50,7 @@ body { font-family: 'DM Sans', system-ui, sans-serif; background: var(--creme); 
 .btn-link {
   background: rgba(255,255,255,0.10); color: var(--branco);
   border: 1px solid rgba(255,255,255,0.22); border-radius: 6px;
-  padding: 7px 14px; font-size: 13px; cursor: pointer; font-family: inherit;
-  text-decoration: none;
+  padding: 7px 14px; font-size: 13px; cursor: pointer; font-family: inherit; text-decoration: none;
 }
 .btn-link:hover { background: rgba(255,255,255,0.20); }
 
@@ -63,22 +60,34 @@ main { max-width: 1300px; margin: 0 auto; padding: 24px 28px 60px; }
   display: flex; align-items: center; justify-content: space-between;
   gap: 12px; margin-bottom: 18px; flex-wrap: wrap;
 }
-.head-block h2 {
-  font-family: 'DM Serif Display', serif; font-size: 22px; color: var(--azul); font-weight: normal;
-}
+.head-block h2 { font-family: 'DM Serif Display', serif; font-size: 22px; color: var(--azul); font-weight: normal; }
 .head-block .ctx { font-size: 12.5px; color: var(--texto-lt); margin-top: 2px; }
 .head-block select {
   padding: 8px 12px; border: 1px solid var(--cinza-brd); border-radius: 7px;
   font-size: 13px; font-family: inherit; background: var(--branco); min-width: 280px;
 }
 
+/* Painel tabs */
+.painel-tabs {
+  display: flex; background: var(--branco); border: 1px solid var(--cinza-brd);
+  border-radius: 10px; overflow: hidden; margin-bottom: 20px;
+}
+.painel-tab {
+  flex: 1; padding: 13px 8px; font-size: 13.5px; font-weight: 500; font-family: inherit;
+  cursor: pointer; border: none; background: none; color: var(--texto-mid);
+  border-bottom: 3px solid transparent; text-align: center; transition: all 0.15s;
+}
+.painel-tab:hover { background: var(--cinza); color: var(--azul); }
+.painel-tab.active { color: var(--azul); font-weight: 700; border-bottom-color: var(--dourado); background: var(--azul-light); }
+.tab-pane { display: none; }
+.tab-pane.active { display: block; }
+
 .metrics {
   display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 22px;
 }
 .metric {
   background: var(--branco); border: 1px solid var(--cinza-brd);
-  border-left: 3px solid var(--dourado);
-  border-radius: 10px; padding: 16px 18px;
+  border-left: 3px solid var(--dourado); border-radius: 10px; padding: 16px 18px;
   display: flex; flex-direction: column; gap: 4px;
 }
 .metric.alert { border-left-color: var(--sens); }
@@ -91,131 +100,107 @@ main { max-width: 1300px; margin: 0 auto; padding: 24px 28px 60px; }
   background: var(--branco); border: 1px solid var(--cinza-brd);
   border-radius: 12px; padding: 22px 24px; margin-bottom: 18px;
 }
-.section h3 {
-  font-family: 'DM Serif Display', serif; font-size: 18px; color: var(--azul);
-  font-weight: normal; margin-bottom: 4px;
-}
+.section h3 { font-family: 'DM Serif Display', serif; font-size: 18px; color: var(--azul); font-weight: normal; margin-bottom: 4px; }
 .section .desc { font-size: 12.5px; color: var(--texto-lt); margin-bottom: 14px; }
 
 table { width: 100%; border-collapse: collapse; font-size: 13px; }
-th, td {
-  padding: 10px 12px; text-align: left;
-  border-bottom: 1px solid var(--cinza-brd); vertical-align: middle;
-}
-th {
-  font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em;
-  color: var(--texto-lt); background: var(--cinza); font-weight: 700;
-}
+th, td { padding: 10px 12px; text-align: left; border-bottom: 1px solid var(--cinza-brd); vertical-align: middle; }
+th { font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--texto-lt); background: var(--cinza); font-weight: 700; }
 tbody tr:hover { background: rgba(200,169,110,0.04); }
 tbody tr:last-child td { border-bottom: 0; }
 
-.pill {
-  display: inline-block; padding: 3px 9px; border-radius: 999px;
-  font-size: 10.5px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase;
-}
-.pill.ok { background: var(--leve-bg); color: var(--leve); }
+.pill { display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 10.5px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; }
+.pill.ok  { background: var(--leve-bg); color: var(--leve); }
 .pill.warn { background: var(--warn-bg); color: var(--warn); }
-.pill.bad { background: var(--sens-bg); color: var(--sens); }
-.pill.na { background: var(--cinza); color: var(--texto-lt); }
+.pill.bad  { background: var(--sens-bg); color: var(--sens); }
+.pill.na   { background: var(--cinza); color: var(--texto-lt); }
 
-.score-bar {
-  display: inline-block; width: 80px; height: 8px;
-  background: var(--cinza); border-radius: 4px; overflow: hidden;
-  vertical-align: middle; margin-left: 6px;
-}
-.score-bar > i {
-  display: block; height: 100%; background: var(--dourado);
-  transition: width 0.3s;
-}
+.score-bar { display: inline-block; width: 80px; height: 8px; background: var(--cinza); border-radius: 4px; overflow: hidden; vertical-align: middle; margin-left: 6px; }
+.score-bar > i { display: block; height: 100%; background: var(--dourado); transition: width 0.3s; }
 .score-bar.high > i { background: var(--sens); }
-.score-bar.mid > i { background: var(--warn); }
-.score-bar.low > i { background: var(--leve); }
+.score-bar.mid  > i { background: var(--warn); }
+.score-bar.low  > i { background: var(--leve); }
 
 .empty-state { padding: 40px 18px; text-align: center; color: var(--texto-lt); font-size: 13.5px; font-style: italic; }
 
-.btn-sm {
-  padding: 6px 13px; border-radius: 6px; font-size: 12.5px; font-weight: 600;
-  font-family: inherit; cursor: pointer; border: 1px solid transparent;
-  display: inline-flex; align-items: center; gap: 5px;
-}
+.btn-sm { padding: 6px 13px; border-radius: 6px; font-size: 12.5px; font-weight: 600; font-family: inherit; cursor: pointer; border: 1px solid transparent; display: inline-flex; align-items: center; gap: 5px; }
 .btn-primary-sm { background: var(--azul); color: var(--branco); }
 .btn-primary-sm:hover { background: var(--azul-mid); }
 .btn-ghost-sm { background: transparent; color: var(--texto-mid); border-color: var(--cinza-brd); }
 .btn-ghost-sm:hover { background: var(--cinza); }
 
-.section-head-row {
-  display: flex; align-items: center; justify-content: space-between;
-  gap: 10px; margin-bottom: 4px;
-}
+.section-head-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 4px; }
+.setores-grid { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.setor-chip { background: var(--cinza); border: 1px solid var(--cinza-brd); border-radius: 6px; padding: 5px 12px; font-size: 13px; color: var(--texto); }
 
-.setores-grid {
-  display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px;
+/* Probability buttons */
+.prob-btns { display: flex; gap: 4px; }
+.prob-btn {
+  padding: 5px 10px; border-radius: 5px; font-size: 11.5px; font-weight: 600;
+  font-family: inherit; cursor: pointer; border: 1.5px solid var(--cinza-brd);
+  background: var(--cinza); color: var(--texto-lt); transition: all 0.12s; white-space: nowrap;
 }
-.setor-chip {
-  background: var(--cinza); border: 1px solid var(--cinza-brd);
-  border-radius: 6px; padding: 5px 12px; font-size: 13px; color: var(--texto);
+.prob-btn:hover { border-color: var(--azul-light); color: var(--texto); }
+.prob-btn.sel-1 { background: var(--leve-bg);  color: var(--leve); border-color: var(--leve); }
+.prob-btn.sel-2 { background: var(--warn-bg);  color: var(--warn); border-color: var(--warn); }
+.prob-btn.sel-3 { background: var(--sens-bg);  color: var(--sens); border-color: var(--sens); }
+.aval-row-saving { opacity: 0.45; pointer-events: none; }
+
+.aval-setor-wrap { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
+.aval-setor-wrap label { font-size: 11.5px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: var(--texto-mid); white-space: nowrap; }
+.aval-setor-sel {
+  padding: 8px 12px; border: 1px solid var(--cinza-brd); border-radius: 7px;
+  font-size: 13px; font-family: inherit; background: var(--branco); min-width: 200px;
+}
+.aval-just {
+  width: 100%; padding: 6px 10px; border: 1px solid var(--cinza-brd);
+  border-radius: 6px; font-size: 12.5px; font-family: inherit; outline: none;
+}
+.aval-just:focus { border-color: var(--dourado); }
+
+/* Matriz de Risco */
+.matriz-wrap { overflow-x: auto; }
+.matriz-table { border-collapse: separate; border-spacing: 6px; min-width: 520px; }
+.matriz-table .m-header { font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--texto-lt); text-align: center; padding: 6px 8px; background: none; border: none; }
+.matriz-cell { border-radius: 8px; padding: 10px 12px; vertical-align: top; min-width: 130px; border: 1px solid; }
+.nivel-ok   { background: var(--ok-bg);   border-color: #A5D6A7; }
+.nivel-mod  { background: #FFFDE7;         border-color: #FFD54F; }
+.nivel-alto { background: var(--warn-bg);  border-color: #F5A86B; }
+.nivel-crit { background: var(--sens-bg);  border-color: #E57373; }
+.matriz-nivel { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 6px; }
+.nivel-ok   .matriz-nivel { color: #2E7D32; }
+.nivel-mod  .matriz-nivel { color: #F57F17; }
+.nivel-alto .matriz-nivel { color: var(--warn); }
+.nivel-crit .matriz-nivel { color: var(--sens); }
+.matriz-item { font-size: 11.5px; padding: 2px 0; border-bottom: 1px solid rgba(0,0,0,0.06); line-height: 1.4; }
+.matriz-item:last-child { border-bottom: none; }
+.matriz-row-label {
+  font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em;
+  color: var(--texto-lt); white-space: nowrap; text-align: right; padding: 8px 10px 8px 4px;
+  vertical-align: middle; background: none; border: none;
 }
 
 /* Modal */
-.modal-overlay {
-  position: fixed; inset: 0; background: rgba(26,46,90,0.55);
-  display: none; align-items: center; justify-content: center;
-  z-index: 200; padding: 20px;
-}
+.modal-overlay { position: fixed; inset: 0; background: rgba(26,46,90,0.55); display: none; align-items: center; justify-content: center; z-index: 200; padding: 20px; }
 .modal-overlay.show { display: flex; }
-.modal {
-  background: var(--branco); border-radius: 14px;
-  width: 100%; max-width: 440px;
-  box-shadow: 0 24px 60px rgba(0,0,0,0.32);
-}
-.modal-header {
-  padding: 18px 24px 14px; border-bottom: 1px solid var(--cinza-brd);
-  display: flex; align-items: center; justify-content: space-between;
-}
+.modal { background: var(--branco); border-radius: 14px; width: 100%; max-width: 440px; box-shadow: 0 24px 60px rgba(0,0,0,0.32); }
+.modal-header { padding: 18px 24px 14px; border-bottom: 1px solid var(--cinza-brd); display: flex; align-items: center; justify-content: space-between; }
 .modal-header h3 { font-family: 'DM Serif Display', serif; font-size: 18px; color: var(--azul); font-weight: normal; }
-.modal-close {
-  background: none; border: none; font-size: 22px; color: var(--texto-lt);
-  cursor: pointer; padding: 4px 10px; line-height: 1;
-}
+.modal-close { background: none; border: none; font-size: 22px; color: var(--texto-lt); cursor: pointer; padding: 4px 10px; line-height: 1; }
 .modal-close:hover { color: var(--azul); }
 .modal-body { padding: 20px 24px 24px; }
 .field { margin-bottom: 14px; }
-.field label {
-  display: block; font-size: 11.5px; font-weight: 600;
-  text-transform: uppercase; letter-spacing: 0.04em;
-  color: var(--texto-mid); margin-bottom: 5px;
-}
-.field input {
-  width: 100%; padding: 10px 12px;
-  border: 1px solid var(--cinza-brd); border-radius: 7px;
-  font-size: 13.5px; font-family: inherit; background: var(--branco);
-  outline: none; transition: border-color 0.15s, box-shadow 0.15s;
-}
-.field input:focus {
-  border-color: var(--dourado); box-shadow: 0 0 0 3px rgba(200,169,110,0.18);
-}
-.modal-actions {
-  display: flex; gap: 10px; justify-content: flex-end;
-  padding-top: 16px; border-top: 1px solid var(--cinza-brd);
-}
+.field label { display: block; font-size: 11.5px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: var(--texto-mid); margin-bottom: 5px; }
+.field input { width: 100%; padding: 10px 12px; border: 1px solid var(--cinza-brd); border-radius: 7px; font-size: 13.5px; font-family: inherit; background: var(--branco); outline: none; transition: border-color 0.15s, box-shadow 0.15s; }
+.field input:focus { border-color: var(--dourado); box-shadow: 0 0 0 3px rgba(200,169,110,0.18); }
+.modal-actions { display: flex; gap: 10px; justify-content: flex-end; padding-top: 16px; border-top: 1px solid var(--cinza-brd); }
 
 /* Toast */
-.toast {
-  position: fixed; bottom: 28px; left: 50%;
-  transform: translateX(-50%) translateY(20px);
-  background: var(--azul); color: var(--branco);
-  padding: 12px 22px; border-radius: 8px; font-size: 13.5px;
-  box-shadow: 0 10px 30px rgba(0,0,0,0.25);
-  opacity: 0; pointer-events: none;
-  transition: opacity 0.25s, transform 0.25s;
-  z-index: 300; max-width: 90vw; text-align: center;
-}
+.toast { position: fixed; bottom: 28px; left: 50%; transform: translateX(-50%) translateY(20px); background: var(--azul); color: var(--branco); padding: 12px 22px; border-radius: 8px; font-size: 13.5px; box-shadow: 0 10px 30px rgba(0,0,0,0.25); opacity: 0; pointer-events: none; transition: opacity 0.25s, transform 0.25s; z-index: 300; max-width: 90vw; text-align: center; }
 .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); pointer-events: auto; }
 .toast.error { background: var(--sens); }
 
-@media (max-width: 900px) {
-  .metrics { grid-template-columns: repeat(2, 1fr); }
-}
+@media (max-width: 900px) { .metrics { grid-template-columns: repeat(2, 1fr); } }
 @media (max-width: 720px) {
   .header { padding: 12px 16px; }
   main { padding: 18px 14px; }
@@ -223,6 +208,7 @@ tbody tr:last-child td { border-bottom: 0; }
   table { font-size: 12px; }
   th, td { padding: 8px 6px; }
   .hide-sm { display: none; }
+  .painel-tab { font-size: 12px; padding: 11px 4px; }
 }
 </style>
 </head>
@@ -240,7 +226,7 @@ tbody tr:last-child td { border-bottom: 0; }
     <div class="brand">
       <div class="name">SYNTHESIS</div>
       <div class="div"></div>
-      <div class="sub">DRPS · Resultados</div>
+      <div class="sub">DRPS · Painel</div>
     </div>
     <div class="user-info">
       <a class="btn-link" href="../admin/index.html">← Admin</a>
@@ -257,59 +243,90 @@ tbody tr:last-child td { border-bottom: 0; }
       <select id="sel-aplicacao"><option>Carregando…</option></select>
     </div>
 
-    <section class="metrics">
-      <div class="metric">
-        <span class="label">Total respostas</span>
-        <span class="value" id="met-total">0</span>
-        <span class="sub" id="met-total-sub">—</span>
-      </div>
-      <div class="metric">
-        <span class="label">Setores</span>
-        <span class="value" id="met-setores">0</span>
-        <span class="sub">com pelo menos 1 resposta</span>
-      </div>
-      <div class="metric">
-        <span class="label">Cobertura</span>
-        <span class="value" id="met-cobertura">—</span>
-        <span class="sub" id="met-cob-sub">vs total esperado</span>
-      </div>
-      <div class="metric alert">
-        <span class="label">Setores com alerta</span>
-        <span class="value" id="met-alertas">0</span>
-        <span class="sub">DAQ / IDT / ICR</span>
-      </div>
-    </section>
+    <div class="painel-tabs">
+      <button class="painel-tab active" data-tab="resultados">📊 Resultados</button>
+      <button class="painel-tab" data-tab="avaliacao">✏️ Avaliação</button>
+      <button class="painel-tab" data-tab="matriz">⬛ Matriz de Risco</button>
+    </div>
 
-    <section class="section" id="section-setores">
-      <div class="section-head-row">
-        <div>
-          <h3>Setores</h3>
-          <div class="desc" style="margin-bottom:0">Setores cadastrados nesta aplicação.</div>
+    <!-- ===== TAB: RESULTADOS ===== -->
+    <div id="tab-resultados" class="tab-pane active">
+      <section class="metrics">
+        <div class="metric">
+          <span class="label">Total respostas</span>
+          <span class="value" id="met-total">0</span>
+          <span class="sub" id="met-total-sub">—</span>
         </div>
-        <button class="btn-sm btn-primary-sm" id="btn-novo-setor">+ Novo setor</button>
-      </div>
-      <div class="setores-grid" id="setores-grid">
-        <div class="empty-state" style="width:100%">Carregando…</div>
-      </div>
-    </section>
+        <div class="metric">
+          <span class="label">Setores</span>
+          <span class="value" id="met-setores">0</span>
+          <span class="sub">com pelo menos 1 resposta</span>
+        </div>
+        <div class="metric">
+          <span class="label">Cobertura</span>
+          <span class="value" id="met-cobertura">—</span>
+          <span class="sub" id="met-cob-sub">vs total esperado</span>
+        </div>
+        <div class="metric alert">
+          <span class="label">Setores com alerta</span>
+          <span class="value" id="met-alertas">0</span>
+          <span class="sub">DAQ / IDT / ICR</span>
+        </div>
+      </section>
 
-    <section class="section">
-      <h3>Painel de Confiabilidade</h3>
-      <div class="desc">Avaliação técnica da qualidade das respostas — uso interno SYNTHESIS. <strong>DAQ</strong> = aquiescência · <strong>IDT</strong> = dispersão · <strong>ICR</strong> = concentração na moda.</div>
-      <div id="confiab-wrap"></div>
-    </section>
+      <section class="section" id="section-setores">
+        <div class="section-head-row">
+          <div>
+            <h3>Setores</h3>
+            <div class="desc" style="margin-bottom:0">Setores cadastrados nesta aplicação.</div>
+          </div>
+          <button class="btn-sm btn-primary-sm" id="btn-novo-setor">+ Novo setor</button>
+        </div>
+        <div class="setores-grid" id="setores-grid">
+          <div class="empty-state" style="width:100%">Carregando…</div>
+        </div>
+      </section>
 
-    <section class="section">
-      <h3>Escores de Gravidade por Tópico</h3>
-      <div class="desc">Média da pontuação corrigida (1 = baixo risco · 5 = alto risco). Linhas em vermelho indicam tópicos com gravidade ≥ 3,5.</div>
-      <div id="escores-wrap"></div>
-    </section>
+      <section class="section">
+        <h3>Painel de Confiabilidade</h3>
+        <div class="desc">Avaliação técnica da qualidade das respostas — uso interno SYNTHESIS. <strong>DAQ</strong> = aquiescência · <strong>IDT</strong> = dispersão · <strong>ICR</strong> = concentração na moda.</div>
+        <div id="confiab-wrap"></div>
+      </section>
 
-    <section class="section">
-      <h3>Matriz de Risco (Gravidade × Probabilidade)</h3>
-      <div class="desc">Cruzamento da gravidade calculada com a probabilidade qualitativa avaliada pelo psicólogo. Avaliações de probabilidade serão integradas em <code>drps.avaliacoes_probabilidade</code> — tela em construção.</div>
-      <div class="empty-state">Em construção. Disponível após avaliações de probabilidade serem registradas.</div>
-    </section>
+      <section class="section">
+        <h3>Escores de Gravidade por Tópico</h3>
+        <div class="desc">Média da pontuação corrigida (1 = baixo risco · 5 = alto risco). Linhas em vermelho indicam tópicos com gravidade ≥ 3,5.</div>
+        <div id="escores-wrap"></div>
+      </section>
+    </div>
+
+    <!-- ===== TAB: AVALIAÇÃO ===== -->
+    <div id="tab-avaliacao" class="tab-pane">
+      <section class="section">
+        <h3>Avaliação Qualitativa de Probabilidade</h3>
+        <div class="desc">Defina a probabilidade de ocorrência de cada risco por setor. Salvo automaticamente ao selecionar. A justificativa é salva após 1 segundo sem digitar.</div>
+        <div class="aval-setor-wrap">
+          <label>Setor</label>
+          <select class="aval-setor-sel" id="aval-setor-sel">
+            <option value="">Selecione um setor…</option>
+          </select>
+        </div>
+        <div id="aval-wrap">
+          <div class="empty-state">Selecione um setor para iniciar a avaliação.</div>
+        </div>
+      </section>
+    </div>
+
+    <!-- ===== TAB: MATRIZ DE RISCO ===== -->
+    <div id="tab-matriz" class="tab-pane">
+      <section class="section">
+        <h3>Matriz de Risco (Gravidade × Probabilidade)</h3>
+        <div class="desc">Cruzamento da gravidade calculada pelo DRPS com a probabilidade avaliada pelo psicólogo. Apenas combinações avaliadas aparecem na matriz.</div>
+        <div class="matriz-wrap">
+          <div id="matriz-wrap" class="empty-state">Nenhuma avaliação registrada ainda. Use a aba Avaliação para registrar.</div>
+        </div>
+      </section>
+    </div>
   </main>
 </div>
 
@@ -340,11 +357,12 @@ tbody tr:last-child td { border-bottom: 0; }
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="../config.js"></script>
 <script>
-let sb;
+let sb, usuarioAtual;
 let aplicacoes = [], aplicacaoAtual = null;
 let topicos = [], questoes = [];
-let setoresMap = {}, empresaAtual = null;
+let setoresMap = {}, setoresLista = [];
 let respostas = [];
+let avaliacoesMap = {}; // key: `${topicoId}::${setorId}`
 
 function escapeHtml(s) {
   return String(s == null ? '' : s)
@@ -356,19 +374,31 @@ function showToast(msg, kind) {
   t.className = 'toast show' + (kind ? ' ' + kind : '');
   t.textContent = msg;
   clearTimeout(showToast._t);
-  showToast._t = setTimeout(() => t.classList.remove('show'), 3500);
+  showToast._t = setTimeout(() => t.classList.remove('show'), 3000);
 }
 
 (async function main_() {
   const ctx = await window.requireAuth({ adminOnly: true, loginUrl: '../index.html' });
   if (!ctx) return;
   sb = ctx.sb;
+  usuarioAtual = ctx.usuario;
   document.getElementById('auth-loading').style.display = 'none';
   document.getElementById('app').style.display = 'block';
 
   document.getElementById('btn-logout').addEventListener('click', async () => {
-    await sb.auth.signOut();
-    location.href = '../index.html';
+    await sb.auth.signOut(); location.href = '../index.html';
+  });
+
+  // Tabs
+  document.querySelectorAll('.painel-tab').forEach(tab => {
+    tab.addEventListener('click', () => {
+      document.querySelectorAll('.painel-tab').forEach(t => t.classList.remove('active'));
+      document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
+      tab.classList.add('active');
+      document.getElementById('tab-' + tab.dataset.tab).classList.add('active');
+      if (tab.dataset.tab === 'avaliacao') renderAvaliacao();
+      if (tab.dataset.tab === 'matriz')    renderMatriz();
+    });
   });
 
   // Pré-carrega tópicos e questões (versão 1)
@@ -378,13 +408,12 @@ function showToast(msg, kind) {
   ]);
   if (topResp.error || qResp.error) {
     alert('Erro ao carregar instrumento. Verifique se o schema drps está exposto.');
-    console.error(topResp.error || qResp.error);
     return;
   }
   topicos = topResp.data || [];
   questoes = qResp.data || [];
 
-  // Carrega aplicações (com nome empresa)
+  // Carrega aplicações
   const { data: apls, error: errApls } = await sb.schema('drps').from('aplicacoes')
     .select('id, empresa_id, titulo, status, status_coleta, total_colaboradores, criada_em')
     .order('criada_em', { ascending: false });
@@ -407,7 +436,6 @@ function showToast(msg, kind) {
     `<option value="${a.id}">${escapeHtml(a._empresa_nome)} — ${escapeHtml(a.titulo)} · ${escapeHtml(a.status_coleta)}</option>`
   ).join('');
 
-  // Pré-seleciona pelo query string ?aplicacao=
   const params = new URLSearchParams(location.search);
   const initial = params.get('aplicacao');
   if (initial && aplicacoes.find(a => a.id === initial)) sel.value = initial;
@@ -426,6 +454,9 @@ function showToast(msg, kind) {
   document.getElementById('modal-setor-cancel').addEventListener('click', () => modalSetor.classList.remove('show'));
   modalSetor.addEventListener('click', e => { if (e.target === modalSetor) modalSetor.classList.remove('show'); });
   document.getElementById('form-novo-setor').addEventListener('submit', salvarNovoSetor);
+
+  // Setor selector na aba avaliação
+  document.getElementById('aval-setor-sel').addEventListener('change', renderAvaliacao);
 })();
 
 async function carregarPainel(aplicacaoId) {
@@ -436,19 +467,31 @@ async function carregarPainel(aplicacaoId) {
   document.getElementById('empresa-ctx').textContent =
     `${aplicacaoAtual.titulo} · status: ${aplicacaoAtual.status} · coleta: ${aplicacaoAtual.status_coleta}`;
 
-  const [setResp, respResp] = await Promise.all([
+  const [setResp, respResp, avalResp] = await Promise.all([
     sb.schema('drps').from('setores').select('id, nome, ordem').eq('aplicacao_id', aplicacaoId).order('ordem').order('nome'),
-    sb.schema('drps').from('respostas').select('id, setor_id, cargo, respostas, enviada_em').eq('aplicacao_id', aplicacaoId)
+    sb.schema('drps').from('respostas').select('id, setor_id, cargo, respostas, enviada_em').eq('aplicacao_id', aplicacaoId),
+    sb.schema('drps').from('avaliacoes_probabilidade')
+      .select('id, setor_id, topico_id, classificacao, justificativa').eq('aplicacao_id', aplicacaoId)
   ]);
-  if (setResp.error || respResp.error) {
-    console.error(setResp.error || respResp.error);
-    return;
-  }
-  const setores = setResp.data || [];
-  setoresMap = Object.fromEntries(setores.map(s => [s.id, s.nome]));
+  if (setResp.error || respResp.error) { console.error(setResp.error || respResp.error); return; }
+
+  setoresLista = setResp.data || [];
+  setoresMap = Object.fromEntries(setoresLista.map(s => [s.id, s.nome]));
   respostas = respResp.data || [];
 
-  renderSetoresGrid(setores);
+  avaliacoesMap = {};
+  (avalResp.data || []).forEach(a => {
+    avaliacoesMap[`${a.topico_id}::${a.setor_id}`] = a;
+  });
+
+  // Popula seletor de setor na aba avaliação
+  const setorSel = document.getElementById('aval-setor-sel');
+  const prevVal = setorSel.value;
+  setorSel.innerHTML = '<option value="">Selecione um setor…</option>' +
+    setoresLista.map(s => `<option value="${s.id}">${escapeHtml(s.nome)}</option>`).join('');
+  if (prevVal && setoresMap[prevVal]) setorSel.value = prevVal;
+
+  renderSetoresGrid(setoresLista);
   renderMetricas();
   renderConfiabilidade();
   renderEscores();
@@ -456,10 +499,7 @@ async function carregarPainel(aplicacaoId) {
 
 function renderSetoresGrid(setores) {
   const grid = document.getElementById('setores-grid');
-  if (!setores.length) {
-    grid.innerHTML = '<div class="empty-state" style="width:100%">Nenhum setor cadastrado.</div>';
-    return;
-  }
+  if (!setores.length) { grid.innerHTML = '<div class="empty-state" style="width:100%">Nenhum setor cadastrado.</div>'; return; }
   grid.innerHTML = setores.map(s => `<div class="setor-chip">${escapeHtml(s.nome)}</div>`).join('');
 }
 
@@ -471,22 +511,24 @@ async function salvarNovoSetor(e) {
   try {
     const nome = document.getElementById('input-novo-setor').value.trim();
     if (!nome) throw new Error('Nome obrigatório.');
-    const nomeExiste = Object.values(setoresMap).some(n => n.toLowerCase() === nome.toLowerCase());
-    if (nomeExiste) throw new Error('Setor já cadastrado nesta aplicação.');
-
-    const proxOrdem = Object.keys(setoresMap).length;
+    if (Object.values(setoresMap).some(n => n.toLowerCase() === nome.toLowerCase()))
+      throw new Error('Setor já cadastrado nesta aplicação.');
     const { data, error } = await sb.schema('drps').from('setores')
-      .insert({ aplicacao_id: aplicacaoAtual.id, nome, ordem: proxOrdem })
+      .insert({ aplicacao_id: aplicacaoAtual.id, nome, ordem: setoresLista.length })
       .select('id, nome, ordem').single();
     if (error) throw error;
-
     setoresMap[data.id] = data.nome;
     document.getElementById('modal-setor').classList.remove('show');
     showToast(`Setor "${nome}" adicionado.`);
-
     const { data: setores } = await sb.schema('drps').from('setores')
       .select('id, nome, ordem').eq('aplicacao_id', aplicacaoAtual.id).order('ordem').order('nome');
-    renderSetoresGrid(setores || []);
+    setoresLista = setores || [];
+    setoresMap = Object.fromEntries(setoresLista.map(s => [s.id, s.nome]));
+    renderSetoresGrid(setoresLista);
+    // Atualiza seletor avaliação
+    const setorSel = document.getElementById('aval-setor-sel');
+    setorSel.innerHTML = '<option value="">Selecione um setor…</option>' +
+      setoresLista.map(s => `<option value="${s.id}">${escapeHtml(s.nome)}</option>`).join('');
   } catch (err) {
     showToast('Erro: ' + (err.message || err.code), 'error');
   } finally {
@@ -494,22 +536,19 @@ async function salvarNovoSetor(e) {
   }
 }
 
+// =============== Métricas ==================
 function renderMetricas() {
   const total = respostas.length;
   const totalAlvo = aplicacaoAtual.total_colaboradores || 0;
   const setoresAtivos = new Set(respostas.map(r => r.setor_id)).size;
-
   document.getElementById('met-total').textContent = total;
   document.getElementById('met-total-sub').textContent = totalAlvo ? `de ${totalAlvo} esperados` : '—';
   document.getElementById('met-setores').textContent = setoresAtivos;
-
   const cob = totalAlvo ? Math.round(100 * total / totalAlvo) : null;
   document.getElementById('met-cobertura').textContent = cob == null ? '—' : (cob + '%');
-
-  // Alertas serão preenchidos após renderConfiabilidade
 }
 
-// =============== Confiabilidade ==================
+// =============== Utilitários ==================
 function corrigir(valor, logica) {
   if (typeof valor !== 'number') return null;
   return logica === 'I' ? (6 - valor) : valor;
@@ -522,7 +561,7 @@ function desvio(arr) {
   const v = arr.filter(x => x != null);
   if (v.length < 2) return null;
   const m = media(v);
-  return Math.sqrt(v.reduce((s,x) => s + (x-m)*(x-m), 0) / (v.length - 1));
+  return Math.sqrt(v.reduce((s,x) => s+(x-m)*(x-m), 0) / (v.length - 1));
 }
 function modaPct(arr) {
   const v = arr.filter(x => x != null);
@@ -530,10 +569,27 @@ function modaPct(arr) {
   const c = {};
   v.forEach(x => { c[x] = (c[x]||0) + 1; });
   let m = null, mc = -1;
-  Object.entries(c).forEach(([k, v]) => { if (v > mc) { m = +k; mc = v; } });
+  Object.entries(c).forEach(([k,cv]) => { if (cv > mc) { m = +k; mc = cv; } });
   return [m, mc / v.length * 100];
 }
 
+function computeGravidade() {
+  const scores = {};
+  topicos.forEach(t => {
+    const qsT = questoes.filter(q => q.topico_id === t.id);
+    scores[t.id] = {};
+    setoresLista.forEach(s => {
+      const rSetor = respostas.filter(r => r.setor_id === s.id);
+      scores[t.id][s.id] = media(rSetor.flatMap(r => qsT.map(q => {
+        const v = r.respostas?.[q.codigo];
+        return typeof v === 'number' ? corrigir(v, q.logica) : null;
+      })));
+    });
+  });
+  return scores;
+}
+
+// =============== Confiabilidade ==================
 function renderConfiabilidade() {
   const wrap = document.getElementById('confiab-wrap');
   if (!respostas.length) {
@@ -541,121 +597,66 @@ function renderConfiabilidade() {
     document.getElementById('met-alertas').textContent = '0';
     return;
   }
-
   const direta = questoes.filter(q => q.logica === 'D').map(q => q.codigo);
   const inv    = questoes.filter(q => q.logica === 'I').map(q => q.codigo);
-  const codAll = questoes.map(q => q.codigo);
-
-  // Agrupa por setor
   const porSetor = {};
-  respostas.forEach(r => {
-    if (!porSetor[r.setor_id]) porSetor[r.setor_id] = [];
-    porSetor[r.setor_id].push(r);
-  });
-
+  respostas.forEach(r => { if (!porSetor[r.setor_id]) porSetor[r.setor_id] = []; porSetor[r.setor_id].push(r); });
   const linhas = [];
   let totalAlertas = 0;
-
   Object.entries(porSetor).forEach(([setorId, lista]) => {
     const nomeSetor = setoresMap[setorId] || '(sem setor)';
     const N = lista.length;
-
     if (N === 1) {
-      linhas.push(`<tr>
-        <td><strong>${escapeHtml(nomeSetor)}</strong></td>
-        <td>${N}</td>
-        <td colspan="3"><span class="pill bad">⚠ Respondente único</span> — DAQ/IDT/ICR não aplicáveis</td>
-      </tr>`);
-      totalAlertas++;
-      return;
+      linhas.push(`<tr><td><strong>${escapeHtml(nomeSetor)}</strong></td><td>${N}</td><td colspan="3"><span class="pill bad">⚠ Respondente único</span> — DAQ/IDT/ICR não aplicáveis</td></tr>`);
+      totalAlertas++; return;
     }
-
-    // DAQ
     const dv = lista.flatMap(r => direta.map(c => r.respostas?.[c]).filter(v => typeof v === 'number'));
     const iv = lista.flatMap(r => inv.map(c => r.respostas?.[c]).filter(v => typeof v === 'number'));
     const md = media(dv), mi = media(iv);
     const daq = md != null && mi != null && md <= 1.5 && mi >= 4.5;
-
-    // IDT/ICR por tópico (alerta se ANY tópico com DP>1.5 OU moda>=80%)
     let idtFlags = 0, icrFlags = 0;
     topicos.forEach(t => {
       const codigosT = questoes.filter(q => q.topico_id === t.id).map(q => ({ c: q.codigo, l: q.logica }));
-      const corrigidos = lista.flatMap(r => codigosT.map(({c,l}) => {
-        const v = r.respostas?.[c];
-        return typeof v === 'number' ? corrigir(v, l) : null;
-      }));
+      const corrigidos = lista.flatMap(r => codigosT.map(({c,l}) => { const v = r.respostas?.[c]; return typeof v === 'number' ? corrigir(v, l) : null; }));
       const brutos = lista.flatMap(r => codigosT.map(({c}) => r.respostas?.[c]).filter(v => typeof v === 'number'));
       const dp = desvio(corrigidos);
-      const [_m, pct] = modaPct(brutos);
+      const [,pct] = modaPct(brutos);
       if (dp != null && dp > 1.5) idtFlags++;
       if (pct != null && pct >= 80) icrFlags++;
     });
-
     if (daq || idtFlags > 0 || icrFlags > 0) totalAlertas++;
-
     linhas.push(`<tr>
-      <td><strong>${escapeHtml(nomeSetor)}</strong></td>
-      <td>${N}</td>
+      <td><strong>${escapeHtml(nomeSetor)}</strong></td><td>${N}</td>
       <td>${daq ? '<span class="pill bad">⚠ DAQ</span>' : '<span class="pill ok">OK</span>'}
-          <div style="font-size:11px;color:var(--texto-lt);margin-top:3px">D=${md?.toFixed(2) ?? '—'} · I=${mi?.toFixed(2) ?? '—'}</div></td>
+          <div style="font-size:11px;color:var(--texto-lt);margin-top:3px">D=${md?.toFixed(2)??'—'} · I=${mi?.toFixed(2)??'—'}</div></td>
       <td>${idtFlags ? `<span class="pill warn">⚠ IDT (${idtFlags} tópico${idtFlags>1?'s':''})</span>` : '<span class="pill ok">OK</span>'}</td>
       <td>${icrFlags ? `<span class="pill warn">⚠ ICR (${icrFlags} tópico${icrFlags>1?'s':''})</span>` : '<span class="pill ok">OK</span>'}</td>
     </tr>`);
   });
-
-  wrap.innerHTML = `
-    <table>
-      <thead>
-        <tr>
-          <th>Setor</th><th>N</th>
-          <th>DAQ <small style="font-weight:400;text-transform:none">(D≤1,5 ∧ I≥4,5)</small></th>
-          <th>IDT <small style="font-weight:400;text-transform:none">(DP &gt; 1,5)</small></th>
-          <th>ICR <small style="font-weight:400;text-transform:none">(moda ≥ 80%)</small></th>
-        </tr>
-      </thead>
-      <tbody>${linhas.join('')}</tbody>
-    </table>`;
-
+  wrap.innerHTML = `<table><thead><tr>
+    <th>Setor</th><th>N</th>
+    <th>DAQ <small style="font-weight:400;text-transform:none">(D≤1,5 ∧ I≥4,5)</small></th>
+    <th>IDT <small style="font-weight:400;text-transform:none">(DP &gt; 1,5)</small></th>
+    <th>ICR <small style="font-weight:400;text-transform:none">(moda ≥ 80%)</small></th>
+  </tr></thead><tbody>${linhas.join('')}</tbody></table>`;
   document.getElementById('met-alertas').textContent = totalAlertas;
 }
 
 // =============== Escores ==================
 function renderEscores() {
   const wrap = document.getElementById('escores-wrap');
-  if (!respostas.length) {
-    wrap.innerHTML = '<div class="empty-state">Sem respostas ainda.</div>';
-    return;
-  }
-
+  if (!respostas.length) { wrap.innerHTML = '<div class="empty-state">Sem respostas ainda.</div>'; return; }
   const setoresIds = [...new Set(respostas.map(r => r.setor_id))];
-  const setoresOrdenados = setoresIds.map(id => ({ id, nome: setoresMap[id] || '—' })).sort((a,b) => a.nome.localeCompare(b.nome));
-
-  // Header com cada setor
-  let html = `<table>
-    <thead>
-      <tr>
-        <th>Tópico</th>
-        <th style="text-align:center">Geral</th>
-        ${setoresOrdenados.map(s => `<th style="text-align:center">${escapeHtml(s.nome)}</th>`).join('')}
-      </tr>
-    </thead>
-    <tbody>`;
-
+  const setoresOrd = setoresIds.map(id => ({ id, nome: setoresMap[id] || '—' })).sort((a,b) => a.nome.localeCompare(b.nome));
+  let html = `<table><thead><tr>
+    <th>Tópico</th><th style="text-align:center">Geral</th>
+    ${setoresOrd.map(s => `<th style="text-align:center">${escapeHtml(s.nome)}</th>`).join('')}
+  </tr></thead><tbody>`;
   topicos.forEach(t => {
     const qsT = questoes.filter(q => q.topico_id === t.id);
-    const grav = (lista) => {
-      const corrigidos = lista.flatMap(r => qsT.map(q => {
-        const v = r.respostas?.[q.codigo];
-        return typeof v === 'number' ? corrigir(v, q.logica) : null;
-      }));
-      return media(corrigidos);
-    };
+    const grav = (lista) => media(lista.flatMap(r => qsT.map(q => { const v = r.respostas?.[q.codigo]; return typeof v === 'number' ? corrigir(v, q.logica) : null; })));
     const geral = grav(respostas);
-    const porSetor = setoresOrdenados.map(s => ({
-      id: s.id,
-      v: grav(respostas.filter(r => r.setor_id === s.id))
-    }));
-
+    const porSetor = setoresOrd.map(s => ({ id: s.id, v: grav(respostas.filter(r => r.setor_id === s.id)) }));
     const cellGrav = (v) => {
       if (v == null) return '<td style="text-align:center;color:var(--texto-lt)">—</td>';
       const cls = v >= 3.5 ? 'high' : v >= 2.5 ? 'mid' : 'low';
@@ -663,12 +664,188 @@ function renderEscores() {
       const txtCls = v >= 3.5 ? 'pill bad' : v >= 2.5 ? 'pill warn' : 'pill ok';
       return `<td style="text-align:center"><span class="${txtCls}">${v.toFixed(2)}</span><div class="score-bar ${cls}"><i style="width:${pct}%"></i></div></td>`;
     };
+    html += `<tr><td>${escapeHtml(t.codigo)} — ${escapeHtml(t.nome)}</td>${cellGrav(geral)}${porSetor.map(s => cellGrav(s.v)).join('')}</tr>`;
+  });
+  html += '</tbody></table>';
+  wrap.innerHTML = html;
+}
 
-    html += `<tr>
-      <td>${escapeHtml(t.codigo)} — ${escapeHtml(t.nome)}</td>
-      ${cellGrav(geral)}
-      ${porSetor.map(s => cellGrav(s.v)).join('')}
+// =============== Avaliação Qualitativa ==================
+function renderAvaliacao() {
+  const wrap = document.getElementById('aval-wrap');
+  const setorId = document.getElementById('aval-setor-sel').value;
+  if (!setorId) { wrap.innerHTML = '<div class="empty-state">Selecione um setor para iniciar a avaliação.</div>'; return; }
+  if (!respostas.length) { wrap.innerHTML = '<div class="empty-state">Sem respostas para este setor ainda.</div>'; return; }
+
+  const gravScores = computeGravidade();
+  let html = `<table><thead><tr>
+    <th>Tópico</th>
+    <th style="text-align:center">Gravidade calculada</th>
+    <th>Probabilidade</th>
+    <th>Justificativa (opcional)</th>
+  </tr></thead><tbody>`;
+
+  topicos.forEach(t => {
+    const key = `${t.id}::${setorId}`;
+    const aval = avaliacoesMap[key] || {};
+    const cls = aval.classificacao || 0;
+    const g = gravScores[t.id]?.[setorId];
+    const gravCell = g != null
+      ? `<span class="${g >= 3.5 ? 'pill bad' : g >= 2.5 ? 'pill warn' : 'pill ok'}">${g.toFixed(2)}</span>`
+      : '<span class="pill na">sem resp.</span>';
+    html += `<tr id="aval-row-${t.id}">
+      <td><strong>${escapeHtml(t.codigo)}</strong><div style="font-size:11.5px;color:var(--texto-lt);margin-top:2px">${escapeHtml(t.nome)}</div></td>
+      <td style="text-align:center">${gravCell}</td>
+      <td>
+        <div class="prob-btns">
+          <button class="prob-btn ${cls===1?'sel-1':''}" data-topico="${t.id}" data-setor="${setorId}" data-val="1">Baixa</button>
+          <button class="prob-btn ${cls===2?'sel-2':''}" data-topico="${t.id}" data-setor="${setorId}" data-val="2">Média</button>
+          <button class="prob-btn ${cls===3?'sel-3':''}" data-topico="${t.id}" data-setor="${setorId}" data-val="3">Alta</button>
+        </div>
+      </td>
+      <td>
+        <input class="aval-just" type="text"
+          placeholder="Justificativa…"
+          value="${escapeHtml(aval.justificativa || '')}"
+          data-topico="${t.id}" data-setor="${setorId}">
+      </td>
     </tr>`;
+  });
+  html += '</tbody></table>';
+  wrap.innerHTML = html;
+
+  wrap.querySelectorAll('.prob-btn').forEach(btn => {
+    btn.addEventListener('click', async () => {
+      const topicoId = btn.dataset.topico;
+      const sId = btn.dataset.setor;
+      const val = parseInt(btn.dataset.val);
+      const row = document.getElementById(`aval-row-${topicoId}`);
+      const just = row.querySelector('.aval-just').value.trim() || null;
+      row.classList.add('aval-row-saving');
+      await salvarAvaliacao(topicoId, sId, val, just);
+      row.classList.remove('aval-row-saving');
+      renderAvaliacao();
+    });
+  });
+
+  wrap.querySelectorAll('.aval-just').forEach(inp => {
+    let timer;
+    inp.addEventListener('input', () => {
+      clearTimeout(timer);
+      timer = setTimeout(async () => {
+        const topicoId = inp.dataset.topico;
+        const sId = inp.dataset.setor;
+        const key = `${topicoId}::${sId}`;
+        const aval = avaliacoesMap[key];
+        if (aval && aval.classificacao) {
+          await salvarAvaliacao(topicoId, sId, aval.classificacao, inp.value.trim() || null);
+        }
+      }, 900);
+    });
+  });
+}
+
+async function salvarAvaliacao(topicoId, setorId, classificacao, justificativa) {
+  if (!aplicacaoAtual || !usuarioAtual) return;
+  const key = `${topicoId}::${setorId}`;
+  const existing = avaliacoesMap[key];
+  try {
+    if (existing && existing.id) {
+      const { error } = await sb.schema('drps').from('avaliacoes_probabilidade')
+        .update({ classificacao, justificativa, atualizada_em: new Date().toISOString() })
+        .eq('id', existing.id);
+      if (error) throw error;
+      avaliacoesMap[key] = { ...existing, classificacao, justificativa };
+    } else {
+      const { data, error } = await sb.schema('drps').from('avaliacoes_probabilidade')
+        .insert({ aplicacao_id: aplicacaoAtual.id, setor_id: setorId, topico_id: topicoId, classificacao, justificativa, avaliada_por: usuarioAtual.id })
+        .select('id').single();
+      if (error) throw error;
+      avaliacoesMap[key] = { id: data.id, classificacao, justificativa };
+    }
+    showToast('Salvo.');
+  } catch (err) {
+    showToast('Erro ao salvar: ' + (err.message || err.code), 'error');
+  }
+}
+
+// =============== Matriz de Risco ==================
+function renderMatriz() {
+  const wrap = document.getElementById('matriz-wrap');
+  const avaliados = Object.values(avaliacoesMap).filter(a => a.classificacao);
+  if (!avaliados.length) {
+    wrap.innerHTML = '<div class="empty-state">Nenhuma avaliação registrada ainda. Use a aba Avaliação para registrar.</div>';
+    return;
+  }
+
+  const gravScores = computeGravidade();
+  const gravCls = (v) => v == null ? null : v >= 3.5 ? 3 : v >= 2.5 ? 2 : 1;
+
+  // células da matriz [grav][prob]
+  const NIVEL = {
+    '1_1':'ok','1_2':'ok','1_3':'mod',
+    '2_1':'ok','2_2':'mod','2_3':'alto',
+    '3_1':'mod','3_2':'alto','3_3':'crit'
+  };
+  const NIVEL_LABEL = { ok:'Tolerável', mod:'Moderado', alto:'Alto', crit:'Crítico' };
+
+  const cells = {};
+  for (let g=1;g<=3;g++) for (let p=1;p<=3;p++) cells[`${g}_${p}`] = [];
+
+  Object.entries(avaliacoesMap).forEach(([key, aval]) => {
+    if (!aval.classificacao) return;
+    const [topicoId, setorId] = key.split('::');
+    const g = gravCls(gravScores[topicoId]?.[setorId]);
+    if (!g) return;
+    const p = aval.classificacao;
+    cells[`${g}_${p}`].push({
+      setor: setoresMap[setorId] || '—',
+      topico: topicos.find(t => t.id === topicoId)
+    });
+  });
+
+  const gravLabels = { 1:'Baixo', 2:'Médio', 3:'Alto' };
+  const probLabels = { 3:'Alta', 2:'Média', 1:'Baixa' };
+
+  let html = `<table class="matriz-table">
+    <thead>
+      <tr>
+        <td style="border:none"></td>
+        <td style="border:none"></td>
+        <td class="m-header">Baixo</td>
+        <td class="m-header">Médio</td>
+        <td class="m-header">Alto</td>
+      </tr>
+      <tr>
+        <td style="border:none"></td>
+        <td style="border:none"></td>
+        <td colspan="3" class="m-header" style="padding-bottom:10px">← Gravidade →</td>
+      </tr>
+    </thead>
+    <tbody>`;
+
+  [3,2,1].forEach((p, pi) => {
+    html += `<tr>`;
+    if (pi === 0) {
+      html += `<td class="matriz-row-label" rowspan="3" style="writing-mode:vertical-lr;transform:rotate(180deg);text-align:center;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;color:var(--texto-lt);white-space:nowrap;padding:4px 8px;vertical-align:middle">← Probabilidade →</td>`;
+    }
+    html += `<td class="matriz-row-label">${probLabels[p]}</td>`;
+    [1,2,3].forEach(g => {
+      const ck = `${g}_${p}`;
+      const nivel = NIVEL[ck];
+      const items = cells[ck];
+      html += `<td class="matriz-cell nivel-${nivel}">
+        <div class="matriz-nivel">${NIVEL_LABEL[nivel]}</div>`;
+      if (items.length) {
+        html += items.map(it =>
+          `<div class="matriz-item"><strong>${escapeHtml(it.setor)}</strong> — ${it.topico ? escapeHtml(it.topico.codigo + ' · ' + it.topico.nome.slice(0,28)) : '—'}</div>`
+        ).join('');
+      } else {
+        html += `<div class="matriz-item" style="color:var(--texto-lt);font-style:italic">—</div>`;
+      }
+      html += `</td>`;
+    });
+    html += `</tr>`;
   });
 
   html += `</tbody></table>`;
