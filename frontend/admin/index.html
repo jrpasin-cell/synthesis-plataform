@@ -476,7 +476,6 @@ tbody tr:last-child td { border-bottom: 0; }
 <div class="toast" id="toast"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.3/build/qrcode.min.js"></script>
 <script src="../config.js"></script>
 <script>
 let sb, usuarioAtual;
@@ -906,12 +905,19 @@ let qrUrlAtual = '';
   document.getElementById('modal-qr').addEventListener('click', e => {
     if (e.target === document.getElementById('modal-qr')) document.getElementById('modal-qr').classList.remove('show');
   });
-  document.getElementById('btn-qr-download').addEventListener('click', () => {
-    const img = document.getElementById('qr-canvas');
-    const a = document.createElement('a');
-    a.download = 'qrcode-drps.png';
-    a.href = img.src;
-    a.click();
+  document.getElementById('btn-qr-download').addEventListener('click', async () => {
+    try {
+      const img = document.getElementById('qr-canvas');
+      const res = await fetch(img.src);
+      const blob = await res.blob();
+      const a = document.createElement('a');
+      a.download = 'qrcode-drps.png';
+      a.href = URL.createObjectURL(blob);
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    } catch(_) {
+      showToast('Clique com o botão direito na imagem para salvar.', 'error');
+    }
   });
   document.getElementById('btn-qr-copy').addEventListener('click', async () => {
     try { await navigator.clipboard.writeText(qrUrlAtual); showToast('Link copiado.'); }
@@ -919,16 +925,14 @@ let qrUrlAtual = '';
   });
 })();
 
-async function abrirModalQr(url, label) {
+function abrirModalQr(url, label) {
   qrUrlAtual = url;
   document.getElementById('qr-empresa-label').textContent = label || '';
   document.getElementById('qr-url-label').textContent = url;
-  const dataUrl = await QRCode.toDataURL(url, {
-    width: 280,
-    margin: 2,
-    color: { dark: '#1A2E5A', light: '#FFFFFF' }
-  });
-  document.getElementById('qr-canvas').src = dataUrl;
+  // Gera QR via API pública (sem biblioteca)
+  const qrApiUrl = `https://api.qrserver.com/v1/create-qr-code/?size=280x280&color=1A2E5A&bgcolor=FFFFFF&data=${encodeURIComponent(url)}`;
+  const img = document.getElementById('qr-canvas');
+  img.src = qrApiUrl;
   document.getElementById('modal-qr').classList.add('show');
 }
 
