@@ -294,6 +294,84 @@ tbody tr:last-child td { border-bottom: 0; }
 .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); pointer-events: auto; }
 .toast.error { background: var(--sens); }
 
+/* ── RELATÓRIOS TÉCNICOS ──────────────────────────────────────── */
+.relat-toolbar { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px; margin-bottom:16px; }
+.relat-nav { display:flex; gap:6px; flex-wrap:wrap; }
+.relat-tab { padding:8px 14px; border-radius:7px; border:1px solid var(--cinza-brd); background:var(--branco); font-family:inherit; font-size:12.5px; font-weight:500; cursor:pointer; color:var(--texto-mid); transition:all 0.12s; }
+.relat-tab:hover { background:var(--cinza); color:var(--azul); }
+.relat-tab.active { background:var(--azul); color:var(--branco); border-color:var(--azul); }
+.relat-pane { display:none; }
+.relat-pane.active { display:block; }
+
+/* Document shell */
+.doc-wrap { background:var(--branco); border:1px solid var(--cinza-brd); border-radius:12px; overflow:hidden; }
+.doc-body { padding:36px 44px; }
+.doc-title { font-family:'DM Serif Display',serif; font-size:20px; color:var(--azul); text-align:center; font-weight:normal; margin-bottom:4px; }
+.doc-sub { text-align:center; font-size:11px; color:var(--texto-lt); margin-bottom:24px; letter-spacing:0.03em; text-transform:uppercase; }
+.doc-id-block { background:var(--azul); color:var(--branco); border-radius:8px; padding:16px 20px; margin-bottom:24px; display:grid; grid-template-columns:1fr 1fr; gap:10px 28px; }
+.doc-id-label { font-size:9px; text-transform:uppercase; letter-spacing:0.08em; color:rgba(255,255,255,0.5); font-weight:700; }
+.doc-id-value { font-size:13px; color:var(--branco); margin-top:2px; }
+.doc-section { margin-bottom:22px; }
+.doc-section-title { font-size:10.5px; font-weight:700; text-transform:uppercase; letter-spacing:0.07em; color:var(--azul); background:var(--azul-light); padding:6px 12px; border-radius:6px; margin-bottom:10px; }
+.doc-text { font-size:13px; color:var(--texto-mid); line-height:1.75; }
+.doc-list { font-size:13px; color:var(--texto-mid); line-height:1.75; padding-left:20px; }
+.doc-list li { margin-bottom:3px; }
+.doc-editavel { min-height:80px; padding:12px; border:1px dashed var(--cinza-brd); border-radius:6px; font-size:13px; line-height:1.7; outline:none; }
+.doc-editavel:focus { border-color:var(--dourado); background:rgba(200,169,110,0.03); }
+
+/* Inventário table */
+.inv-table-wrap { overflow-x:auto; margin-top:8px; }
+.inv-table { width:100%; border-collapse:collapse; font-size:11.5px; }
+.inv-table th { background:var(--azul); color:var(--branco); padding:8px 10px; text-align:left; font-size:9.5px; text-transform:uppercase; letter-spacing:0.05em; white-space:nowrap; border:1px solid var(--azul-mid); }
+.inv-table td { padding:8px 10px; border:1px solid var(--cinza-brd); vertical-align:top; }
+.inv-table tbody tr:hover { background:rgba(200,169,110,0.04); }
+.inv-nivel-baixo  { color:#2E7D32; font-weight:700; }
+.inv-nivel-medio  { color:#B8860B; font-weight:700; }
+.inv-nivel-alto   { color:var(--warn); font-weight:700; }
+.inv-nivel-critico{ color:var(--sens); font-weight:700; }
+
+/* AEP por setor */
+.doc-setor-bloco { margin-bottom:20px; }
+.doc-setor-titulo { font-size:12px; font-weight:700; color:var(--azul); background:var(--dourado-lt); padding:6px 12px; border-radius:6px; margin-bottom:8px; }
+.aep-table { width:100%; border-collapse:collapse; font-size:12px; margin-bottom:4px; }
+.aep-table th { background:var(--azul-mid); color:var(--branco); padding:7px 10px; font-size:9.5px; text-transform:uppercase; letter-spacing:0.05em; border:1px solid var(--azul); }
+.aep-table td { padding:7px 10px; border:1px solid var(--cinza-brd); vertical-align:top; }
+.aep-table tbody tr:hover { background:rgba(200,169,110,0.04); }
+
+/* GRO pilares e fluxo */
+.gro-pilares { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-top:10px; }
+.gro-pilar { background:var(--cinza); border:1px solid var(--cinza-brd); border-radius:8px; padding:12px 14px; }
+.gro-pilar-titulo { font-size:11px; font-weight:700; color:var(--azul); margin-bottom:8px; text-transform:uppercase; letter-spacing:0.04em; }
+.gro-fluxo { display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin:14px 0; }
+.gro-etapa { background:var(--azul); color:var(--branco); border-radius:8px; padding:10px 16px; text-align:center; font-size:12.5px; font-weight:600; flex:1; min-width:120px; }
+.gro-etapa-sub { font-size:10px; color:rgba(255,255,255,0.65); margin-top:3px; font-weight:400; }
+.gro-seta { font-size:20px; color:var(--dourado); font-weight:700; }
+.gro-matriz-ref table { border-collapse:collapse; font-size:12px; }
+.gro-matriz-ref th, .gro-matriz-ref td { padding:7px 12px; border:1px solid var(--cinza-brd); text-align:center; }
+.gro-matriz-ref th { background:var(--cinza); font-size:10.5px; text-transform:uppercase; letter-spacing:0.05em; color:var(--texto-lt); }
+
+/* Assinatura */
+.doc-assinatura { display:flex; gap:48px; margin-top:40px; flex-wrap:wrap; }
+.assin-bloco { flex:1; min-width:200px; }
+.assin-linha { border-top:1px solid var(--texto); margin-bottom:6px; margin-top:40px; }
+.assin-nome { font-size:13px; font-weight:600; color:var(--texto); }
+.assin-cargo { font-size:11.5px; color:var(--texto-mid); }
+
+@media (max-width: 720px) {
+  .doc-body { padding:20px 16px; }
+  .doc-id-block { grid-template-columns:1fr; }
+  .gro-pilares { grid-template-columns:1fr; }
+  .gro-fluxo { flex-direction:column; }
+}
+@media print {
+  .painel-tabs, .relat-toolbar, .head-block, .header, #auth-loading, .btn-sm { display:none !important; }
+  .tab-pane, .relat-pane { display:block !important; }
+  body { background:white; }
+  .doc-wrap { border:none; box-shadow:none; border-radius:0; }
+  .inv-table th { -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+}
+/* ──────────────────────────────────────────────────────────── */
+
 @media (max-width: 900px) { .metrics { grid-template-columns: repeat(2, 1fr); } }
 @media (max-width: 720px) {
   .header { padding: 12px 16px; }
@@ -347,6 +425,7 @@ tbody tr:last-child td { border-bottom: 0; }
       <button class="painel-tab" data-tab="analise">📋 Análise e Avaliação</button>
       <button class="painel-tab" data-tab="planos">🎯 Planos de Ação</button>
       <button class="painel-tab" data-tab="matriz">⬛ Matriz de Risco</button>
+      <button class="painel-tab" data-tab="relatorios">📄 Relatórios Técnicos</button>
     </div>
 
     <!-- TAB: RESULTADOS -->
@@ -485,6 +564,34 @@ tbody tr:last-child td { border-bottom: 0; }
         </div>
         <div id="planos-wrap"></div>
       </section>
+    </div>
+
+    <!-- TAB: RELATÓRIOS TÉCNICOS -->
+    <div id="tab-relatorios" class="tab-pane">
+      <div class="relat-toolbar">
+        <div class="relat-nav">
+          <button class="relat-tab active" data-relat="inventario">📋 Inventário de Riscos</button>
+          <button class="relat-tab" data-relat="aep">📑 AEP Psicossocial</button>
+          <button class="relat-tab" data-relat="gro">📐 Critérios GRO</button>
+          <button class="relat-tab" data-relat="relatorio">📊 Relatório DRPS</button>
+        </div>
+        <div style="display:flex;gap:8px">
+          <button class="btn-sm btn-ghost-sm" onclick="window.print()">🖨 Imprimir / PDF</button>
+          <button class="btn-sm btn-primary-sm" id="btn-exportar-word">⬇ Exportar Word</button>
+        </div>
+      </div>
+      <div id="relat-inventario" class="relat-pane active" data-titulo="Inventário de Riscos Ocupacionais">
+        <div class="empty-state">Selecione uma aplicação para gerar o inventário.</div>
+      </div>
+      <div id="relat-aep" class="relat-pane" data-titulo="AEP Psicossocial">
+        <div class="empty-state">Selecione uma aplicação para gerar a AEP.</div>
+      </div>
+      <div id="relat-gro" class="relat-pane" data-titulo="Critérios GRO — MSAR">
+        <div class="empty-state">Selecione uma aplicação para gerar os critérios.</div>
+      </div>
+      <div id="relat-relatorio" class="relat-pane" data-titulo="Relatório DRPS">
+        <div class="empty-state">Selecione uma aplicação para gerar o relatório.</div>
+      </div>
     </div>
 
     <!-- TAB: MATRIZ DE RISCO -->
@@ -913,11 +1020,12 @@ function computeGravidade() {
       document.querySelectorAll('.tab-pane').forEach(p=>p.classList.remove('active'));
       tab.classList.add('active');
       document.getElementById('tab-'+tab.dataset.tab).classList.add('active');
-      if (tab.dataset.tab === 'avaliacao') renderAvaliacao();
-      if (tab.dataset.tab === 'controles') renderControles();
-      if (tab.dataset.tab === 'analise')   renderAnalise();
-      if (tab.dataset.tab === 'planos')    renderPlanos();
-      if (tab.dataset.tab === 'matriz')    renderMatriz();
+      if (tab.dataset.tab === 'avaliacao')  renderAvaliacao();
+      if (tab.dataset.tab === 'controles')  renderControles();
+      if (tab.dataset.tab === 'analise')    renderAnalise();
+      if (tab.dataset.tab === 'planos')     renderPlanos();
+      if (tab.dataset.tab === 'matriz')     renderMatriz();
+      if (tab.dataset.tab === 'relatorios') renderRelatorios();
     });
   });
 
@@ -942,12 +1050,14 @@ function computeGravidade() {
     return;
   }
   const empIds = [...new Set(aplicacoes.map(a=>a.empresa_id))];
-  const { data: emps } = await sb.schema('core').from('empresas').select('id,razao_social,cnpj_formatado').in('id',empIds);
+  const { data: emps } = await sb.schema('core').from('empresas').select('id,razao_social,cnpj_formatado,endereco,segmento').in('id',empIds);
   const empMap = Object.fromEntries((emps||[]).map(e=>[e.id,e]));
   aplicacoes.forEach(a => {
     const emp = empMap[a.empresa_id] || {};
-    a._empresa_nome = emp.razao_social || '(empresa removida)';
-    a._empresa_cnpj = emp.cnpj_formatado || '—';
+    a._empresa_nome     = emp.razao_social || '(empresa removida)';
+    a._empresa_cnpj     = emp.cnpj_formatado || '—';
+    a._empresa_endereco = emp.endereco || {};
+    a._empresa_segmento = emp.segmento || '—';
   });
 
   const sel = document.getElementById('sel-aplicacao');
@@ -988,6 +1098,17 @@ function computeGravidade() {
 
   // Constrói o formulário de critérios no modal (uma vez)
   construirFormCriterios();
+
+  // Sub-nav Relatórios Técnicos
+  document.querySelectorAll('.relat-tab').forEach(tab => {
+    tab.addEventListener('click', () => {
+      document.querySelectorAll('.relat-tab').forEach(t => t.classList.remove('active'));
+      document.querySelectorAll('.relat-pane').forEach(p => p.classList.remove('active'));
+      tab.classList.add('active');
+      document.getElementById('relat-' + tab.dataset.relat).classList.add('active');
+    });
+  });
+  document.getElementById('btn-exportar-word').addEventListener('click', exportarDocumentoWord);
 })();
 
 // Listeners dos modais de planos — fora do main_ para garantir registro
@@ -1993,6 +2114,368 @@ function renderMatriz() {
   });
 
   wrap.innerHTML=html+'</tbody></table>';
+}
+
+// ============================================================
+//  RELATÓRIOS TÉCNICOS
+// ============================================================
+function nivelInvCls(label) {
+  return { 'Baixo':'inv-nivel-baixo','Médio':'inv-nivel-medio','Alto':'inv-nivel-alto','Crítico':'inv-nivel-critico' }[label] || '';
+}
+
+function buildInventarioRows() {
+  const gravMap = computeGravidade();
+  const rows = [];
+  let n = 1;
+  setoresLista.forEach(setor => {
+    topicos.forEach(t => {
+      const grav = gravMap[t.id]?.[setor.id];
+      const gravCls = gravClass3(grav);
+      const aval = avaliacoesMap[`${t.id}::${setor.id}`];
+      if (!aval && !grav) return;
+      const prob = aval ? aval.classificacao : null;
+      const sev  = gravCls ? gravCls.n : null;
+      const nivel = (prob && sev) ? MATRIZ_RESULTADO[`${prob}_${sev}`] : null;
+      if (!aval && nivel && nivel.label === 'Baixo') return;
+      const plano = planosLista.find(p => p.topico_id===t.id && p.setor_id===setor.id)
+                 || planosLista.find(p => p.topico_id===t.id && !p.setor_id);
+      const medidasExistentes = [...controlesSet]
+        .filter(c => (CONTROLE_TOPICOS[c]||[]).includes(t.codigo))
+        .map(c => { for (const cat of CONTROLES_CATALOGO) { const x=cat.controles.find(x=>x.id===c); if(x) return x.label; } return null; })
+        .filter(Boolean).join('; ') || 'Nenhuma medida específica implantada';
+      rows.push({
+        n: n++,
+        tipo: 'Psicossocial',
+        perigo: t.nome,
+        fonte: FONTES_GERADORAS[t.codigo] || '—',
+        atividade: setor.funcoes || 'Atividades do setor',
+        grupo: setor.nome + (setor.funcoes ? ' — ' + setor.funcoes : ''),
+        consequencia: AGRAVOS_SAUDE[t.codigo] || '—',
+        medidasExistentes,
+        prob: prob ? ['','Baixa','Média','Alta'][prob] : '—',
+        sev:  sev  ? ['','Baixa','Média','Alta'][sev]  : '—',
+        nivel: nivel ? nivel.label : '—',
+        nivelCls: nivel ? nivelInvCls(nivel.label) : '',
+        medidaProposta: plano ? plano.titulo : '—',
+        responsavel: plano ? (plano.responsavel_nome||'—') : '—',
+        prazo: plano && plano.prazo ? new Date(plano.prazo).toLocaleDateString('pt-BR') : '—',
+        status: plano ? (STATUS_LABELS[plano.status]||'—') : '—',
+        prioridade: plano ? (PRIO_LABELS[plano.prioridade]||'—') : '—',
+      });
+    });
+  });
+  return rows;
+}
+
+function docIdBlock(emp) {
+  const end = emp._empresa_endereco || {};
+  const endereco = [end.cidade, end.estado].filter(Boolean).join('/') || '—';
+  return `<div class="doc-id-block">
+    <div><div class="doc-id-label">Empresa</div><div class="doc-id-value">${escapeHtml(emp._empresa_nome)}</div></div>
+    <div><div class="doc-id-label">CNPJ</div><div class="doc-id-value">${escapeHtml(emp._empresa_cnpj)}</div></div>
+    <div><div class="doc-id-label">Cidade/UF</div><div class="doc-id-value">${escapeHtml(endereco)}</div></div>
+    <div><div class="doc-id-label">Data</div><div class="doc-id-value">${new Date().toLocaleDateString('pt-BR')}</div></div>
+    <div style="grid-column:1/-1"><div class="doc-id-label">Responsável Técnico</div><div class="doc-id-value">Claudia Karine Scheneider Sales Pasin · CRP 06/228061 · SYNTHESIS Psicologia e Consultoria Organizacional</div></div>
+    <div style="grid-column:1/-1"><div class="doc-id-label">Setores Avaliados</div><div class="doc-id-value">${escapeHtml(setoresLista.map(s=>s.nome).join(', ') || '—')}</div></div>
+  </div>`;
+}
+
+function assinatura() {
+  return `<div class="doc-assinatura">
+    <div class="assin-bloco"><div class="assin-linha"></div><div class="assin-nome">Claudia Karine Scheneider Sales Pasin</div><div class="assin-cargo">Psicóloga · CRP 06/228061</div></div>
+    <div class="assin-bloco"><div class="assin-linha"></div><div class="assin-nome">Representante da Empresa</div><div class="assin-cargo">Nome / Cargo</div></div>
+  </div>`;
+}
+
+function renderInventarioDoc() {
+  if (!aplicacaoAtual) return;
+  const rows = buildInventarioRows();
+  const tabelaHtml = rows.length === 0
+    ? '<p class="doc-text" style="color:var(--texto-lt);font-style:italic">Complete a etapa de Avaliação de Probabilidade para popular o inventário.</p>'
+    : `<div class="inv-table-wrap"><table class="inv-table"><thead><tr>
+        <th>Nº</th><th>Tipo</th><th>Perigo / Fator</th><th>Fonte Geradora</th>
+        <th>Atividade</th><th>Grupo Exposto</th><th>Consequência</th>
+        <th>Medidas Existentes</th><th>Prob.</th><th>Grav.</th><th>Nível</th>
+        <th>Medida Proposta</th><th>Responsável</th><th>Prazo</th><th>Status</th><th>Prioridade</th>
+      </tr></thead><tbody>
+      ${rows.map(r=>`<tr>
+        <td style="text-align:center;font-weight:700">${r.n}</td>
+        <td>${escapeHtml(r.tipo)}</td>
+        <td><strong>${escapeHtml(r.perigo)}</strong></td>
+        <td style="font-size:11px;max-width:160px">${escapeHtml(r.fonte)}</td>
+        <td>${escapeHtml(r.atividade)}</td>
+        <td>${escapeHtml(r.grupo)}</td>
+        <td style="font-size:11px;max-width:140px">${escapeHtml(r.consequencia)}</td>
+        <td style="font-size:11px;max-width:140px">${escapeHtml(r.medidasExistentes)}</td>
+        <td style="text-align:center">${escapeHtml(r.prob)}</td>
+        <td style="text-align:center">${escapeHtml(r.sev)}</td>
+        <td style="text-align:center"><span class="${r.nivelCls}">${escapeHtml(r.nivel)}</span></td>
+        <td>${escapeHtml(r.medidaProposta)}</td>
+        <td>${escapeHtml(r.responsavel)}</td>
+        <td style="white-space:nowrap">${escapeHtml(r.prazo)}</td>
+        <td>${escapeHtml(r.status)}</td>
+        <td>${escapeHtml(r.prioridade)}</td>
+      </tr>`).join('')}
+      </tbody></table></div>`;
+
+  document.getElementById('relat-inventario').innerHTML = `<div class="doc-wrap"><div class="doc-body">
+    <div class="doc-title">INVENTÁRIO DE RISCOS OCUPACIONAIS</div>
+    <div class="doc-sub">Programa de Gerenciamento de Riscos · NR-1 · SYNTHESIS Psicologia e Consultoria Organizacional</div>
+    ${docIdBlock(aplicacaoAtual)}
+    <div class="doc-section"><div class="doc-section-title">1. Objetivo</div>
+      <p class="doc-text">Este Inventário integra o Sistema de Gerenciamento de Riscos Ocupacionais (GRO), conforme NR-1, constituindo parte essencial do PGR. Objetivo: identificar, avaliar, classificar e priorizar os riscos ocupacionais, subsidiando decisões e medidas de prevenção e controle.</p></div>
+    <div class="doc-section"><div class="doc-section-title">2. Enquadramento Legal</div>
+      <p class="doc-text">Atende ao capítulo 1.5 da NR-1, à Portaria MTE nº 1.419/2024, à ISO 45001 e à ISO 45003. O inventário consolida identificação de perigos, avaliação de riscos e medidas de controle — documentos mínimos obrigatórios do PGR.</p></div>
+    <div class="doc-section"><div class="doc-section-title">3. Metodologia e Critérios</div>
+      <p class="doc-text">Avaliação por meio da Metodologia SYNTHESIS de Avaliação de Riscos (MSAR): dados quantitativos (DRPS, escala Likert), qualitativos (entrevistas setoriais) e indicadores organizacionais. Probabilidade: Baixa / Média / Alta. Gravidade/Severidade: Baixa / Média / Alta. Nível de risco: Probabilidade × Gravidade (matriz NR-1 / ISO 45001).</p></div>
+    <div class="doc-section"><div class="doc-section-title">4. Inventário de Riscos Ocupacionais</div>${tabelaHtml}</div>
+    <div class="doc-section"><div class="doc-section-title">5. Monitoramento e Controle</div>
+      <p class="doc-text">Os riscos identificados devem ser acompanhados continuamente. Recomenda-se revisão periódica semestral ou quando ocorrerem mudanças organizacionais significativas.</p></div>
+    <div class="doc-section"><div class="doc-section-title">6. Participação dos Trabalhadores</div>
+      <p class="doc-text">Garantida conforme NR-1: aplicação do DRPS; coleta de percepções; entrevistas setoriais; análise de indicadores de saúde e segurança.</p></div>
+    ${assinatura()}
+  </div></div>`;
+}
+
+function renderAEPDoc() {
+  if (!aplicacaoAtual) return;
+  const gravMap = computeGravidade();
+  let setoresHtml = '';
+  setoresLista.forEach(setor => {
+    const riscos = topicos.map(t => {
+      const grav = gravMap[t.id]?.[setor.id];
+      const gc = gravClass3(grav);
+      const aval = avaliacoesMap[`${t.id}::${setor.id}`];
+      if (!gc && !aval) return null;
+      const prob = aval ? aval.classificacao : null;
+      const sev  = gc ? gc.n : null;
+      const nivel = (prob && sev) ? MATRIZ_RESULTADO[`${prob}_${sev}`] : null;
+      return { t, prob, sev, gc, nivel };
+    }).filter(Boolean);
+    if (!riscos.length) return;
+    setoresHtml += `<div class="doc-setor-bloco">
+      <div class="doc-setor-titulo">Setor: ${escapeHtml(setor.nome)}${setor.funcoes?' — '+escapeHtml(setor.funcoes):''}</div>
+      <table class="aep-table"><thead><tr>
+        <th>Fator Psicossocial</th><th>Fonte Geradora</th><th>Prob.</th><th>Grav.</th><th>Nível</th><th>Agravos à Saúde</th>
+      </tr></thead><tbody>
+      ${riscos.map(r=>`<tr>
+        <td><strong>${escapeHtml(r.t.nome)}</strong></td>
+        <td style="font-size:11px">${escapeHtml(FONTES_GERADORAS[r.t.codigo]||'—')}</td>
+        <td style="text-align:center">${r.prob?['','Baixa','Média','Alta'][r.prob]:'—'}</td>
+        <td style="text-align:center">${r.gc?r.gc.label:'—'}</td>
+        <td style="text-align:center"><span class="${r.nivel?nivelInvCls(r.nivel.label):''}">${r.nivel?r.nivel.label:'—'}</span></td>
+        <td style="font-size:11px">${escapeHtml(AGRAVOS_SAUDE[r.t.codigo]||'—')}</td>
+      </tr>`).join('')}
+      </tbody></table></div>`;
+  });
+
+  const planosHtml = planosLista.length
+    ? `<table class="inv-table"><thead><tr><th>Classificação</th><th>Fator Psicossocial</th><th>Recomendação Técnica</th><th>Prazo</th><th>Responsável</th></tr></thead><tbody>
+      ${planosLista.map(p=>{
+        const t=topicos.find(t=>t.id===p.topico_id);
+        return `<tr>
+          <td>Risco ${PRIO_LABELS[p.prioridade]||'—'}</td>
+          <td>${t?escapeHtml(t.nome):'—'}</td>
+          <td>${escapeHtml(p.titulo)}</td>
+          <td>${p.prazo?new Date(p.prazo).toLocaleDateString('pt-BR'):'—'}</td>
+          <td>${escapeHtml(p.responsavel_nome||'—')}</td>
+        </tr>`;
+      }).join('')}
+      </tbody></table>`
+    : '<p class="doc-text" style="color:var(--texto-lt);font-style:italic">Nenhum plano cadastrado.</p>';
+
+  document.getElementById('relat-aep').innerHTML = `<div class="doc-wrap"><div class="doc-body">
+    <div class="doc-title">ANÁLISE ERGONÔMICA PRELIMINAR PSICOSSOCIAL</div>
+    <div class="doc-sub">AEP Psicossocial · NR-1 / NR-17 / ISO 45003 / Portaria MTE nº 1.419/2024 · SYNTHESIS</div>
+    ${docIdBlock(aplicacaoAtual)}
+    <div class="doc-section"><div class="doc-section-title">Objetivo da AEP Psicossocial</div>
+      <p class="doc-text">Esta Análise Ergonômica Preliminar dos Fatores Psicossociais Relacionados ao Trabalho (AEP Psicossocial) tem por finalidade identificar, descrever e avaliar preliminarmente os fatores de risco psicossociais presentes nas condições e na organização do trabalho, em conformidade com NR-1, NR-17 e ISO 45003:2021. Os resultados subsidiam o Inventário de Riscos Ocupacionais do PGR e o planejamento das ações do ciclo PDCA.</p></div>
+    <div class="doc-section"><div class="doc-section-title">Metodologia Utilizada</div>
+      <p class="doc-text">Classificação dos fatores em conformidade com os princípios do GRO (NR-1) e o Guia de Informações sobre Fatores de Riscos Psicossociais do MTE. Gravidade determinada por dados quantitativos (DRPS, escala Likert 1–5). Probabilidade estimada por análise qualitativa (entrevistas setoriais, indicadores organizacionais). Parâmetros combinados em matriz de risco conforme ISO 45001 / ISO 45003.</p></div>
+    <div class="doc-section"><div class="doc-section-title">Identificação e Avaliação dos Riscos Psicossociais</div>
+      ${setoresHtml||'<p class="doc-text" style="color:var(--texto-lt);font-style:italic">Complete a etapa de Avaliação de Probabilidade para gerar esta seção.</p>'}</div>
+    <div class="doc-section"><div class="doc-section-title">Plano de Ação Orientativo</div>
+      <p class="doc-text" style="margin-bottom:10px">Baseado nos resultados do DRPS.</p>${planosHtml}</div>
+    ${assinatura()}
+  </div></div>`;
+}
+
+function renderGRODoc() {
+  document.getElementById('relat-gro').innerHTML = `<div class="doc-wrap"><div class="doc-body">
+    <div class="doc-title">CRITÉRIOS DO GRO — MSAR</div>
+    <div class="doc-sub">Metodologia SYNTHESIS de Avaliação de Riscos · NR-1 / ISO 45001 / ISO 45003</div>
+    ${aplicacaoAtual ? docIdBlock(aplicacaoAtual) : ''}
+    <div class="doc-section"><div class="doc-section-title">1. Objetivo</div>
+      <p class="doc-text">Estabelecer os critérios técnicos, metodológicos e normativos para identificação, análise, avaliação, classificação e priorização dos riscos ocupacionais no âmbito do GRO (NR-1), assegurando padronização, rastreabilidade e transparência das decisões.</p></div>
+    <div class="doc-section"><div class="doc-section-title">2. Fundamentação Normativa</div>
+      <ul class="doc-list">
+        <li>NR-1 – Gerenciamento de Riscos Ocupacionais (item 1.5)</li>
+        <li>Guia GRO/PGR do Ministério do Trabalho e Emprego</li>
+        <li>Portaria MTE nº 1.419/2024 – Fatores de Risco Psicossociais</li>
+        <li>ISO 45001 – Sistema de Gestão de SSO</li>
+        <li>ISO 45003 – Gestão de riscos psicossociais no trabalho</li>
+        <li>Código de Ética Profissional do Psicólogo (CFP)</li>
+      </ul></div>
+    <div class="doc-section"><div class="doc-section-title">3. Princípios Éticos</div>
+      <p class="doc-text">Respeito à dignidade e integridade dos trabalhadores; sigilo e confidencialidade; não utilização dos dados para avaliação individual ou disciplinar; não caracterização de diagnóstico clínico. Os resultados constituem <strong>indicadores organizacionais</strong>.</p></div>
+    <div class="doc-section"><div class="doc-section-title">4. Metodologia SYNTHESIS de Avaliação de Riscos (MSAR)</div>
+      <p class="doc-text" style="margin-bottom:12px">Quatro pilares integrados:</p>
+      <div class="gro-pilares">
+        <div class="gro-pilar"><div class="gro-pilar-titulo">a) Dados Quantitativos</div><ul class="doc-list"><li>Instrumento DRPS (Likert)</li><li>Consolidação estatística por setor</li><li>Índices de confiabilidade (DAQ/IDT/ICR)</li></ul></div>
+        <div class="gro-pilar"><div class="gro-pilar-titulo">b) Dados Qualitativos</div><ul class="doc-list"><li>Entrevistas setoriais</li><li>Observação técnica do ambiente</li><li>Análise das dinâmicas de trabalho</li></ul></div>
+        <div class="gro-pilar"><div class="gro-pilar-titulo">c) Indicadores Organizacionais</div><ul class="doc-list"><li>Absenteísmo e turnover</li><li>Afastamentos médicos</li><li>Queixas formais e informais</li></ul></div>
+        <div class="gro-pilar"><div class="gro-pilar-titulo">d) Análise Técnica Integrada</div><ul class="doc-list"><li>Coerência entre fontes</li><li>Contexto organizacional</li><li>Histórico da organização</li></ul></div>
+      </div></div>
+    <div class="doc-section"><div class="doc-section-title">4.2. Rastreabilidade e Integração</div>
+      <div class="gro-fluxo">
+        <div class="gro-etapa">DRPS<div class="gro-etapa-sub">Dados quantitativos</div></div>
+        <div class="gro-seta">→</div>
+        <div class="gro-etapa">AEP Psicossocial<div class="gro-etapa-sub">Análise e validação</div></div>
+        <div class="gro-seta">→</div>
+        <div class="gro-etapa">Inventário de Riscos<div class="gro-etapa-sub">Formalização e PGR</div></div>
+      </div></div>
+    <div class="doc-section"><div class="doc-section-title">5. Matriz de Classificação de Risco (Probabilidade × Gravidade)</div>
+      <div class="gro-matriz-ref"><table>
+        <thead><tr><th></th><th>Grav. Baixa</th><th>Grav. Média</th><th>Grav. Alta</th></tr></thead>
+        <tbody>
+          <tr><td><strong>Prob. Alta</strong></td><td class="nivel-mod"><strong>Médio</strong></td><td class="nivel-alto"><strong>Alto</strong></td><td class="nivel-crit"><strong>Crítico</strong></td></tr>
+          <tr><td><strong>Prob. Média</strong></td><td class="nivel-ok"><strong>Baixo</strong></td><td class="nivel-mod"><strong>Médio</strong></td><td class="nivel-alto"><strong>Alto</strong></td></tr>
+          <tr><td><strong>Prob. Baixa</strong></td><td class="nivel-ok"><strong>Baixo</strong></td><td class="nivel-ok"><strong>Baixo</strong></td><td class="nivel-mod"><strong>Médio</strong></td></tr>
+        </tbody>
+      </table></div></div>
+    <div class="doc-section"><div class="doc-section-title">6. Priorização das Medidas</div>
+      <ul class="doc-list">
+        <li><strong>Crítico:</strong> intervenção imediata — até 30 dias</li>
+        <li><strong>Alto:</strong> intervenção prioritária — até 60 dias</li>
+        <li><strong>Médio:</strong> ação planejada — até 90 dias</li>
+        <li><strong>Baixo:</strong> monitoramento contínuo — revisão semestral</li>
+      </ul></div>
+    <div class="doc-assinatura">
+      <div class="assin-bloco"><div class="assin-linha"></div><div class="assin-nome">Claudia Karine Scheneider Sales Pasin</div><div class="assin-cargo">Psicóloga · CRP 06/228061</div></div>
+    </div>
+  </div></div>`;
+}
+
+function renderRelatorioDoc() {
+  if (!aplicacaoAtual) return;
+  const gravMap = computeGravidade();
+  const scoresHtml = `<div class="inv-table-wrap"><table class="inv-table"><thead><tr>
+    <th>Tópico</th>${setoresLista.map(s=>`<th>${escapeHtml(s.nome)}</th>`).join('')}<th>Geral</th>
+  </tr></thead><tbody>
+  ${topicos.map(t=>{
+    const scores=setoresLista.map(s=>gravMap[t.id]?.[s.id]);
+    const vals=scores.filter(v=>v!=null);
+    const geral=vals.length?media(vals):null;
+    const gc=gravClass3(geral);
+    return `<tr>
+      <td><strong>${escapeHtml(t.nome)}</strong></td>
+      ${scores.map(v=>{const c=gravClass3(v);return`<td style="text-align:center">${v!=null?`<span class="pill ${c?c.pill:''}">${v.toFixed(2)}</span>`:'—'}</td>`;}).join('')}
+      <td style="text-align:center;font-weight:700">${geral!=null?`<span class="pill ${gc?gc.pill:''}">${geral.toFixed(2)}</span>`:'—'}</td>
+    </tr>`;
+  }).join('')}
+  </tbody></table></div>`;
+
+  const planosHtml = planosLista.length
+    ? `<table class="inv-table"><thead><tr><th>Ação</th><th>Tópico</th><th>Setor</th><th>Responsável</th><th>Prazo</th><th>Status</th><th>Prioridade</th></tr></thead><tbody>
+      ${planosLista.map(p=>{
+        const t=topicos.find(t=>t.id===p.topico_id);
+        return `<tr>
+          <td>${escapeHtml(p.titulo)}</td>
+          <td>${t?escapeHtml(t.nome):'—'}</td>
+          <td>${p.setor_id?escapeHtml(setoresMap[p.setor_id]||'—'):'Geral'}</td>
+          <td>${escapeHtml(p.responsavel_nome||'—')}</td>
+          <td>${p.prazo?new Date(p.prazo).toLocaleDateString('pt-BR'):'—'}</td>
+          <td>${STATUS_LABELS[p.status]||'—'}</td>
+          <td>${PRIO_LABELS[p.prioridade]||'—'}</td>
+        </tr>`;
+      }).join('')}
+      </tbody></table>`
+    : '<p class="doc-text" style="color:var(--texto-lt);font-style:italic">Nenhum plano cadastrado.</p>';
+
+  const el = document.getElementById('relat-relatorio');
+  el.innerHTML = `<div class="doc-wrap"><div class="doc-body">
+    <div class="doc-title">RELATÓRIO DE DIAGNÓSTICO DE RISCOS PSICOSSOCIAIS</div>
+    <div class="doc-sub">DRPS · NR-1 / PGR · SYNTHESIS Psicologia e Consultoria Organizacional</div>
+    ${docIdBlock(aplicacaoAtual)}
+    <div class="doc-section"><div class="doc-section-title">1. Introdução</div>
+      <p class="doc-text">A avaliação de fatores de risco psicossociais integra as ações preventivas de saúde e segurança ocupacional. No contexto do GRO (NR-1), este mapeamento constitui subsídio técnico ao PGR. O presente DRPS tem caráter preventivo e organizacional, não se configurando como avaliação clínica individual.</p></div>
+    <div class="doc-section"><div class="doc-section-title">2. Objetivo</div>
+      <p class="doc-text">Estruturar e sistematizar a análise dos riscos psicossociais com base na aplicação do DRPS, identificando e classificando riscos por tópico e setor, e sugerindo ações corretivas e preventivas.</p></div>
+    <div class="doc-section"><div class="doc-section-title">3. Metodologia</div>
+      <p class="doc-text">Método misto. Etapa quantitativa: instrumento DRPS com <strong>${questoes.length} questões</strong> em escala Likert, organizadas em <strong>${topicos.length} tópicos</strong>. Total de respondentes: <strong>${respostas.length}</strong> colaboradores. Respostas anônimas e confidenciais, analisadas por setor.</p></div>
+    <div class="doc-section"><div class="doc-section-title">4. Análises e Resultados — Escores de Gravidade por Tópico</div>
+      <p class="doc-text" style="margin-bottom:10px">Média da pontuação corrigida por tópico e setor (1 = baixo risco · 5 = alto risco). Vermelho ≥ 3,5 · Laranja ≥ 2,5.</p>
+      ${scoresHtml}</div>
+    <div class="doc-section"><div class="doc-section-title">5. Interpretação Técnica dos Resultados</div>
+      <div class="doc-editavel" contenteditable="true">[Campo para preenchimento pela Dra. Claudia Scheneider — Interpretação técnica dos resultados, análise dos fatores identificados e contextualização organizacional.]</div></div>
+    <div class="doc-section"><div class="doc-section-title">6. Integração ao PGR</div>
+      <p class="doc-text">Os dados deste relatório alimentam diretamente a AEP Psicossocial e o Inventário de Riscos Ocupacionais, compondo o PGR conforme NR-1.</p></div>
+    <div class="doc-section"><div class="doc-section-title">7. Do Caráter Preventivo, Técnico e Legal</div>
+      <p class="doc-text">Os resultados apresentados constituem indicadores organizacionais, não sendo utilizados para identificação individual de trabalhadores, avaliação clínica ou processo disciplinar.</p></div>
+    <div class="doc-section"><div class="doc-section-title">8. Conclusão</div>
+      <div class="doc-editavel" contenteditable="true">[Campo para preenchimento pela Dra. Claudia Scheneider — Conclusão técnica, síntese dos principais riscos e recomendações gerais.]</div></div>
+    <div class="doc-section"><div class="doc-section-title">9. Plano de Ação Orientativo</div>${planosHtml}</div>
+    <div class="doc-section"><div class="doc-section-title">10. Considerações Finais</div>
+      <div class="doc-editavel" contenteditable="true">[Campo para preenchimento pela Dra. Claudia Scheneider — Considerações finais e encaminhamentos.]</div></div>
+    ${assinatura()}
+  </div></div>`;
+
+  el.querySelectorAll('.doc-editavel').forEach(div => {
+    div.style.color = 'var(--texto-lt)';
+    div.addEventListener('focus', () => { div.style.color='var(--texto)'; if(div.textContent.startsWith('[')) div.textContent=''; });
+    div.addEventListener('blur',  () => { if(!div.textContent.trim()) { div.style.color='var(--texto-lt)'; div.textContent=div.dataset.placeholder||''; } });
+  });
+}
+
+function renderRelatorios() {
+  if (!aplicacaoAtual) return;
+  renderInventarioDoc();
+  renderAEPDoc();
+  renderGRODoc();
+  renderRelatorioDoc();
+}
+
+function exportarDocumentoWord() {
+  const ativo = document.querySelector('.relat-pane.active');
+  if (!ativo) return;
+  const titulo = ativo.dataset.titulo || 'Documento SYNTHESIS';
+  const content = ativo.querySelector('.doc-body') ? ativo.querySelector('.doc-body').innerHTML : ativo.innerHTML;
+  const html = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40">
+<head><meta charset="utf-8"><title>${escapeHtml(titulo)}</title>
+<style>
+  body{font-family:Arial,sans-serif;font-size:11pt;color:#1A2733;margin:2cm}
+  h1,h2,h3{color:#1A2E5A} table{border-collapse:collapse;width:100%;margin:10px 0;font-size:10pt}
+  th,td{border:1px solid #ccc;padding:6px 8px;text-align:left;vertical-align:top}
+  th{background:#1A2E5A;color:white;font-size:9pt}
+  .doc-title{font-size:18pt;font-weight:bold;text-align:center;color:#1A2E5A;margin-bottom:4pt}
+  .doc-sub{font-size:9pt;text-align:center;color:#888;margin-bottom:20pt}
+  .doc-section-title{font-size:10pt;font-weight:bold;text-transform:uppercase;color:#1A2E5A;background:#EAF0F8;padding:4pt 8pt;margin:14pt 0 8pt}
+  .doc-id-block{border:1pt solid #1A2E5A;padding:10pt;margin:14pt 0;background:#EAF0F8}
+  .doc-id-label{font-size:8pt;text-transform:uppercase;color:#888;font-weight:bold}
+  .doc-id-value{font-size:11pt;color:#1A2E5A;margin-top:2pt}
+  .inv-nivel-baixo{color:#2E7D32;font-weight:bold} .inv-nivel-medio{color:#B8860B;font-weight:bold}
+  .inv-nivel-alto{color:#E67E22;font-weight:bold} .inv-nivel-critico{color:#C0392B;font-weight:bold}
+  .doc-assinatura{margin-top:40pt} .assin-linha{border-top:1pt solid #333;margin-bottom:4pt;margin-top:40pt}
+  .assin-nome{font-weight:bold;font-size:10pt} .assin-cargo{font-size:9pt;color:#4A5568}
+  .doc-setor-titulo{font-weight:bold;color:#1A2E5A;padding:4pt 0;border-bottom:1pt solid #C8A96E;margin:10pt 0 6pt}
+  .doc-editavel{border:1pt dashed #ccc;min-height:60pt;padding:8pt;font-style:italic;color:#888}
+  .gro-fluxo{display:flex;gap:12pt;align-items:center;margin:10pt 0}
+  .gro-etapa{background:#1A2E5A;color:white;padding:8pt 12pt;border-radius:4pt;text-align:center;font-size:10pt;font-weight:bold;min-width:100pt}
+  .gro-etapa-sub{font-size:8pt;color:rgba(255,255,255,0.7);font-weight:normal}
+  .gro-seta{font-size:16pt;color:#C8A96E;font-weight:bold}
+  .gro-pilares{display:table;width:100%;border-spacing:8pt}
+  .gro-pilar{display:table-cell;background:#F4F6F8;border:1pt solid #E2E8F0;padding:8pt;vertical-align:top}
+  .gro-pilar-titulo{font-weight:bold;color:#1A2E5A;font-size:9.5pt;margin-bottom:4pt}
+  .pill{display:inline;padding:1pt 4pt;border-radius:3pt;font-size:9pt;font-weight:bold}
+  .pill.ok{color:#2E7D32} .pill.warn{color:#E67E22} .pill.bad{color:#C0392B}
+</style></head><body>${content}</body></html>`;
+  const blob = new Blob(['﻿', html], { type: 'application/msword' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = titulo.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/\s+/g,'-') + '.doc';
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 </script>
 </body>
