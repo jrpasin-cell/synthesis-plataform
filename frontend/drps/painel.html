@@ -974,29 +974,30 @@ function computeGravidade() {
   document.getElementById('aval-setor-sel').addEventListener('change', renderAvaliacao);
   document.getElementById('analise-setor-sel').addEventListener('change', renderAnalise);
 
-  // Modal sugestões
-  const mSug = document.getElementById('modal-sugestoes');
+  // Constrói o formulário de critérios no modal (uma vez)
+  construirFormCriterios();
+})();
+
+// Listeners dos modais de planos — fora do main_ para garantir registro
+(function initPlanoListeners() {
+  const mSug   = document.getElementById('modal-sugestoes');
+  const mPlano = document.getElementById('modal-plano');
+
   document.getElementById('btn-gerar-sugestoes').addEventListener('click', abrirModalSugestoes);
-  document.getElementById('modal-sug-close').addEventListener('click',  ()=>mSug.classList.remove('show'));
-  document.getElementById('modal-sug-cancel').addEventListener('click', ()=>mSug.classList.remove('show'));
+  document.getElementById('modal-sug-close').addEventListener('click',   ()=>mSug.classList.remove('show'));
+  document.getElementById('modal-sug-cancel').addEventListener('click',  ()=>mSug.classList.remove('show'));
   mSug.addEventListener('click', e=>{ if(e.target===mSug) mSug.classList.remove('show'); });
   document.getElementById('btn-criar-selecionados').addEventListener('click', criarPlanosSelecionados);
 
-  // Modal plano
-  const mPlano = document.getElementById('modal-plano');
   document.getElementById('btn-novo-plano').addEventListener('click',    ()=>abrirModalPlano(null));
   document.getElementById('modal-plano-close').addEventListener('click', ()=>mPlano.classList.remove('show'));
   document.getElementById('modal-plano-cancel').addEventListener('click',()=>mPlano.classList.remove('show'));
   mPlano.addEventListener('click', e=>{ if(e.target===mPlano) mPlano.classList.remove('show'); });
   document.getElementById('btn-salvar-plano').addEventListener('click', salvarPlano);
 
-  // Filtros planos
   ['planos-filtro-status','planos-filtro-prioridade','planos-filtro-setor'].forEach(id=>{
     document.getElementById(id).addEventListener('change', renderPlanos);
   });
-
-  // Constrói o formulário de critérios no modal (uma vez)
-  construirFormCriterios();
 })();
 
 // ============================================================
