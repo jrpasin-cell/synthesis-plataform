@@ -851,12 +851,12 @@ const MATRIZ_RESULTADO = {
   '3_3':{ label:'Crítico', cls:'resultado-critico'},
 };
 
-// Classifica gravidade em 3 níveis para a matriz (escala 0–4)
+// Classifica gravidade em 3 níveis para a matriz (escala 0–4, limiares Excel/MSAR)
 function gravClass3(v) {
   if (v == null) return null;
-  if (v >  2.5) return { n:3, label:'Alta',  pill:'bad'  };
-  if (v >  1.5) return { n:2, label:'Média', pill:'warn' };
-  return               { n:1, label:'Baixa', pill:'ok'   };
+  if (v >  2.32) return { n:3, label:'Alta',  pill:'bad'  };
+  if (v >  1.66) return { n:2, label:'Média', pill:'warn' };
+  return                { n:1, label:'Baixa', pill:'ok'   };
 }
 
 // ============================================================
@@ -2652,9 +2652,9 @@ function renderGRODoc() {
       <div class="gro-matriz-ref"><table>
         <thead><tr><th>Classificação</th><th>Intervalo (média)</th></tr></thead>
         <tbody>
-          <tr><td class="nivel-ok"><strong>Baixa</strong></td><td>0,0 a 1,5</td></tr>
-          <tr><td class="nivel-mod"><strong>Média</strong></td><td>1,6 a 2,5</td></tr>
-          <tr><td class="nivel-alto"><strong>Alta</strong></td><td>2,6 a 3,5</td></tr>
+          <tr><td class="nivel-ok"><strong>Baixa</strong></td><td>0,0 a 1,66</td></tr>
+          <tr><td class="nivel-mod"><strong>Média</strong></td><td>1,67 a 2,32</td></tr>
+          <tr><td class="nivel-alto"><strong>Alta</strong></td><td>2,33 a 3,5</td></tr>
           <tr><td class="nivel-crit"><strong>Crítica</strong></td><td>Acima de 3,5</td></tr>
         </tbody>
       </table></div>
