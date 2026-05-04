@@ -287,13 +287,6 @@ function renderAlerta(html) {
     return;
   }
 
-  // Bloqueio anti-resubmit por dispositivo
-  const sessKey = 'drps_done_' + aplicacao.id;
-  if (localStorage.getItem(sessKey) === '1') {
-    renderAlerta(`<div class="aviso"><strong>Você já respondeu</strong>Nossa contagem indica que este dispositivo já enviou uma resposta para este DRPS. Cada colaborador deve responder apenas uma vez.</div>`);
-    return;
-  }
-
   // Busca empresa (apenas razão social) e setores + questões em paralelo
   const [empResp, setoresResp, questoesResp, topicosResp] = await Promise.all([
     sb.schema('core').from('empresas').select('id, razao_social').eq('id', aplicacao.empresa_id).maybeSingle(),
@@ -323,11 +316,11 @@ function renderAlerta(html) {
     return;
   }
 
-  renderFormulario({ aplicacao, empresa, setores, questoes, topicos, sessKey });
+  renderFormulario({ aplicacao, empresa, setores, questoes, topicos });
 })();
 
 function renderFormulario(ctx) {
-  const { aplicacao, empresa, setores, questoes, topicos, sessKey } = ctx;
+  const { aplicacao, empresa, setores, questoes, topicos } = ctx;
   const tnome = Object.fromEntries(topicos.map(t => [t.id, t.nome]));
 
   const setoresHtml = setores.length
@@ -451,7 +444,7 @@ function renderFormulario(ctx) {
 }
 
 async function enviar(ctx) {
-  const { aplicacao, questoes, sessKey } = ctx;
+  const { aplicacao, questoes } = ctx;
   const cargo = document.getElementById('cargo').value.trim();
   const setor_id = document.getElementById('setor').value;
 
@@ -505,7 +498,6 @@ async function enviar(ctx) {
     return;
   }
 
-  localStorage.setItem(sessKey, '1');
 
   main.innerHTML = `
     <div class="card sucesso">
