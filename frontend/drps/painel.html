@@ -265,10 +265,14 @@ tbody tr:last-child td { border-bottom: 0; }
 .sug-grupo-header { display:flex; align-items:center; gap:8px; font-size:12px; font-weight:700; padding:7px 12px; border-radius:6px; margin-bottom:8px; }
 .sug-grupo-crit { background:var(--sens-bg); color:var(--sens); }
 .sug-grupo-alto { background:var(--warn-bg); color:var(--warn); }
-.sug-item { display:flex; align-items:flex-start; gap:10px; padding:8px 10px; border-radius:6px; margin-bottom:5px; border:1px solid var(--cinza-brd); cursor:pointer; }
-.sug-item:hover { background:var(--cinza); }
-.sug-item input[type=checkbox] { margin-top:2px; accent-color:var(--azul); flex-shrink:0; width:15px; height:15px; }
-.sug-item label { font-size:13px; cursor:pointer; flex:1; }
+.sug-item { display:flex; align-items:flex-start; gap:10px; padding:10px 12px; border-radius:8px; margin-bottom:8px; border:1px solid var(--cinza-brd); background:var(--branco); }
+.sug-item:has(input:checked) { border-color:var(--dourado-lt); background:rgba(200,169,110,0.04); }
+.sug-item input[type=checkbox] { margin-top:3px; accent-color:var(--azul); flex-shrink:0; width:16px; height:16px; cursor:pointer; }
+.sug-item-body { flex:1; display:flex; flex-direction:column; gap:8px; }
+.sug-item-title { font-size:13px; color:var(--texto); line-height:1.4; }
+.sug-item-fields { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+.sug-item-fields input { padding:6px 10px; border:1px solid var(--cinza-brd); border-radius:6px; font-size:12.5px; font-family:inherit; outline:none; width:100%; }
+.sug-item-fields input:focus { border-color:var(--dourado); }
 .sug-tipo { font-size:10px; font-weight:700; text-transform:uppercase; padding:2px 7px; border-radius:4px; white-space:nowrap; }
 .sug-programa    { background:var(--azul-light); color:var(--azul); }
 .sug-implantacao { background:var(--sens-bg); color:var(--sens); }
@@ -494,21 +498,8 @@ tbody tr:last-child td { border-bottom: 0; }
       </div>
       <button class="modal-close" id="modal-sug-close">×</button>
     </div>
-    <div class="modal-body" style="max-height:65vh;overflow-y:auto">
+    <div class="modal-body" style="max-height:70vh;overflow-y:auto">
       <div id="sug-lista"></div>
-      <div style="border-top:1px solid var(--cinza-brd);padding-top:14px;margin-top:8px">
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px">
-          <div class="field">
-            <label>Responsável padrão</label>
-            <input type="text" id="sug-responsavel" placeholder="Nome do responsável…" maxlength="100">
-          </div>
-          <div class="field">
-            <label>Prazo padrão</label>
-            <input type="date" id="sug-prazo">
-          </div>
-        </div>
-        <div style="font-size:12px;color:var(--texto-lt);margin-bottom:10px">Responsável e prazo serão aplicados a todos os itens selecionados. Pode editar individualmente depois.</div>
-      </div>
     </div>
     <div class="modal-actions" style="padding:14px 24px;border-top:1px solid var(--cinza-brd)">
       <button type="button" class="btn-sm btn-ghost-sm" id="modal-sug-cancel">Cancelar</button>
@@ -1622,36 +1613,42 @@ function abrirModalSugestoes() {
           <strong>${escapeHtml(r.setor.nome)}</strong> — ${escapeHtml(r.topico.codigo)} · ${escapeHtml(r.topico.nome)}
         </div>`;
 
-      // Programas sugeridos
-      (ACOES_SUGERIDAS[r.topico.codigo]||[]).forEach((acao,i) => {
-        const uid = `sug_${r.topico.id}_${r.setor.id}_prog_${i}`;
-        html += `<label class="sug-item">
-          <input type="checkbox" id="${uid}" checked
+      let itemIdx = 0;
+      const renderItem = (acao, tipo, tipoLabel, tipoClass, defaultChecked, prio) => {
+        const uid = `sug_${r.topico.id}_${r.setor.id}_${itemIdx++}`;
+        html += `<div class="sug-item">
+          <input type="checkbox" id="${uid}" ${defaultChecked?'checked':''}
             data-titulo="${escapeHtml(acao)}"
             data-topico="${r.topico.id}" data-setor="${r.setor.id}"
-            data-prio="${r.resultado==='Crítico'?1:2}">
-          <span class="sug-tipo sug-programa">Programa</span>
-          <span>${escapeHtml(acao)}</span>
-        </label>`;
+            data-prio="${prio}" data-uid="${uid}">
+          <div class="sug-item-body">
+            <div style="display:flex;align-items:flex-start;gap:8px">
+              <span class="sug-tipo ${tipoClass}">${tipoLabel}</span>
+              <span class="sug-item-title">${escapeHtml(acao)}</span>
+            </div>
+            <div class="sug-item-fields">
+              <input type="text" id="${uid}_resp" placeholder="Responsável…" maxlength="100">
+              <input type="date"  id="${uid}_prazo">
+            </div>
+          </div>
+        </div>`;
+      };
+
+      const prio = r.resultado==='Crítico' ? 1 : 2;
+
+      // Programas sugeridos
+      (ACOES_SUGERIDAS[r.topico.codigo]||[]).forEach(acao => {
+        renderItem(acao, 'programa', 'Programa', 'sug-programa', true, prio);
       });
 
       // Controles: implantação ou revisão
-      controlesDotopico.forEach((cid,i) => {
+      controlesDotopico.forEach(cid => {
         let label = cid;
         CONTROLES_CATALOGO.forEach(cat=>{const c=cat.controles.find(x=>x.id===cid);if(c)label=c.label;});
         const impl = controlesSet.has(cid);
         const titulo = impl ? `Revisão/Melhoria de eficácia: ${label}` : `Implantação: ${label}`;
-        const tipo   = impl ? 'sug-revisao' : 'sug-implantacao';
-        const tipoLabel = impl ? 'Revisão' : 'Implantação';
-        const uid = `sug_${r.topico.id}_${r.setor.id}_ctrl_${i}`;
-        html += `<label class="sug-item">
-          <input type="checkbox" id="${uid}" ${impl?'':'checked'}
-            data-titulo="${escapeHtml(titulo)}"
-            data-topico="${r.topico.id}" data-setor="${r.setor.id}"
-            data-prio="${r.resultado==='Crítico'?1:2}">
-          <span class="sug-tipo ${tipo}">${tipoLabel}</span>
-          <span>${escapeHtml(titulo)}</span>
-        </label>`;
+        renderItem(titulo, impl?'revisao':'implantacao', impl?'Revisão':'Implantação',
+          impl?'sug-revisao':'sug-implantacao', !impl, prio);
       });
 
       html += '</div>';
@@ -1666,23 +1663,26 @@ function abrirModalSugestoes() {
 
 async function criarPlanosSelecionados() {
   const btn = document.getElementById('btn-criar-selecionados');
-  const responsavel = document.getElementById('sug-responsavel').value.trim() || null;
-  const prazo       = document.getElementById('sug-prazo').value || null;
-  const checkboxes  = document.querySelectorAll('#sug-lista input[type=checkbox]:checked');
+  const checkboxes = document.querySelectorAll('#sug-lista input[type=checkbox]:checked');
 
   if (!checkboxes.length) { showToast('Selecione pelo menos 1 ação.','error'); return; }
   btn.disabled = true; btn.textContent = 'Criando…';
   try {
-    const payload = Array.from(checkboxes).map(cb => ({
-      aplicacao_id:    aplicacaoAtual.id,
-      topico_id:       cb.dataset.topico || null,
-      setor_id:        cb.dataset.setor  || null,
-      titulo:          cb.dataset.titulo,
-      prioridade:      parseInt(cb.dataset.prio) || 2,
-      status:          'pendente',
-      responsavel_nome: responsavel,
-      prazo,
-    }));
+    const payload = Array.from(checkboxes).map(cb => {
+      const uid = cb.dataset.uid;
+      const resp  = document.getElementById(uid+'_resp')?.value.trim()  || null;
+      const prazo = document.getElementById(uid+'_prazo')?.value        || null;
+      return {
+        aplicacao_id:     aplicacaoAtual.id,
+        topico_id:        cb.dataset.topico || null,
+        setor_id:         cb.dataset.setor  || null,
+        titulo:           cb.dataset.titulo,
+        prioridade:       parseInt(cb.dataset.prio) || 2,
+        status:           'pendente',
+        responsavel_nome: resp,
+        prazo,
+      };
+    });
     const { error } = await sb.schema('drps').from('planos_acao').insert(payload);
     if (error) throw error;
     document.getElementById('modal-sugestoes').classList.remove('show');
