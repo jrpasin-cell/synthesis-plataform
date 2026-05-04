@@ -2555,57 +2555,195 @@ function renderAEPDoc() {
 
 function renderGRODoc() {
   document.getElementById('relat-gro').innerHTML = `<div class="doc-wrap"><div class="doc-body">
-    <div class="doc-title">CRITÉRIOS DO GRO — MSAR</div>
-    <div class="doc-sub">Metodologia SYNTHESIS de Avaliação de Riscos · NR-1 / ISO 45001 / ISO 45003</div>
+    <div class="doc-title">CRITÉRIOS DO GERENCIAMENTO DE RISCOS OCUPACIONAIS (GRO)</div>
+    <div class="doc-sub">Metodologia SYNTHESIS de Avaliação de Riscos (MSAR) · NR-1 / ISO 45001 / ISO 45003</div>
     ${aplicacaoAtual ? docIdBlock(aplicacaoAtual) : ''}
+
     <div class="doc-section"><div class="doc-section-title">1. Objetivo</div>
-      <p class="doc-text">Estabelecer os critérios técnicos, metodológicos e normativos para identificação, análise, avaliação, classificação e priorização dos riscos ocupacionais no âmbito do GRO (NR-1), assegurando padronização, rastreabilidade e transparência das decisões.</p></div>
-    <div class="doc-section"><div class="doc-section-title">2. Fundamentação Normativa</div>
-      <ul class="doc-list">
-        <li>NR-1 – Gerenciamento de Riscos Ocupacionais (item 1.5)</li>
-        <li>Guia GRO/PGR do Ministério do Trabalho e Emprego</li>
-        <li>Portaria MTE nº 1.419/2024 – Fatores de Risco Psicossociais</li>
-        <li>ISO 45001 – Sistema de Gestão de SSO</li>
-        <li>ISO 45003 – Gestão de riscos psicossociais no trabalho</li>
-        <li>Código de Ética Profissional do Psicólogo (CFP)</li>
-      </ul></div>
-    <div class="doc-section"><div class="doc-section-title">3. Princípios Éticos</div>
-      <p class="doc-text">Respeito à dignidade e integridade dos trabalhadores; sigilo e confidencialidade; não utilização dos dados para avaliação individual ou disciplinar; não caracterização de diagnóstico clínico. Os resultados constituem <strong>indicadores organizacionais</strong>.</p></div>
-    <div class="doc-section"><div class="doc-section-title">4. Metodologia SYNTHESIS de Avaliação de Riscos (MSAR)</div>
-      <p class="doc-text" style="margin-bottom:12px">Quatro pilares integrados:</p>
-      <div class="gro-pilares">
-        <div class="gro-pilar"><div class="gro-pilar-titulo">a) Dados Quantitativos</div><ul class="doc-list"><li>Instrumento DRPS (Likert)</li><li>Consolidação estatística por setor</li><li>Índices de confiabilidade (DAQ/IDT/ICR)</li></ul></div>
-        <div class="gro-pilar"><div class="gro-pilar-titulo">b) Dados Qualitativos</div><ul class="doc-list"><li>Entrevistas setoriais</li><li>Observação técnica do ambiente</li><li>Análise das dinâmicas de trabalho</li></ul></div>
-        <div class="gro-pilar"><div class="gro-pilar-titulo">c) Indicadores Organizacionais</div><ul class="doc-list"><li>Absenteísmo e turnover</li><li>Afastamentos médicos</li><li>Queixas formais e informais</li></ul></div>
-        <div class="gro-pilar"><div class="gro-pilar-titulo">d) Análise Técnica Integrada</div><ul class="doc-list"><li>Coerência entre fontes</li><li>Contexto organizacional</li><li>Histórico da organização</li></ul></div>
-      </div></div>
-    <div class="doc-section"><div class="doc-section-title">4.2. Rastreabilidade e Integração</div>
-      <div class="gro-fluxo">
-        <div class="gro-etapa">DRPS<div class="gro-etapa-sub">Dados quantitativos</div></div>
-        <div class="gro-seta">→</div>
-        <div class="gro-etapa">AEP Psicossocial<div class="gro-etapa-sub">Análise e validação</div></div>
-        <div class="gro-seta">→</div>
-        <div class="gro-etapa">Inventário de Riscos<div class="gro-etapa-sub">Formalização e PGR</div></div>
-      </div></div>
-    <div class="doc-section"><div class="doc-section-title">5. Matriz de Classificação de Risco (Probabilidade × Gravidade)</div>
-      <div class="gro-matriz-ref"><table>
-        <thead><tr><th></th><th>Grav. Baixa</th><th>Grav. Média</th><th>Grav. Alta</th></tr></thead>
-        <tbody>
-          <tr><td><strong>Prob. Alta</strong></td><td class="nivel-mod"><strong>Médio</strong></td><td class="nivel-alto"><strong>Alto</strong></td><td class="nivel-crit"><strong>Crítico</strong></td></tr>
-          <tr><td><strong>Prob. Média</strong></td><td class="nivel-ok"><strong>Baixo</strong></td><td class="nivel-mod"><strong>Médio</strong></td><td class="nivel-alto"><strong>Alto</strong></td></tr>
-          <tr><td><strong>Prob. Baixa</strong></td><td class="nivel-ok"><strong>Baixo</strong></td><td class="nivel-ok"><strong>Baixo</strong></td><td class="nivel-mod"><strong>Médio</strong></td></tr>
-        </tbody>
-      </table></div></div>
-    <div class="doc-section"><div class="doc-section-title">6. Priorização das Medidas</div>
-      <ul class="doc-list">
-        <li><strong>Crítico:</strong> intervenção imediata — até 30 dias</li>
-        <li><strong>Alto:</strong> intervenção prioritária — até 60 dias</li>
-        <li><strong>Médio:</strong> ação planejada — até 90 dias</li>
-        <li><strong>Baixo:</strong> monitoramento contínuo — revisão semestral</li>
-      </ul></div>
-    <div class="doc-assinatura">
-      <div class="assin-bloco"><div class="assin-linha"></div><div class="assin-nome">Claudia Karine Scheneider Sales Pasin</div><div class="assin-cargo">Psicóloga · CRP 06/228061</div></div>
+      <p class="doc-text">O presente documento tem por finalidade estabelecer os critérios técnicos, metodológicos e normativos utilizados para a identificação, análise, avaliação, classificação e priorização dos riscos ocupacionais, no âmbito do Gerenciamento de Riscos Ocupacionais (GRO), conforme previsto na Norma Regulamentadora nº 01 (NR-1).</p>
+      <p class="doc-text" style="margin-top:8px">Este documento assegura a padronização, rastreabilidade, consistência técnica e transparência das decisões, garantindo que a avaliação de riscos seja realizada com base em critérios objetivos, estruturados e replicáveis.</p>
     </div>
+
+    <div class="doc-section"><div class="doc-section-title">2. Fundamentação Normativa e Técnica</div>
+      <p class="doc-text" style="margin-bottom:8px">Este documento está fundamentado nas seguintes bases normativas e técnicas:</p>
+      <ul class="doc-list">
+        <li>Norma Regulamentadora nº 01 (NR-1) – Disposições Gerais e Gerenciamento de Riscos Ocupacionais (GRO), especialmente item 1.5</li>
+        <li>Guia de Gerenciamento de Riscos Ocupacionais (GRO/PGR) do Ministério do Trabalho e Emprego</li>
+        <li>Integração com o Programa de Gerenciamento de Riscos (PGR)</li>
+        <li>ISO 45001 – Sistema de Gestão de Segurança e Saúde Ocupacional</li>
+        <li>ISO 45003 – Diretrizes para gestão de riscos psicossociais no trabalho</li>
+        <li>Princípios da Psicologia Organizacional e do Trabalho</li>
+        <li>Código de Ética Profissional do Psicólogo (Conselho Federal de Psicologia – CFP)</li>
+      </ul>
+    </div>
+
+    <div class="doc-section"><div class="doc-section-title">3. Princípios Éticos e Limites de Atuação</div>
+      <p class="doc-text" style="margin-bottom:8px">A avaliação de riscos psicossociais respeita rigorosamente os princípios éticos da Psicologia, conforme estabelecido pelo Conselho Federal de Psicologia, destacando-se:</p>
+      <ul class="doc-list">
+        <li>Respeito à dignidade e integridade dos trabalhadores</li>
+        <li>Garantia de sigilo e confidencialidade das informações</li>
+        <li>Não utilização dos dados para fins de avaliação individual ou disciplinar</li>
+        <li>Não caracterização de diagnóstico clínico ou psicopatológico</li>
+        <li>Utilização dos dados exclusivamente para fins organizacionais e preventivos</li>
+      </ul>
+      <p class="doc-text" style="margin-top:8px">Os resultados apresentados constituem <strong>indicadores organizacionais</strong>, não sendo utilizados para identificação individual de trabalhadores.</p>
+    </div>
+
+    <div class="doc-section"><div class="doc-section-title">4. Metodologia SYNTHESIS de Avaliação de Riscos (MSAR)</div>
+      <p class="doc-text" style="margin-bottom:12px">A avaliação dos riscos ocupacionais é realizada por meio da <strong>Metodologia SYNTHESIS de Avaliação de Riscos (MSAR)</strong>, que integra diferentes fontes de dados, promovendo uma análise sistêmica do ambiente de trabalho.</p>
+      <div class="doc-section-title" style="font-size:13px;margin-bottom:10px">4.1 Estrutura Metodológica</div>
+      <p class="doc-text" style="margin-bottom:10px">A MSAR é composta por quatro pilares:</p>
+      <div class="gro-pilares">
+        <div class="gro-pilar"><div class="gro-pilar-titulo">a) Dados Quantitativos</div><ul class="doc-list"><li>Aplicação de instrumento estruturado (ex: DRPS)</li><li>Escalas padronizadas (Likert)</li><li>Consolidação estatística dos fatores de risco</li></ul></div>
+        <div class="gro-pilar"><div class="gro-pilar-titulo">b) Dados Qualitativos</div><ul class="doc-list"><li>Entrevistas por setor</li><li>Observação técnica do ambiente organizacional</li><li>Análise das dinâmicas de trabalho</li></ul></div>
+        <div class="gro-pilar"><div class="gro-pilar-titulo">c) Indicadores Organizacionais</div><ul class="doc-list"><li>Absenteísmo</li><li>Turnover</li><li>Afastamentos médicos</li><li>Queixas formais e informais</li><li>Indicadores de clima organizacional</li></ul></div>
+        <div class="gro-pilar"><div class="gro-pilar-titulo">d) Análise Técnica Integrada</div><ul class="doc-list"><li>Coerência entre fontes</li><li>Contexto organizacional</li><li>Natureza das atividades</li><li>Histórico da organização</li></ul></div>
+      </div>
+    </div>
+
+    <div class="doc-section"><div class="doc-section-title">4.2 Rastreabilidade e Integração dos Dados</div>
+      <p class="doc-text" style="margin-bottom:12px">A metodologia adotada assegura rastreabilidade completa das informações utilizadas na avaliação de riscos, conforme exigido pela NR-1. A construção do Inventário de Riscos Ocupacionais segue o seguinte fluxo técnico:</p>
+      <div class="gro-fluxo">
+        <div class="gro-etapa">DRPS<div class="gro-etapa-sub">Identificação inicial dos fatores de risco por dados quantitativos</div></div>
+        <div class="gro-seta">→</div>
+        <div class="gro-etapa">AEP Psicossocial<div class="gro-etapa-sub">Consolidação técnica, análise qualitativa e validação</div></div>
+        <div class="gro-seta">→</div>
+        <div class="gro-etapa">Inventário de Riscos (PGR)<div class="gro-etapa-sub">Formalização, classificação, priorização e medidas de controle</div></div>
+      </div>
+      <p class="doc-text" style="margin-top:12px">Cada risco registrado no inventário possui origem identificável nos instrumentos anteriores, garantindo: consistência técnica, transparência metodológica e auditabilidade do processo.</p>
+    </div>
+
+    <div class="doc-section"><div class="doc-section-title">5. Dimensões de Avaliação dos Riscos</div>
+      <p class="doc-text" style="margin-bottom:10px">A análise dos riscos psicossociais considera múltiplas dimensões:</p>
+      <div class="gro-pilares">
+        <div class="gro-pilar"><div class="gro-pilar-titulo">5.1 Fatores Organizacionais</div><ul class="doc-list"><li>Modelo de gestão</li><li>Processos e fluxos</li><li>Clareza de papéis</li></ul></div>
+        <div class="gro-pilar"><div class="gro-pilar-titulo">5.2 Fatores Psicossociais</div><ul class="doc-list"><li>Relações interpessoais</li><li>Reconhecimento</li><li>Suporte organizacional</li><li>Pressão e cobrança</li></ul></div>
+        <div class="gro-pilar"><div class="gro-pilar-titulo">5.3 Fatores Operacionais</div><ul class="doc-list"><li>Exigência cognitiva</li><li>Carga de trabalho</li><li>Autonomia</li></ul></div>
+        <div class="gro-pilar"><div class="gro-pilar-titulo">5.4 Fatores Contextuais</div><ul class="doc-list"><li>Cultura organizacional</li><li>Ambiente físico e social</li><li>Estabilidade percebida</li></ul></div>
+      </div>
+      <div class="doc-section-title" style="font-size:13px;margin-top:16px;margin-bottom:8px">5.5 Definição de Perigo, Evento e Risco</div>
+      <p class="doc-text" style="margin-bottom:8px">Para fins de atendimento à NR-1, adota-se a seguinte estrutura conceitual:</p>
+      <ul class="doc-list">
+        <li><strong>Perigo:</strong> fonte, situação ou condição com potencial de causar dano à saúde física ou mental do trabalhador.</li>
+        <li><strong>Evento de risco:</strong> materialização do perigo em uma situação concreta de exposição.</li>
+        <li><strong>Risco ocupacional:</strong> combinação entre a probabilidade de ocorrência do evento perigoso e a severidade das suas consequências.</li>
+      </ul>
+      <p class="doc-text" style="margin-top:8px">No contexto dos riscos psicossociais, os perigos são representados por fatores organizacionais, relacionais e operacionais, tais como: práticas de gestão, exigências emocionais, sobrecarga de trabalho, conflitos interpessoais e ausência de suporte organizacional.</p>
+      <div style="background:var(--cinza,#f4f4f4);border-left:3px solid var(--azul,#1A2E5A);padding:10px 14px;border-radius:4px;margin-top:10px;font-size:13px;font-weight:600;color:var(--azul,#1A2E5A)">
+        Perigo → Evento → Consequência → Classificação do Risco
+      </div>
+      <p class="doc-text" style="margin-top:8px">Essa abordagem garante alinhamento com o modelo conceitual do GRO previsto na NR-1 e nas diretrizes internacionais de gestão de riscos (ISO 45001 e ISO 45003).</p>
+    </div>
+
+    <div class="doc-section"><div class="doc-section-title">6. Critérios de Probabilidade</div>
+      <p class="doc-text" style="margin-bottom:10px">A probabilidade refere-se à chance de ocorrência do risco, considerando frequência, histórico e evidências.</p>
+      <div class="gro-matriz-ref"><table>
+        <thead><tr><th>Nível</th><th>Descrição</th></tr></thead>
+        <tbody>
+          <tr><td><strong>Baixa</strong></td><td>Ocorrência rara ou sem histórico relevante</td></tr>
+          <tr><td><strong>Média</strong></td><td>Ocorrência recorrente ou moderada</td></tr>
+          <tr><td><strong>Alta</strong></td><td>Ocorrência frequente ou contínua</td></tr>
+        </tbody>
+      </table></div>
+    </div>
+
+    <div class="doc-section"><div class="doc-section-title">7. Critérios Quantitativos de Classificação</div>
+      <p class="doc-text" style="margin-bottom:10px">A classificação da severidade dos riscos psicossociais considera os resultados obtidos em escala Likert (0 a 4), conforme instrumento aplicado. Os intervalos de classificação são definidos da seguinte forma:</p>
+      <div class="gro-matriz-ref"><table>
+        <thead><tr><th>Classificação</th><th>Intervalo (média)</th></tr></thead>
+        <tbody>
+          <tr><td class="nivel-ok"><strong>Baixa</strong></td><td>0,0 a 1,5</td></tr>
+          <tr><td class="nivel-mod"><strong>Média</strong></td><td>1,6 a 2,5</td></tr>
+          <tr><td class="nivel-alto"><strong>Alta</strong></td><td>2,6 a 3,5</td></tr>
+          <tr><td class="nivel-crit"><strong>Crítica</strong></td><td>Acima de 3,5</td></tr>
+        </tbody>
+      </table></div>
+      <p class="doc-text" style="margin-top:10px">A probabilidade é definida com base em análise qualitativa estruturada, considerando: frequência de ocorrência, histórico organizacional e presença ou ausência de medidas de controle.</p>
+    </div>
+
+    <div class="doc-section"><div class="doc-section-title">8. Matriz de Risco</div>
+      <p class="doc-text" style="margin-bottom:10px">O nível de risco é determinado pelo cruzamento entre probabilidade e severidade:</p>
+      <div class="gro-matriz-ref"><table>
+        <thead><tr><th>Severidade / Probabilidade</th><th>Baixa</th><th>Média</th><th>Alta</th></tr></thead>
+        <tbody>
+          <tr><td><strong>Baixa</strong></td><td class="nivel-ok"><strong>Baixo</strong></td><td class="nivel-ok"><strong>Baixo</strong></td><td class="nivel-mod"><strong>Moderado</strong></td></tr>
+          <tr><td><strong>Média</strong></td><td class="nivel-ok"><strong>Baixo</strong></td><td class="nivel-mod"><strong>Moderado</strong></td><td class="nivel-alto"><strong>Alto</strong></td></tr>
+          <tr><td><strong>Alta</strong></td><td class="nivel-mod"><strong>Moderado</strong></td><td class="nivel-alto"><strong>Alto</strong></td><td class="nivel-crit"><strong>Crítico</strong></td></tr>
+          <tr><td><strong>Crítica</strong></td><td class="nivel-alto"><strong>Alto</strong></td><td class="nivel-crit"><strong>Crítico</strong></td><td class="nivel-crit"><strong>Crítico</strong></td></tr>
+        </tbody>
+      </table></div>
+    </div>
+
+    <div class="doc-section"><div class="doc-section-title">9. Classificação e Priorização dos Riscos</div>
+      <p class="doc-text" style="margin-bottom:10px">A priorização segue os seguintes critérios:</p>
+      <div class="gro-matriz-ref"><table>
+        <thead><tr><th>Nível</th><th>Ação</th></tr></thead>
+        <tbody>
+          <tr><td class="nivel-ok"><strong>Baixo</strong></td><td>Monitoramento</td></tr>
+          <tr><td class="nivel-mod"><strong>Moderado</strong></td><td>Planejamento de ação</td></tr>
+          <tr><td class="nivel-alto"><strong>Alto</strong></td><td>Intervenção prioritária</td></tr>
+          <tr><td class="nivel-crit"><strong>Crítico</strong></td><td>Intervenção imediata</td></tr>
+        </tbody>
+      </table></div>
+      <p class="doc-text" style="margin-top:10px"><strong>Critérios adicionais de priorização:</strong> número de trabalhadores expostos, tendência do risco, impacto organizacional e persistência do fator de risco.</p>
+      <div class="doc-section-title" style="font-size:13px;margin-top:16px;margin-bottom:8px">9.1 Critério de Aceitabilidade do Risco</div>
+      <p class="doc-text" style="margin-bottom:10px">Para fins de gestão e tomada de decisão, os riscos ocupacionais são classificados quanto à sua aceitabilidade, conforme critérios técnicos alinhados à NR-1:</p>
+      <div class="gro-matriz-ref"><table>
+        <thead><tr><th>Nível</th><th>Aceitabilidade</th></tr></thead>
+        <tbody>
+          <tr><td class="nivel-ok"><strong>Risco Baixo</strong></td><td>Aceitável — manter sob monitoramento contínuo</td></tr>
+          <tr><td class="nivel-mod"><strong>Risco Moderado</strong></td><td>Aceitável sob controle — exige planejamento de ações preventivas</td></tr>
+          <tr><td class="nivel-alto"><strong>Risco Alto</strong></td><td>Não aceitável — requer intervenção prioritária</td></tr>
+          <tr><td class="nivel-crit"><strong>Risco Crítico</strong></td><td>Não aceitável — requer intervenção imediata</td></tr>
+        </tbody>
+      </table></div>
+      <p class="doc-text" style="margin-top:10px">A definição de aceitabilidade considera: o impacto potencial à saúde do trabalhador, o número de trabalhadores expostos, a capacidade de controle pela organização e as exigências legais aplicáveis.</p>
+    </div>
+
+    <div class="doc-section"><div class="doc-section-title">10. Critérios Complementares de Validação</div>
+      <p class="doc-text" style="margin-bottom:8px">A análise técnica considera:</p>
+      <ul class="doc-list">
+        <li>Convergência entre dados quantitativos e qualitativos</li>
+        <li>Consistência com indicadores organizacionais</li>
+        <li>Análise contextual</li>
+        <li>Validação técnica por profissional qualificado</li>
+      </ul>
+    </div>
+
+    <div class="doc-section"><div class="doc-section-title">11. Monitoramento e Melhoria Contínua</div>
+      <p class="doc-text" style="margin-bottom:8px">O gerenciamento dos riscos deve seguir o <strong>ciclo PDCA (Planejar, Executar, Verificar, Agir)</strong>, incluindo:</p>
+      <ul class="doc-list">
+        <li>Revisão periódica dos critérios</li>
+        <li>Atualização do inventário de riscos</li>
+        <li>Reavaliação após mudanças organizacionais</li>
+        <li>Acompanhamento da efetividade das ações</li>
+      </ul>
+    </div>
+
+    <div class="doc-section"><div class="doc-section-title">12. Direcionamento para Gestão Organizacional</div>
+      <p class="doc-text">Os riscos identificados devem ser considerados no processo de gestão organizacional, respeitando sua criticidade e contexto. Ainda que classificados como baixos, os riscos demandam monitoramento contínuo, visando sua não evolução e a manutenção de condições adequadas de trabalho.</p>
+      <p class="doc-text" style="margin-top:8px">Em especial, os riscos classificados como <strong>moderados, altos e críticos</strong> indicam a necessidade de:</p>
+      <ul class="doc-list">
+        <li>Implementação de medidas estruturadas</li>
+        <li>Acompanhamento contínuo</li>
+        <li>Integração com a gestão organizacional</li>
+        <li>Desenvolvimento de programas específicos de intervenção</li>
+      </ul>
+    </div>
+
+    <div class="doc-section"><div class="doc-section-title">13. Natureza dos Resultados</div>
+      <p class="doc-text">Os resultados apresentados neste documento possuem caráter <strong>técnico, organizacional e preventivo</strong>, sendo fundamentados em metodologia estruturada de avaliação de riscos ocupacionais.</p>
+      <p class="doc-text" style="margin-top:8px">Ressalta-se que a análise realizada <strong>não configura diagnóstico clínico individual ou coletivo</strong>, tampouco substitui avaliação psicológica ou médica. Os achados referem-se às condições e à organização do trabalho, cabendo à gestão organizacional a responsabilidade pela implementação das medidas necessárias à prevenção, mitigação e controle dos riscos identificados.</p>
+      <p class="doc-text" style="margin-top:8px">A interpretação dos dados deve considerar o contexto organizacional e os limites metodológicos da avaliação, sendo <strong>vedada</strong> sua utilização para fins discriminatórios, punitivos ou de individualização de condutas.</p>
+    </div>
+
+    <div class="doc-section"><div class="doc-section-title">14. Validação</div>
+      <div class="doc-assinatura" style="margin-top:16px">
+        <div class="assin-bloco"><div class="assin-linha"></div><div class="assin-nome">Claudia Karine Scheneider Sales Pasin</div><div class="assin-cargo">Psicóloga · CRP 06/228061 · Responsável Técnica</div></div>
+        <div class="assin-bloco"><div class="assin-linha"></div><div class="assin-nome">___________________________________</div><div class="assin-cargo">Representante da Empresa · Cargo</div></div>
+      </div>
+    </div>
+
   </div></div>`;
 }
 
