@@ -268,16 +268,15 @@ function renderAlerta(html) {
     return;
   }
 
-  // Busca aplicação pelo token
-  const { data: aplicacao, error: errApl } = await sb.schema('drps').from('aplicacoes')
-    .select('id, empresa_id, titulo, status, status_coleta, total_colaboradores, versao_instrumento')
-    .eq('link_publico_token', token).maybeSingle();
+  // Busca aplicação + empresa via função SECURITY DEFINER (sem expor core.empresas ao anon)
+  const { data: aplRows, error: errApl } = await sb.schema('drps').rpc('aplicacao_publica_por_token', { p_token: token });
 
   if (errApl) {
     renderAlerta(`<div class="alerta"><strong>⚠ Erro</strong>${escapeHtml(errApl.message)}<br><small>Avise a equipe SYNTHESIS.</small></div>`);
     console.error(errApl);
     return;
   }
+  const aplicacao = (aplRows && aplRows[0]) || null;
   if (!aplicacao) {
     renderAlerta(`<div class="alerta"><strong>⚠ Link não encontrado</strong>Este código não corresponde a nenhuma aplicação ativa. Verifique se copiou o endereço completo.</div>`);
     return;
@@ -287,9 +286,8 @@ function renderAlerta(html) {
     return;
   }
 
-  // Busca empresa (apenas razão social) e setores + questões em paralelo
-  const [empResp, setoresResp, questoesResp, topicosResp] = await Promise.all([
-    sb.schema('core').from('empresas').select('id, razao_social').eq('id', aplicacao.empresa_id).maybeSingle(),
+  // Busca setores + questões + tópicos em paralelo (todos com policy anon já existente)
+  const [setoresResp, questoesResp, topicosResp] = await Promise.all([
     sb.schema('drps').from('setores').select('id, nome, ordem').eq('aplicacao_id', aplicacao.id).order('ordem').order('nome'),
     sb.schema('drps').from('questoes').select('id, codigo, topico_id, ordem_geral, ordem_topico, texto, logica')
       .eq('versao_instrumento', aplicacao.versao_instrumento || 1).eq('ativo', true).order('ordem_geral'),
@@ -297,14 +295,14 @@ function renderAlerta(html) {
       .eq('versao_instrumento', aplicacao.versao_instrumento || 1).eq('ativo', true).order('ordem'),
   ]);
 
-  if (empResp.error || setoresResp.error || questoesResp.error || topicosResp.error) {
-    const err = empResp.error || setoresResp.error || questoesResp.error || topicosResp.error;
-    renderAlerta(`<div class="alerta"><strong>⚠ Erro ao carregar</strong>${escapeHtml(err.message)}<br><small>Verifique se os schemas drps e core estão expostos no Supabase.</small></div>`);
+  if (setoresResp.error || questoesResp.error || topicosResp.error) {
+    const err = setoresResp.error || questoesResp.error || topicosResp.error;
+    renderAlerta(`<div class="alerta"><strong>⚠ Erro ao carregar</strong>${escapeHtml(err.message)}<br><small>Verifique se o schema drps está exposto no Supabase.</small></div>`);
     console.error(err);
     return;
   }
 
-  const empresa = empResp.data;
+  const empresa = { razao_social: aplicacao.razao_social };
   const setores = setoresResp.data || [];
   const questoes = questoesResp.data || [];
   const topicos  = topicosResp.data  || [];
