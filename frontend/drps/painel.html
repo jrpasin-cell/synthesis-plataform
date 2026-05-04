@@ -499,7 +499,7 @@ tbody tr:last-child td { border-bottom: 0; }
 
       <section class="section">
         <h3>Escores de Gravidade por Tópico</h3>
-        <div class="desc">Média da pontuação corrigida (1 = baixo risco · 5 = alto risco). Vermelho ≥ 3,5 · Laranja ≥ 2,5.</div>
+        <div class="desc">Média da pontuação corrigida (0 = baixo risco · 4 = alto risco). Vermelho > 3,5 · Laranja > 2,5.</div>
         <div id="escores-wrap"></div>
       </section>
     </div>
@@ -851,11 +851,11 @@ const MATRIZ_RESULTADO = {
   '3_3':{ label:'Crítico', cls:'resultado-critico'},
 };
 
-// Classifica gravidade em 3 níveis para a matriz
+// Classifica gravidade em 3 níveis para a matriz (escala 0–4)
 function gravClass3(v) {
   if (v == null) return null;
-  if (v >= 3.5) return { n:3, label:'Alta',  pill:'bad'  };
-  if (v >= 2.5) return { n:2, label:'Média', pill:'warn' };
+  if (v >  2.5) return { n:3, label:'Alta',  pill:'bad'  };
+  if (v >  1.5) return { n:2, label:'Média', pill:'warn' };
   return               { n:1, label:'Baixa', pill:'ok'   };
 }
 
@@ -999,7 +999,7 @@ function showToast(msg, kind) {
   clearTimeout(showToast._t);
   showToast._t = setTimeout(() => t.classList.remove('show'), 3000);
 }
-function corrigir(v, logica) { return typeof v !== 'number' ? null : logica === 'I' ? 6 - v : v; }
+function corrigir(v, logica) { return typeof v !== 'number' ? null : logica === 'I' ? 4 - v : v; }
 function media(arr) { const v = arr.filter(x => x != null); return v.length ? v.reduce((a,b)=>a+b,0)/v.length : null; }
 function desvio(arr) {
   const v = arr.filter(x=>x!=null); if (v.length<2) return null;
@@ -1294,13 +1294,13 @@ function renderConfiabilidade() {
 const LIKERT_LABELS_ESCORES = ['','Nunca','Raramente','Ocasionalmente','Frequentemente','Sempre'];
 const DIST_CORES = ['#2980B9','#27AE60','#F39C12','#E67E22','#C0392B'];
 
-// Classificação em 4 níveis (escala 1–5 corrigida)
-// Baixo < 2.0 · Médio 2.0–2.99 · Alto 3.0–3.99 · Crítico ≥ 4.0
+// Classificação em 4 níveis (escala 0–4 — MSAR/DOCX)
+// Baixo 0–1,5 · Médio 1,6–2,5 · Alto 2,6–3,5 · Crítico > 3,5
 function gravClass(v) {
   if (v == null) return null;
-  if (v >= 4.0) return { label: 'Crítico', pill: 'bad',  bar: 'high' };
-  if (v >= 3.0) return { label: 'Alto',    pill: 'warn', bar: 'mid'  };
-  if (v >= 2.0) return { label: 'Médio',   pill: 'med',  bar: 'mid'  };
+  if (v >  3.5) return { label: 'Crítico', pill: 'bad',  bar: 'high' };
+  if (v >  2.5) return { label: 'Alto',    pill: 'warn', bar: 'mid'  };
+  if (v >  1.5) return { label: 'Médio',   pill: 'med',  bar: 'mid'  };
   return               { label: 'Baixo',   pill: 'ok',   bar: 'low'  };
 }
 
@@ -1314,7 +1314,7 @@ function renderEscores() {
   const cellG=(v)=>{
     if (v==null) return '<td style="text-align:center;color:var(--texto-lt)">—</td>';
     const gc=gravClass(v);
-    const pct=Math.min(100,Math.max(0,(v/5)*100));
+    const pct=Math.min(100,Math.max(0,(v/4)*100));
     return `<td style="text-align:center">
       <span class="pill ${gc.pill}">${v.toFixed(2)}</span>
       <div style="font-size:10px;font-weight:700;color:var(--texto-mid);margin-top:3px;letter-spacing:0.03em">${gc.label}</div>
@@ -2544,7 +2544,7 @@ function renderAEPDoc() {
     <div class="doc-section"><div class="doc-section-title">Objetivo da AEP Psicossocial</div>
       <p class="doc-text">Esta Análise Ergonômica Preliminar dos Fatores Psicossociais Relacionados ao Trabalho (AEP Psicossocial) tem por finalidade identificar, descrever e avaliar preliminarmente os fatores de risco psicossociais presentes nas condições e na organização do trabalho, em conformidade com NR-1, NR-17 e ISO 45003:2021. Os resultados subsidiam o Inventário de Riscos Ocupacionais do PGR e o planejamento das ações do ciclo PDCA.</p></div>
     <div class="doc-section"><div class="doc-section-title">Metodologia Utilizada</div>
-      <p class="doc-text">Classificação dos fatores em conformidade com os princípios do GRO (NR-1) e o Guia de Informações sobre Fatores de Riscos Psicossociais do MTE. Gravidade determinada por dados quantitativos (DRPS, escala Likert 1–5). Probabilidade estimada por análise qualitativa (entrevistas setoriais, indicadores organizacionais). Parâmetros combinados em matriz de risco conforme ISO 45001 / ISO 45003.</p></div>
+      <p class="doc-text">Classificação dos fatores em conformidade com os princípios do GRO (NR-1) e o Guia de Informações sobre Fatores de Riscos Psicossociais do MTE. Gravidade determinada por dados quantitativos (DRPS, escala Likert 0–4). Probabilidade estimada por análise qualitativa (entrevistas setoriais, indicadores organizacionais). Parâmetros combinados em matriz de risco conforme ISO 45001 / ISO 45003.</p></div>
     <div class="doc-section"><div class="doc-section-title">Identificação e Avaliação dos Riscos Psicossociais</div>
       ${setoresHtml||'<p class="doc-text" style="color:var(--texto-lt);font-style:italic">Complete a etapa de Avaliação de Probabilidade para gerar esta seção.</p>'}</div>
     <div class="doc-section"><div class="doc-section-title">Plano de Ação Orientativo</div>
@@ -2795,7 +2795,7 @@ function renderRelatorioDoc() {
     <div class="doc-section"><div class="doc-section-title">3. Metodologia</div>
       <p class="doc-text">Método misto. Etapa quantitativa: instrumento DRPS com <strong>${questoes.length} questões</strong> em escala Likert, organizadas em <strong>${topicos.length} tópicos</strong>. Total de respondentes: <strong>${respostas.length}</strong> colaboradores. Respostas anônimas e confidenciais, analisadas por setor.</p></div>
     <div class="doc-section"><div class="doc-section-title">4. Análises e Resultados — Escores de Gravidade por Tópico</div>
-      <p class="doc-text" style="margin-bottom:10px">Média da pontuação corrigida por tópico e setor (1 = baixo risco · 5 = alto risco). Vermelho ≥ 3,5 · Laranja ≥ 2,5.</p>
+      <p class="doc-text" style="margin-bottom:10px">Média da pontuação corrigida por tópico e setor (0 = baixo risco · 4 = alto risco). Vermelho > 3,5 · Laranja > 2,5.</p>
       ${scoresHtml}</div>
     <div class="doc-section"><div class="doc-section-title">5. Interpretação Técnica dos Resultados</div>
       <div class="doc-editavel" contenteditable="true">[Campo para preenchimento pela Dra. Claudia Scheneider — Interpretação técnica dos resultados, análise dos fatores identificados e contextualização organizacional.]</div></div>
