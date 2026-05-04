@@ -252,6 +252,30 @@ tbody tr:last-child td { border-bottom: 0; }
 .matriz-item:last-child { border-bottom: none; }
 .matriz-row-label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--texto-lt); white-space: nowrap; text-align: right; padding: 8px 10px 8px 4px; vertical-align: middle; background: none; border: none; }
 
+/* Planos de Ação */
+.plano-p1 { background:var(--sens-bg); color:var(--sens); }
+.plano-p2 { background:var(--warn-bg); color:var(--warn); }
+.plano-p3 { background:var(--leve-bg); color:var(--leve); }
+.status-badge { display:inline-block; padding:3px 9px; border-radius:5px; font-size:11px; font-weight:700; letter-spacing:0.03em; cursor:pointer; border:none; font-family:inherit; }
+.st-pendente     { background:var(--cinza); color:var(--texto-lt); }
+.st-em_andamento { background:var(--warn-bg); color:var(--warn); }
+.st-concluida    { background:var(--ok-bg); color:#2E7D32; }
+.st-cancelada    { background:var(--cinza); color:var(--texto-lt); text-decoration:line-through; }
+.sug-grupo { margin-bottom:16px; }
+.sug-grupo-header { display:flex; align-items:center; gap:8px; font-size:12px; font-weight:700; padding:7px 12px; border-radius:6px; margin-bottom:8px; }
+.sug-grupo-crit { background:var(--sens-bg); color:var(--sens); }
+.sug-grupo-alto { background:var(--warn-bg); color:var(--warn); }
+.sug-item { display:flex; align-items:flex-start; gap:10px; padding:8px 10px; border-radius:6px; margin-bottom:5px; border:1px solid var(--cinza-brd); cursor:pointer; }
+.sug-item:hover { background:var(--cinza); }
+.sug-item input[type=checkbox] { margin-top:2px; accent-color:var(--azul); flex-shrink:0; width:15px; height:15px; }
+.sug-item label { font-size:13px; cursor:pointer; flex:1; }
+.sug-tipo { font-size:10px; font-weight:700; text-transform:uppercase; padding:2px 7px; border-radius:4px; white-space:nowrap; }
+.sug-programa    { background:var(--azul-light); color:var(--azul); }
+.sug-implantacao { background:var(--sens-bg); color:var(--sens); }
+.sug-revisao     { background:var(--warn-bg); color:var(--warn); }
+.planos-filtros  { display:flex; gap:10px; flex-wrap:wrap; margin-bottom:16px; align-items:center; }
+.planos-filtros select { padding:7px 11px; border:1px solid var(--cinza-brd); border-radius:7px; font-size:13px; font-family:inherit; background:var(--branco); }
+
 /* Toast */
 .toast { position: fixed; bottom: 28px; left: 50%; transform: translateX(-50%) translateY(20px); background: var(--azul); color: var(--branco); padding: 12px 22px; border-radius: 8px; font-size: 13.5px; box-shadow: 0 10px 30px rgba(0,0,0,0.25); opacity: 0; pointer-events: none; transition: opacity 0.25s, transform 0.25s; z-index: 300; max-width: 90vw; text-align: center; }
 .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); pointer-events: auto; }
@@ -305,6 +329,7 @@ tbody tr:last-child td { border-bottom: 0; }
       <button class="painel-tab" data-tab="avaliacao">✏️ Avaliação</button>
       <button class="painel-tab" data-tab="controles">🛡️ Controles</button>
       <button class="painel-tab" data-tab="analise">📋 Análise e Avaliação</button>
+      <button class="painel-tab" data-tab="planos">🎯 Planos de Ação</button>
       <button class="painel-tab" data-tab="matriz">⬛ Matriz de Risco</button>
     </div>
 
@@ -411,6 +436,41 @@ tbody tr:last-child td { border-bottom: 0; }
       </section>
     </div>
 
+    <!-- TAB: PLANOS DE AÇÃO -->
+    <div id="tab-planos" class="tab-pane">
+      <section class="section">
+        <div class="section-head-row" style="margin-bottom:16px">
+          <div>
+            <h3>Planos de Ação</h3>
+            <div class="desc" style="margin-bottom:0">Ações corretivas e preventivas baseadas nos riscos identificados.</div>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <button class="btn-sm btn-ghost-sm" id="btn-gerar-sugestoes">⚡ Gerar sugestões</button>
+            <button class="btn-sm btn-primary-sm" id="btn-novo-plano">+ Novo plano</button>
+          </div>
+        </div>
+        <div class="planos-filtros">
+          <select id="planos-filtro-status">
+            <option value="">Todos os status</option>
+            <option value="pendente">Pendente</option>
+            <option value="em_andamento">Em andamento</option>
+            <option value="concluida">Concluída</option>
+            <option value="cancelada">Cancelada</option>
+          </select>
+          <select id="planos-filtro-prioridade">
+            <option value="">Todas as prioridades</option>
+            <option value="1">Alta</option>
+            <option value="2">Média</option>
+            <option value="3">Baixa</option>
+          </select>
+          <select id="planos-filtro-setor">
+            <option value="">Todos os setores</option>
+          </select>
+        </div>
+        <div id="planos-wrap"></div>
+      </section>
+    </div>
+
     <!-- TAB: MATRIZ DE RISCO -->
     <div id="tab-matriz" class="tab-pane">
       <section class="section">
@@ -422,6 +482,103 @@ tbody tr:last-child td { border-bottom: 0; }
       </section>
     </div>
   </main>
+</div>
+
+<!-- Modal: Sugestões de planos de ação -->
+<div class="modal-overlay" id="modal-sugestoes">
+  <div class="modal modal-lg" style="max-width:760px">
+    <div class="modal-header">
+      <div>
+        <h3>⚡ Sugestões de Planos de Ação</h3>
+        <div class="modal-sub">Baseadas nos riscos Alto e Crítico + controles implantados</div>
+      </div>
+      <button class="modal-close" id="modal-sug-close">×</button>
+    </div>
+    <div class="modal-body" style="max-height:65vh;overflow-y:auto">
+      <div id="sug-lista"></div>
+      <div style="border-top:1px solid var(--cinza-brd);padding-top:14px;margin-top:8px">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px">
+          <div class="field">
+            <label>Responsável padrão</label>
+            <input type="text" id="sug-responsavel" placeholder="Nome do responsável…" maxlength="100">
+          </div>
+          <div class="field">
+            <label>Prazo padrão</label>
+            <input type="date" id="sug-prazo">
+          </div>
+        </div>
+        <div style="font-size:12px;color:var(--texto-lt);margin-bottom:10px">Responsável e prazo serão aplicados a todos os itens selecionados. Pode editar individualmente depois.</div>
+      </div>
+    </div>
+    <div class="modal-actions" style="padding:14px 24px;border-top:1px solid var(--cinza-brd)">
+      <button type="button" class="btn-sm btn-ghost-sm" id="modal-sug-cancel">Cancelar</button>
+      <button type="button" class="btn-sm btn-primary-sm" id="btn-criar-selecionados">Criar planos selecionados</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: Criar/Editar plano de ação -->
+<div class="modal-overlay" id="modal-plano">
+  <div class="modal modal-lg" style="max-width:600px">
+    <div class="modal-header">
+      <h3 id="modal-plano-titulo">Novo plano de ação</h3>
+      <button class="modal-close" id="modal-plano-close">×</button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="plano-id">
+      <div class="field">
+        <label>Título da ação *</label>
+        <input type="text" id="plano-titulo" required maxlength="200" placeholder="Descreva a ação a ser implementada…">
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+        <div class="field">
+          <label>Setor</label>
+          <select id="plano-setor">
+            <option value="">Geral (todos os setores)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Tópico relacionado</label>
+          <select id="plano-topico">
+            <option value="">Selecione…</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Prioridade *</label>
+          <select id="plano-prioridade">
+            <option value="1">🔴 Alta</option>
+            <option value="2" selected>🟠 Média</option>
+            <option value="3">🔵 Baixa</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Prazo</label>
+          <input type="date" id="plano-prazo">
+        </div>
+        <div class="field">
+          <label>Responsável</label>
+          <input type="text" id="plano-responsavel" maxlength="100" placeholder="Nome do responsável…">
+        </div>
+        <div class="field" id="field-plano-status" style="display:none">
+          <label>Status</label>
+          <select id="plano-status">
+            <option value="pendente">Pendente</option>
+            <option value="em_andamento">Em andamento</option>
+            <option value="concluida">Concluída</option>
+            <option value="cancelada">Cancelada</option>
+          </select>
+        </div>
+      </div>
+      <div class="field">
+        <label>Descrição / Observações</label>
+        <textarea id="plano-descricao" style="min-height:70px" placeholder="Detalhes, critérios de conclusão, evidências esperadas…"></textarea>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn-sm btn-ghost-sm" id="modal-plano-cancel">Cancelar</button>
+        <button type="button" class="btn-sm btn-primary-sm" id="btn-salvar-plano">Salvar plano</button>
+      </div>
+    </div>
+  </div>
 </div>
 
 <!-- Modal: Novo setor -->
@@ -523,6 +680,27 @@ const AGRAVOS_SAUDE = {
 };
 
 const RESULTADO_ORDEM = { 'Crítico': 4, 'Alto': 3, 'Médio': 2, 'Baixo': 1 };
+
+// Catálogo de ações sugeridas por tópico
+const ACOES_SUGERIDAS = {
+  'T01': ['Programa de prevenção ao assédio moral e psicológico no trabalho','Programa de apoio psicológico','Programa de inteligência emocional para líderes','Programa de formação de multiplicadores da cultura do cuidado','Programa de treinamento à equipe de RH para implementação da NR-01'],
+  'T02': ['Programa de apoio psicológico','Programa de inteligência emocional para líderes','Programa de saúde mental e clima organizacional','Programa de comunicação assertiva e não agressiva','Programa de treinamento à equipe de RH para implementação da NR-01'],
+  'T03': ['Programa de saúde mental e clima organizacional','Programa de gestão do estresse e prevenção ao Burnout','Programa de comunicação assertiva e não agressiva','Programa de inteligência emocional para líderes'],
+  'T04': ['Programa de comunicação assertiva e não agressiva','Programa de inteligência emocional para líderes','Programa de avaliação psicológica','Programa de treinamento à equipe de RH para implementação da NR-01'],
+  'T05': ['Programa de psicologia positiva','Programa de saúde mental e clima organizacional','Programa de avaliação psicológica','Programa de apoio psicológico'],
+  'T06': ['Programa de inteligência emocional para líderes','Programa de psicologia positiva','Programa de comunicação assertiva e não agressiva','Programa de formação de multiplicadores da cultura do cuidado'],
+  'T07': ['Programa de psicologia positiva','Programa de saúde mental e clima organizacional','Programa de comunicação assertiva e não agressiva','Programa de formação de multiplicadores da cultura do cuidado'],
+  'T08': ['Programa de apoio psicológico','Programa de avaliação psicológica','Programa de gestão do estresse e prevenção ao Burnout','Programa de saúde mental e clima organizacional','Programa de prevenção e manejo da ansiedade'],
+  'T09': ['Programa de psicologia positiva','Programa de avaliação psicológica','Programa de saúde mental e clima organizacional','Programa de inteligência emocional para líderes'],
+  'T10': ['Programa de gestão do estresse e prevenção ao Burnout','Programa de apoio psicológico','Programa de equilíbrio vida-trabalho','Programa de prevenção e manejo da ansiedade','Programa de saúde mental e clima organizacional','Programa de avaliação psicológica'],
+  'T11': ['Programa de comunicação assertiva e não agressiva','Programa de inteligência emocional para líderes','Programa de prevenção ao assédio moral e psicológico no trabalho','Programa de formação de multiplicadores da cultura do cuidado'],
+  'T12': ['Programa de comunicação assertiva e não agressiva','Programa de inteligência emocional para líderes','Programa de formação de multiplicadores da cultura do cuidado','Programa de saúde mental e clima organizacional'],
+  'T13': ['Programa de apoio psicológico','Programa de equilíbrio vida-trabalho','Programa de prevenção e manejo da ansiedade','Programa de saúde mental e clima organizacional','Programa de gestão do estresse e prevenção ao Burnout'],
+};
+
+const STATUS_LABELS = { pendente:'Pendente', em_andamento:'Em andamento', concluida:'Concluída', cancelada:'Cancelada' };
+const STATUS_NEXT   = { pendente:'em_andamento', em_andamento:'concluida', concluida:'pendente', cancelada:'pendente' };
+const PRIO_LABELS   = { 1:'Alta', 2:'Média', 3:'Baixa' };
 
 // Matriz 3×3 de risco (Probabilidade × Gravidade) — padrão NR-1
 const MATRIZ_RESULTADO = {
@@ -667,7 +845,8 @@ let setoresMap = {}, setoresLista = [];
 let respostas = [];
 let avaliacoesMap = {}; // `${topicoId}::${setorId}` → { id, classificacao, justificativa, respostas_criterios }
 let avalModalTopicoId = null, avalModalSetorId = null, avalClassSel = 0;
-let controlesSet = new Set(); // códigos dos controles marcados
+let controlesSet = new Set();
+let planosLista  = [];
 
 // ============================================================
 //  UTILITÁRIOS
@@ -734,6 +913,7 @@ function computeGravidade() {
       if (tab.dataset.tab === 'avaliacao') renderAvaliacao();
       if (tab.dataset.tab === 'controles') renderControles();
       if (tab.dataset.tab === 'analise')   renderAnalise();
+      if (tab.dataset.tab === 'planos')    renderPlanos();
       if (tab.dataset.tab === 'matriz')    renderMatriz();
     });
   });
@@ -800,10 +980,29 @@ function computeGravidade() {
   });
   document.getElementById('btn-salvar-aval').addEventListener('click', salvarAvaliacaoModal);
 
-  // Seletor de setor na aba avaliação
   document.getElementById('aval-setor-sel').addEventListener('change', renderAvaliacao);
-  // Seletor de setor na aba análise
   document.getElementById('analise-setor-sel').addEventListener('change', renderAnalise);
+
+  // Modal sugestões
+  const mSug = document.getElementById('modal-sugestoes');
+  document.getElementById('btn-gerar-sugestoes').addEventListener('click', abrirModalSugestoes);
+  document.getElementById('modal-sug-close').addEventListener('click',  ()=>mSug.classList.remove('show'));
+  document.getElementById('modal-sug-cancel').addEventListener('click', ()=>mSug.classList.remove('show'));
+  mSug.addEventListener('click', e=>{ if(e.target===mSug) mSug.classList.remove('show'); });
+  document.getElementById('btn-criar-selecionados').addEventListener('click', criarPlanosSelecionados);
+
+  // Modal plano
+  const mPlano = document.getElementById('modal-plano');
+  document.getElementById('btn-novo-plano').addEventListener('click',    ()=>abrirModalPlano(null));
+  document.getElementById('modal-plano-close').addEventListener('click', ()=>mPlano.classList.remove('show'));
+  document.getElementById('modal-plano-cancel').addEventListener('click',()=>mPlano.classList.remove('show'));
+  mPlano.addEventListener('click', e=>{ if(e.target===mPlano) mPlano.classList.remove('show'); });
+  document.getElementById('btn-salvar-plano').addEventListener('click', salvarPlano);
+
+  // Filtros planos
+  ['planos-filtro-status','planos-filtro-prioridade','planos-filtro-setor'].forEach(id=>{
+    document.getElementById(id).addEventListener('change', renderPlanos);
+  });
 
   // Constrói o formulário de critérios no modal (uma vez)
   construirFormCriterios();
@@ -819,13 +1018,16 @@ async function carregarPainel(aplicacaoId) {
   document.getElementById('empresa-ctx').textContent =
     `${aplicacaoAtual.titulo} · status: ${aplicacaoAtual.status} · coleta: ${aplicacaoAtual.status_coleta}`;
 
-  const [setResp, respResp, avalResp, ctrlResp] = await Promise.all([
+  const [setResp, respResp, avalResp, ctrlResp, planosResp] = await Promise.all([
     sb.schema('drps').from('setores').select('id,nome,ordem,funcoes').eq('aplicacao_id',aplicacaoId).order('ordem').order('nome'),
     sb.schema('drps').from('respostas').select('id,setor_id,cargo,respostas,enviada_em').eq('aplicacao_id',aplicacaoId),
     sb.schema('drps').from('avaliacoes_probabilidade')
       .select('id,setor_id,topico_id,classificacao,justificativa,respostas_criterios').eq('aplicacao_id',aplicacaoId),
     sb.schema('drps').from('controles_implantados')
-      .select('controle_codigo').eq('aplicacao_id',aplicacaoId)
+      .select('controle_codigo').eq('aplicacao_id',aplicacaoId),
+    sb.schema('drps').from('planos_acao')
+      .select('id,topico_id,setor_id,titulo,descricao,responsavel_nome,prazo,prioridade,status,criada_em')
+      .eq('aplicacao_id',aplicacaoId).order('prioridade').order('criada_em',{ascending:false})
   ]);
   if (setResp.error||respResp.error) { console.error(setResp.error||respResp.error); return; }
 
@@ -835,6 +1037,7 @@ async function carregarPainel(aplicacaoId) {
   avaliacoesMap = {};
   (avalResp.data||[]).forEach(a=>{ avaliacoesMap[`${a.topico_id}::${a.setor_id}`] = a; });
   controlesSet = new Set((ctrlResp.data||[]).map(c=>c.controle_codigo));
+  planosLista  = planosResp.data || [];
 
   // Atualiza seletores de setor
   const setorOpts = '<option value="">Selecione um setor…</option>' +
@@ -1304,6 +1507,276 @@ function renderDivergencias() {
   });
 
   wrap.innerHTML = html + '</tbody></table>';
+}
+
+// ============================================================
+//  PLANOS DE AÇÃO
+// ============================================================
+function renderPlanos() {
+  const wrap = document.getElementById('planos-wrap');
+  if (!aplicacaoAtual) return;
+
+  // Atualiza filtro de setor
+  const selSetor = document.getElementById('planos-filtro-setor');
+  const prevSetor = selSetor.value;
+  selSetor.innerHTML = '<option value="">Todos os setores</option>' +
+    setoresLista.map(s=>`<option value="${s.id}">${escapeHtml(s.nome)}</option>`).join('');
+  if (prevSetor) selSetor.value = prevSetor;
+
+  const fStatus    = document.getElementById('planos-filtro-status').value;
+  const fPrioridade= document.getElementById('planos-filtro-prioridade').value;
+  const fSetor     = document.getElementById('planos-filtro-setor').value;
+
+  let lista = planosLista.slice();
+  if (fStatus)    lista = lista.filter(p=>p.status===fStatus);
+  if (fPrioridade)lista = lista.filter(p=>String(p.prioridade)===fPrioridade);
+  if (fSetor)     lista = lista.filter(p=>p.setor_id===fSetor);
+
+  if (!lista.length) {
+    wrap.innerHTML = '<div class="empty-state">Nenhum plano de ação criado ainda.<br>Use <strong>Gerar sugestões</strong> para criar automaticamente a partir dos riscos.</div>';
+    return;
+  }
+
+  let html = `<table><thead><tr>
+    <th>Prior.</th><th>Tópico</th><th>Setor</th>
+    <th>Ação</th><th>Responsável</th><th>Prazo</th>
+    <th>Status</th><th style="text-align:right">Ações</th>
+  </tr></thead><tbody>`;
+
+  lista.forEach(p => {
+    const t = topicos.find(t=>t.id===p.topico_id);
+    const s = setoresMap[p.setor_id] || '—';
+    const prazoStr = p.prazo ? new Date(p.prazo+'T12:00').toLocaleDateString('pt-BR') : '—';
+    const vencido = p.prazo && p.status !== 'concluida' && p.status !== 'cancelada' && new Date(p.prazo) < new Date();
+    html += `<tr>
+      <td><span class="pill plano-p${p.prioridade}">${PRIO_LABELS[p.prioridade]||p.prioridade}</span></td>
+      <td style="font-size:12px">${t ? escapeHtml(t.codigo+' — '+t.nome.slice(0,28)) : '—'}</td>
+      <td style="font-size:12px">${escapeHtml(s)}</td>
+      <td><strong style="font-size:13px">${escapeHtml(p.titulo)}</strong></td>
+      <td style="font-size:12px;color:var(--texto-mid)">${escapeHtml(p.responsavel_nome||'—')}</td>
+      <td style="font-size:12px;${vencido?'color:var(--sens);font-weight:700':''}">${prazoStr}${vencido?' ⚠':''}</td>
+      <td>
+        <button class="status-badge st-${p.status}" data-next-status="${p.id}" title="Clique para avançar">
+          ${STATUS_LABELS[p.status]||p.status}
+        </button>
+      </td>
+      <td style="text-align:right">
+        <div style="display:flex;gap:5px;justify-content:flex-end">
+          <button class="btn-sm btn-ghost-sm" data-edit-plano="${p.id}">✏️</button>
+          <button class="btn-sm" style="background:var(--sens-bg);color:var(--sens);border-color:var(--sens-bg)" data-del-plano="${p.id}">🗑</button>
+        </div>
+      </td>
+    </tr>`;
+  });
+
+  wrap.innerHTML = html + '</tbody></table>';
+
+  wrap.querySelectorAll('[data-next-status]').forEach(btn => {
+    btn.addEventListener('click', async () => {
+      const plano = planosLista.find(p=>p.id===btn.dataset.nextStatus);
+      if (!plano) return;
+      const novo = STATUS_NEXT[plano.status] || 'pendente';
+      await atualizarStatusPlano(plano.id, novo);
+    });
+  });
+  wrap.querySelectorAll('[data-edit-plano]').forEach(btn => {
+    btn.addEventListener('click', ()=>abrirModalPlano(btn.dataset.editPlano));
+  });
+  wrap.querySelectorAll('[data-del-plano]').forEach(btn => {
+    btn.addEventListener('click', ()=>excluirPlano(btn.dataset.delPlano));
+  });
+}
+
+function abrirModalSugestoes() {
+  if (!aplicacaoAtual) return;
+  const gs = computeGravidade();
+  const lista = document.getElementById('sug-lista');
+
+  // Encontra riscos Alto/Crítico
+  const riscos = [];
+  topicos.forEach(t => {
+    setoresLista.forEach(s => {
+      const gc  = gravClass3(gs[t.id]?.[s.id]);
+      const aval = avaliacoesMap[`${t.id}::${s.id}`] || {};
+      const prob = aval.classificacao;
+      const res  = (gc && prob) ? MATRIZ_RESULTADO[`${prob}_${gc.n}`]?.label : null;
+      if (res === 'Alto' || res === 'Crítico') {
+        riscos.push({ topico: t, setor: s, resultado: res });
+      }
+    });
+  });
+
+  riscos.sort((a,b)=>(RESULTADO_ORDEM[b.resultado]||0)-(RESULTADO_ORDEM[a.resultado]||0));
+
+  if (!riscos.length) {
+    lista.innerHTML = '<div class="empty-state">Nenhum risco Alto ou Crítico encontrado.<br>Complete a aba Avaliação primeiro.</div>';
+  } else {
+    let html = '';
+    riscos.forEach(r => {
+      const controlesDotopico = Object.entries(CONTROLE_TOPICOS)
+        .filter(([,tcods])=>tcods.includes(r.topico.codigo)).map(([cid])=>cid);
+
+      html += `<div class="sug-grupo">
+        <div class="sug-grupo-header sug-grupo-${r.resultado==='Crítico'?'crit':'alto'}">
+          <span class="pill ${r.resultado==='Crítico'?'bad':'warn'}">${r.resultado}</span>
+          <strong>${escapeHtml(r.setor.nome)}</strong> — ${escapeHtml(r.topico.codigo)} · ${escapeHtml(r.topico.nome)}
+        </div>`;
+
+      // Programas sugeridos
+      (ACOES_SUGERIDAS[r.topico.codigo]||[]).forEach((acao,i) => {
+        const uid = `sug_${r.topico.id}_${r.setor.id}_prog_${i}`;
+        html += `<label class="sug-item">
+          <input type="checkbox" id="${uid}" checked
+            data-titulo="${escapeHtml(acao)}"
+            data-topico="${r.topico.id}" data-setor="${r.setor.id}"
+            data-prio="${r.resultado==='Crítico'?1:2}">
+          <span class="sug-tipo sug-programa">Programa</span>
+          <span>${escapeHtml(acao)}</span>
+        </label>`;
+      });
+
+      // Controles: implantação ou revisão
+      controlesDotopico.forEach((cid,i) => {
+        let label = cid;
+        CONTROLES_CATALOGO.forEach(cat=>{const c=cat.controles.find(x=>x.id===cid);if(c)label=c.label;});
+        const impl = controlesSet.has(cid);
+        const titulo = impl ? `Revisão/Melhoria de eficácia: ${label}` : `Implantação: ${label}`;
+        const tipo   = impl ? 'sug-revisao' : 'sug-implantacao';
+        const tipoLabel = impl ? 'Revisão' : 'Implantação';
+        const uid = `sug_${r.topico.id}_${r.setor.id}_ctrl_${i}`;
+        html += `<label class="sug-item">
+          <input type="checkbox" id="${uid}" ${impl?'':'checked'}
+            data-titulo="${escapeHtml(titulo)}"
+            data-topico="${r.topico.id}" data-setor="${r.setor.id}"
+            data-prio="${r.resultado==='Crítico'?1:2}">
+          <span class="sug-tipo ${tipo}">${tipoLabel}</span>
+          <span>${escapeHtml(titulo)}</span>
+        </label>`;
+      });
+
+      html += '</div>';
+    });
+    lista.innerHTML = html;
+  }
+
+  document.getElementById('sug-responsavel').value = '';
+  document.getElementById('sug-prazo').value = '';
+  document.getElementById('modal-sugestoes').classList.add('show');
+}
+
+async function criarPlanosSelecionados() {
+  const btn = document.getElementById('btn-criar-selecionados');
+  const responsavel = document.getElementById('sug-responsavel').value.trim() || null;
+  const prazo       = document.getElementById('sug-prazo').value || null;
+  const checkboxes  = document.querySelectorAll('#sug-lista input[type=checkbox]:checked');
+
+  if (!checkboxes.length) { showToast('Selecione pelo menos 1 ação.','error'); return; }
+  btn.disabled = true; btn.textContent = 'Criando…';
+  try {
+    const payload = Array.from(checkboxes).map(cb => ({
+      aplicacao_id:    aplicacaoAtual.id,
+      topico_id:       cb.dataset.topico || null,
+      setor_id:        cb.dataset.setor  || null,
+      titulo:          cb.dataset.titulo,
+      prioridade:      parseInt(cb.dataset.prio) || 2,
+      status:          'pendente',
+      responsavel_nome: responsavel,
+      prazo,
+    }));
+    const { error } = await sb.schema('drps').from('planos_acao').insert(payload);
+    if (error) throw error;
+    document.getElementById('modal-sugestoes').classList.remove('show');
+    showToast(`${payload.length} plano(s) criado(s).`);
+    const { data } = await sb.schema('drps').from('planos_acao')
+      .select('id,topico_id,setor_id,titulo,descricao,responsavel_nome,prazo,prioridade,status,criada_em')
+      .eq('aplicacao_id',aplicacaoAtual.id).order('prioridade').order('criada_em',{ascending:false});
+    planosLista = data || [];
+    renderPlanos();
+  } catch(err) { showToast('Erro: '+(err.message||err.code),'error'); }
+  finally { btn.disabled=false; btn.textContent='Criar planos selecionados'; }
+}
+
+function abrirModalPlano(id) {
+  const plano = id ? planosLista.find(p=>p.id===id) : null;
+  document.getElementById('modal-plano-titulo').textContent = plano ? 'Editar plano' : 'Novo plano de ação';
+  document.getElementById('plano-id').value       = plano?.id || '';
+  document.getElementById('plano-titulo').value   = plano?.titulo || '';
+  document.getElementById('plano-responsavel').value = plano?.responsavel_nome || '';
+  document.getElementById('plano-prazo').value    = plano?.prazo || '';
+  document.getElementById('plano-descricao').value= plano?.descricao || '';
+  document.getElementById('plano-prioridade').value = String(plano?.prioridade || 2);
+  document.getElementById('field-plano-status').style.display = plano ? 'block' : 'none';
+  if (plano) document.getElementById('plano-status').value = plano.status;
+
+  // Popula selects
+  const selSetor = document.getElementById('plano-setor');
+  selSetor.innerHTML = '<option value="">Geral (todos os setores)</option>' +
+    setoresLista.map(s=>`<option value="${s.id}">${escapeHtml(s.nome)}</option>`).join('');
+  if (plano?.setor_id) selSetor.value = plano.setor_id;
+
+  const selTopico = document.getElementById('plano-topico');
+  selTopico.innerHTML = '<option value="">Selecione…</option>' +
+    topicos.map(t=>`<option value="${t.id}">${escapeHtml(t.codigo+' — '+t.nome)}</option>`).join('');
+  if (plano?.topico_id) selTopico.value = plano.topico_id;
+
+  document.getElementById('modal-plano').classList.add('show');
+}
+
+async function salvarPlano() {
+  const btn = document.getElementById('btn-salvar-plano');
+  const id  = document.getElementById('plano-id').value;
+  const titulo = document.getElementById('plano-titulo').value.trim();
+  if (!titulo) { showToast('Título obrigatório.','error'); return; }
+  btn.disabled=true; btn.textContent='Salvando…';
+  try {
+    const payload = {
+      titulo,
+      topico_id:       document.getElementById('plano-topico').value    || null,
+      setor_id:        document.getElementById('plano-setor').value      || null,
+      responsavel_nome:document.getElementById('plano-responsavel').value.trim()||null,
+      prazo:           document.getElementById('plano-prazo').value      || null,
+      prioridade:      parseInt(document.getElementById('plano-prioridade').value),
+      descricao:       document.getElementById('plano-descricao').value.trim()||null,
+      ...(id ? { status: document.getElementById('plano-status').value } : {}),
+    };
+    if (id) {
+      const {error} = await sb.schema('drps').from('planos_acao').update(payload).eq('id',id);
+      if (error) throw error;
+      const idx = planosLista.findIndex(p=>p.id===id);
+      if (idx>=0) planosLista[idx] = {...planosLista[idx],...payload};
+    } else {
+      payload.aplicacao_id = aplicacaoAtual.id;
+      payload.status = 'pendente';
+      const {data,error} = await sb.schema('drps').from('planos_acao').insert(payload).select('id,topico_id,setor_id,titulo,descricao,responsavel_nome,prazo,prioridade,status,criada_em').single();
+      if (error) throw error;
+      planosLista.unshift(data);
+    }
+    document.getElementById('modal-plano').classList.remove('show');
+    showToast(id ? 'Plano atualizado.' : 'Plano criado.');
+    renderPlanos();
+  } catch(err) { showToast('Erro: '+(err.message||err.code),'error'); }
+  finally { btn.disabled=false; btn.textContent='Salvar plano'; }
+}
+
+async function atualizarStatusPlano(id, novoStatus) {
+  const {error} = await sb.schema('drps').from('planos_acao')
+    .update({status:novoStatus,...(novoStatus==='concluida'?{concluida_em:new Date().toISOString()}:{})})
+    .eq('id',id);
+  if (error) { showToast('Erro: '+error.message,'error'); return; }
+  const idx = planosLista.findIndex(p=>p.id===id);
+  if (idx>=0) { planosLista[idx].status=novoStatus; if(novoStatus==='concluida') planosLista[idx].concluida_em=new Date().toISOString(); }
+  showToast('Status atualizado.');
+  renderPlanos();
+}
+
+async function excluirPlano(id) {
+  const plano = planosLista.find(p=>p.id===id);
+  if (!confirm(`Excluir plano:\n"${plano?.titulo||id}"?`)) return;
+  const {error} = await sb.schema('drps').from('planos_acao').delete().eq('id',id);
+  if (error) { showToast('Erro: '+error.message,'error'); return; }
+  planosLista = planosLista.filter(p=>p.id!==id);
+  showToast('Plano excluído.');
+  renderPlanos();
 }
 
 // ============================================================
