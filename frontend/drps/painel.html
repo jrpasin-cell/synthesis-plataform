@@ -1580,29 +1580,48 @@ function renderPlanos() {
 }
 
 function abrirModalSugestoes() {
-  if (!aplicacaoAtual) return;
-  const gs = computeGravidade();
+  if (!aplicacaoAtual) { showToast('Selecione uma aplicação primeiro.','error'); return; }
+  if (!respostas.length) { showToast('Sem respostas coletadas ainda.','error'); return; }
+
+  const gs   = computeGravidade();
   const lista = document.getElementById('sug-lista');
 
-  // Encontra riscos Alto/Crítico
-  const riscos = [];
+  // 1ª tentativa: riscos Alto/Crítico via Gravidade × Probabilidade (matriz)
+  let riscos = [];
   topicos.forEach(t => {
     setoresLista.forEach(s => {
-      const gc  = gravClass3(gs[t.id]?.[s.id]);
+      const gc   = gravClass3(gs[t.id]?.[s.id]);
       const aval = avaliacoesMap[`${t.id}::${s.id}`] || {};
       const prob = aval.classificacao;
       const res  = (gc && prob) ? MATRIZ_RESULTADO[`${prob}_${gc.n}`]?.label : null;
-      if (res === 'Alto' || res === 'Crítico') {
-        riscos.push({ topico: t, setor: s, resultado: res });
-      }
+      if (res === 'Alto' || res === 'Crítico') riscos.push({ topico:t, setor:s, resultado:res });
     });
   });
+
+  // Fallback: sem avaliações → usa gravidade DRPS direto (≥2.5)
+  if (!riscos.length) {
+    topicos.forEach(t => {
+      setoresLista.forEach(s => {
+        const g = gs[t.id]?.[s.id];
+        if (g == null) return;
+        const res = g >= 3.5 ? 'Crítico' : g >= 2.5 ? 'Alto' : null;
+        if (res) riscos.push({ topico:t, setor:s, resultado:res, soGravidade:true });
+      });
+    });
+  }
 
   riscos.sort((a,b)=>(RESULTADO_ORDEM[b.resultado]||0)-(RESULTADO_ORDEM[a.resultado]||0));
 
   if (!riscos.length) {
-    lista.innerHTML = '<div class="empty-state">Nenhum risco Alto ou Crítico encontrado.<br>Complete a aba Avaliação primeiro.</div>';
+    lista.innerHTML = '<div class="empty-state">Nenhum risco identificado com gravidade significativa nas respostas coletadas.</div>';
   } else {
+    const temFallback = riscos.some(r=>r.soGravidade);
+    lista.innerHTML = temFallback
+      ? `<div style="background:var(--warn-bg);color:var(--warn);padding:8px 12px;border-radius:7px;font-size:12.5px;margin-bottom:14px">⚠ Sugestões baseadas apenas na gravidade calculada. Complete a aba <strong>Avaliação</strong> para refinar com probabilidade.</div>`
+      : '';
+  }
+
+  if (riscos.length) {
     let html = '';
     riscos.forEach(r => {
       const controlesDotopico = Object.entries(CONTROLE_TOPICOS)
@@ -1654,11 +1673,9 @@ function abrirModalSugestoes() {
 
       html += '</div>';
     });
-    lista.innerHTML = html;
+    lista.innerHTML += html;
   }
 
-  document.getElementById('sug-responsavel').value = '';
-  document.getElementById('sug-prazo').value = '';
   document.getElementById('modal-sugestoes').classList.add('show');
 }
 
