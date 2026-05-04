@@ -136,6 +136,33 @@ tbody tr:last-child td { border-bottom: 0; }
 
 .empty-state { padding: 50px 20px; text-align: center; color: var(--texto-lt); font-size: 13.5px; font-style: italic; }
 
+/* Busca */
+.search-bar { margin-bottom: 12px; position: relative; }
+.search-bar input {
+  width: 100%; max-width: 360px; padding: 9px 12px 9px 34px;
+  border: 1px solid var(--cinza-brd); border-radius: 8px;
+  font-size: 13.5px; font-family: inherit; outline: none;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+.search-bar input:focus { border-color: var(--dourado); box-shadow: 0 0 0 3px rgba(200,169,110,0.18); }
+.search-bar::before {
+  content: '🔍'; position: absolute; left: 10px; top: 50%; transform: translateY(-50%);
+  font-size: 13px; pointer-events: none;
+}
+
+/* Badge de aba */
+.tab-badge {
+  display: inline-block; background: rgba(255,255,255,0.15); color: var(--branco);
+  font-size: 10px; font-weight: 700; padding: 1px 6px; border-radius: 999px; margin-left: 5px;
+  vertical-align: middle;
+}
+.tab.active .tab-badge { background: var(--dourado); color: var(--azul); }
+
+/* Barra de progresso da coleta */
+.coleta-prog { display: flex; align-items: center; gap: 8px; }
+.coleta-bar { width: 60px; height: 6px; background: var(--cinza-brd); border-radius: 3px; overflow: hidden; flex-shrink: 0; }
+.coleta-bar-fill { height: 100%; border-radius: 3px; background: var(--dourado); }
+
 .row-actions { display: flex; gap: 6px; justify-content: flex-end; }
 .icon-btn {
   background: var(--cinza); border: 1px solid var(--cinza-brd); color: var(--texto-mid);
@@ -258,8 +285,8 @@ tbody tr:last-child td { border-bottom: 0; }
   </header>
 
   <nav class="tabs">
-    <button class="tab active" data-section="empresas" type="button">🏢 Empresas</button>
-    <button class="tab" data-section="aplicacoes" type="button">📊 Aplicações DRPS</button>
+    <button class="tab active" data-section="empresas" type="button">🏢 Empresas<span class="tab-badge" id="tab-badge-emp">—</span></button>
+    <button class="tab" data-section="aplicacoes" type="button">📊 Aplicações DRPS<span class="tab-badge" id="tab-badge-apl">—</span></button>
   </nav>
 
   <main>
@@ -269,6 +296,7 @@ tbody tr:last-child td { border-bottom: 0; }
         <h2>Empresas <span class="count" id="emp-count"></span></h2>
         <button class="btn-primary" id="btn-nova-empresa">+ Nova empresa</button>
       </div>
+      <div class="search-bar"><input type="search" id="search-emp" placeholder="Buscar empresa…" autocomplete="off"></div>
       <div class="table-wrap">
         <table>
           <thead>
@@ -294,6 +322,7 @@ tbody tr:last-child td { border-bottom: 0; }
         <h2>Aplicações DRPS <span class="count" id="apl-count"></span></h2>
         <button class="btn-primary" id="btn-nova-aplicacao">+ Nova aplicação</button>
       </div>
+      <div class="search-bar"><input type="search" id="search-apl" placeholder="Buscar aplicação ou empresa…" autocomplete="off"></div>
       <div class="table-wrap">
         <table>
           <thead>
@@ -338,6 +367,16 @@ tbody tr:last-child td { border-bottom: 0; }
           <div class="field">
             <label>Celular</label>
             <input type="text" id="emp-celular" maxlength="15" placeholder="(00) 00000-0000">
+          </div>
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label>Cidade</label>
+            <input type="text" id="emp-cidade" maxlength="80" placeholder="Ex.: Cajati">
+          </div>
+          <div class="field">
+            <label>UF</label>
+            <input type="text" id="emp-uf" maxlength="2" placeholder="SP">
           </div>
         </div>
         <div class="field-row">
@@ -586,6 +625,20 @@ function genToken() {
   });
 
   await Promise.all([carregarEmpresas(), carregarAplicacoes()]);
+
+  document.getElementById('search-emp').addEventListener('input', function() {
+    const q = this.value.toLowerCase();
+    document.querySelectorAll('#emp-tbody tr').forEach(tr => {
+      tr.style.display = q && !tr.textContent.toLowerCase().includes(q) ? 'none' : '';
+    });
+  });
+
+  document.getElementById('search-apl').addEventListener('input', function() {
+    const q = this.value.toLowerCase();
+    document.querySelectorAll('#apl-tbody tr').forEach(tr => {
+      tr.style.display = q && !tr.textContent.toLowerCase().includes(q) ? 'none' : '';
+    });
+  });
 })();
 
 // ========== EMPRESAS ==========
@@ -601,12 +654,13 @@ async function carregarEmpresas() {
   }
   empresas = data || [];
   document.getElementById('emp-count').textContent = `(${empresas.length})`;
+  document.getElementById('tab-badge-emp').textContent = empresas.length;
   if (!empresas.length) {
     tb.innerHTML = '<tr><td colspan="6" class="empty-state">Nenhuma empresa cadastrada.</td></tr>';
     return;
   }
   tb.innerHTML = empresas.map(e => {
-    const cidade = e.endereco ? (e.endereco.cidade || '—') + '/' + (e.endereco.estado || '—') : '—';
+    const cidade = e.endereco && e.endereco.cidade ? e.endereco.cidade + (e.endereco.estado ? '/' + e.endereco.estado : '') : '—';
     return `
       <tr>
         <td><strong>${escapeHtml(e.razao_social)}</strong></td>
@@ -633,6 +687,8 @@ function abrirEditarEmpresa(id) {
   document.getElementById('emp-razao').value = e.razao_social || '';
   document.getElementById('emp-cnpj').value = (e.cnpj_formatado || '').replace(/\D+/g,'');
   document.getElementById('emp-celular').value = e.celular || '';
+  document.getElementById('emp-cidade').value = (e.endereco && e.endereco.cidade) || '';
+  document.getElementById('emp-uf').value = (e.endereco && e.endereco.estado) || '';
   document.getElementById('emp-segmento').value = e.segmento || '';
   document.getElementById('emp-formato').value = String(e.formato_contrato || 1);
   document.getElementById('emp-status').value = e.status || 'ativa';
@@ -650,6 +706,10 @@ async function salvarEmpresa(e) {
     if (cnpjDigits.length !== 14) throw new Error('CNPJ deve ter 14 dígitos.');
     const razao = document.getElementById('emp-razao').value.trim();
 
+    const cidade = document.getElementById('emp-cidade').value.trim() || null;
+    const uf = document.getElementById('emp-uf').value.trim().toUpperCase().slice(0,2) || null;
+    const endereco = (cidade || uf) ? { cidade, estado: uf } : null;
+
     if (empId) {
       // EDITAR
       const payload = {
@@ -657,6 +717,7 @@ async function salvarEmpresa(e) {
         cnpj_digits: cnpjDigits,
         cnpj_formatado: maskCnpj(cnpjDigits),
         celular: document.getElementById('emp-celular').value.trim() || null,
+        endereco,
         segmento: document.getElementById('emp-segmento').value,
         formato_contrato: parseInt(document.getElementById('emp-formato').value, 10),
         status: document.getElementById('emp-status').value,
@@ -671,6 +732,7 @@ async function salvarEmpresa(e) {
         cnpj_digits: cnpjDigits,
         cnpj_formatado: maskCnpj(cnpjDigits),
         celular: document.getElementById('emp-celular').value.trim() || null,
+        endereco,
         segmento: document.getElementById('emp-segmento').value,
         formato_contrato: parseInt(document.getElementById('emp-formato').value, 10),
         slug: slugify(razao) + '-' + cnpjDigits.slice(-4),
@@ -738,6 +800,7 @@ async function carregarAplicacoes() {
   }
   aplicacoes = data || [];
   document.getElementById('apl-count').textContent = `(${aplicacoes.length})`;
+  document.getElementById('tab-badge-apl').textContent = aplicacoes.length;
 
   // Conta respostas por aplicação para exibir progresso (best-effort)
   const counts = {};
@@ -768,7 +831,12 @@ async function carregarAplicacoes() {
         <td class="hide-sm">${escapeHtml(a.titulo)}</td>
         <td><span class="pill ${escapeHtml(a.status)}">${escapeHtml(a.status)}</span></td>
         <td><span class="pill ${escapeHtml(a.status_coleta)}">${escapeHtml(a.status_coleta)}</span></td>
-        <td class="hide-sm">${respN} / ${total}</td>
+        <td class="hide-sm">
+          <div class="coleta-prog">
+            <span>${respN} / ${total}</span>
+            ${typeof total === 'number' ? `<div class="coleta-bar"><div class="coleta-bar-fill" style="width:${Math.min(100, Math.round(respN / total * 100))}%"></div></div>` : ''}
+          </div>
+        </td>
         <td class="hide-sm">${escapeHtml(fmtData(a.criada_em))}</td>
         <td>
           <div class="row-actions">

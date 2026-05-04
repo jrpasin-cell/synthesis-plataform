@@ -96,8 +96,12 @@ h1 {
 /* Escala legend */
 .escala-legend {
   display: flex; justify-content: space-between; align-items: center;
-  font-size: 11px; color: var(--texto-lt); margin-bottom: 4px;
-  padding: 0 2px;
+  font-size: 11px; color: var(--texto-lt);
+  padding: 7px 10px; margin-bottom: 8px;
+  position: sticky; top: 36px; z-index: 10;
+  background: rgba(255,255,255,0.97); backdrop-filter: blur(4px);
+  border: 1px solid var(--cinza-brd); border-radius: 7px;
+  font-weight: 600;
 }
 
 /* Likert */
@@ -173,9 +177,31 @@ h1 {
 }
 .aviso strong { color: var(--warn); display: block; margin-bottom: 4px; }
 
+/* Progress bar */
+#progress-bar {
+  position: sticky; top: 0; z-index: 99;
+  background: var(--azul); padding: 8px 22px;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.18);
+}
+.prog-inner {
+  max-width: 760px; margin: 0 auto;
+  display: flex; align-items: center; gap: 12px;
+}
+.prog-label { font-size: 12px; color: rgba(255,255,255,0.8); white-space: nowrap; }
+.prog-track { flex: 1; height: 4px; background: rgba(255,255,255,0.2); border-radius: 2px; overflow: hidden; }
+.prog-fill { height: 100%; background: var(--dourado); border-radius: 2px; transition: width 0.35s ease; }
+.prog-pct { font-size: 12px; color: var(--dourado-lt); font-weight: 700; white-space: nowrap; min-width: 32px; text-align: right; }
+
+/* Questão meta (código + índice) */
+.questao-meta { display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px; }
+.questao-idx { font-size: 11px; color: var(--texto-lt); }
+
+/* Número Likert (visível só no mobile) */
+.lbl-num { font-size: 16px; font-weight: 700; display: none; line-height: 1; }
+
 /* Sucesso */
 .sucesso { text-align: center; padding: 16px 12px; }
-.sucesso .ico { font-size: 56px; margin-bottom: 12px; }
+.sucesso-ico { display: flex; justify-content: center; margin-bottom: 20px; }
 .sucesso h2 {
   font-family: 'DM Serif Display', serif; font-size: 24px; color: var(--azul);
   font-weight: normal; margin-bottom: 8px;
@@ -196,9 +222,12 @@ footer {
   .topico-header { padding: 16px 16px 14px; }
   h1 { font-size: 20px; }
   .likert { grid-template-columns: repeat(5, 1fr); gap: 4px; }
-  .likert-opt .pad { padding: 8px 2px; min-height: 48px; }
-  .likert-opt .lbl { font-size: 9px; }
+  .likert-opt .pad { padding: 10px 2px; min-height: 52px; }
+  .likert-opt .lbl { display: none; }
+  .lbl-num { display: block; }
   .questao { padding: 14px 14px; }
+  .escala-legend { top: 36px; }
+  .prog-label { font-size: 11px; }
 }
 </style>
 </head>
@@ -212,6 +241,14 @@ footer {
   </div>
   <div class="empresa-nome" id="empresa-nome">—</div>
 </header>
+
+<div id="progress-bar" style="display:none">
+  <div class="prog-inner">
+    <span id="prog-count" class="prog-label">0 de 50 respondidas</span>
+    <div class="prog-track"><div id="prog-fill" class="prog-fill" style="width:0%"></div></div>
+    <span id="prog-pct" class="prog-pct">0%</span>
+  </div>
+</div>
 
 <main id="main">
   <div class="card" id="loading-card">
@@ -249,6 +286,21 @@ const TOPICO_INFO = {
   'T12': 'Este tópico visa verificar se as condições de trabalho — como turnos, distância física ou trabalho externo — dificultam a comunicação e o acesso às informações necessárias. Você marcará conforme sente e percebe o processo.',
   'T13': 'Este tópico visa verificar se o trabalho remoto ou isolado impacta o sentimento de pertencimento, o suporte recebido e a conexão com a equipe e a empresa. Você marcará conforme sente e percebe o processo.',
 };
+
+function initProgress(totalQs) {
+  window._totalQs = totalQs;
+  document.getElementById('progress-bar').style.display = 'block';
+  updateProgress();
+}
+
+function updateProgress() {
+  const answered = document.querySelectorAll('#form-drps .likert-opt input:checked').length;
+  const total = window._totalQs || 50;
+  const pct = total > 0 ? Math.round(answered / total * 100) : 0;
+  document.getElementById('prog-fill').style.width = pct + '%';
+  document.getElementById('prog-count').textContent = `${answered} de ${total} respondidas`;
+  document.getElementById('prog-pct').textContent = pct + '%';
+}
 
 function escapeHtml(s) {
   return String(s == null ? '' : s)
@@ -393,14 +445,18 @@ function renderFormulario(ctx) {
     qs.forEach(q => {
       html += `
         <div class="questao" id="q-${q.id}" data-questao-id="${q.id}">
-          <div class="questao-num">${escapeHtml(q.codigo)}</div>
+          <div class="questao-meta">
+            <div class="questao-num">${escapeHtml(q.codigo)}</div>
+            <div class="questao-idx">${q.ordem_topico} / ${qs.length}</div>
+          </div>
           <div class="questao-texto">${escapeHtml(q.texto)}</div>
           <div class="likert">
             ${[1,2,3,4,5].map(v => `
               <label class="likert-opt">
                 <input type="radio" name="resp_${q.id}" value="${v}" data-codigo="${q.codigo}">
                 <div class="pad">
-                  <div class="lbl">${LIKERT_LABELS[v]}</div>
+                  <span class="lbl-num">${v}</span>
+                  <span class="lbl">${LIKERT_LABELS[v]}</span>
                 </div>
               </label>
             `).join('')}
@@ -432,6 +488,7 @@ function renderFormulario(ctx) {
       const card = inp.closest('.questao');
       card.classList.add('answered');
       card.classList.remove('invalid');
+      updateProgress();
     });
   });
 
@@ -439,6 +496,8 @@ function renderFormulario(ctx) {
     e.preventDefault();
     enviar(ctx);
   });
+
+  initProgress(questoes.length);
 }
 
 async function enviar(ctx) {
@@ -497,11 +556,17 @@ async function enviar(ctx) {
   }
 
 
+  document.getElementById('progress-bar').style.display = 'none';
   main.innerHTML = `
     <div class="card sucesso">
-      <div class="ico">✅</div>
-      <h2>Respostas enviadas com sucesso</h2>
-      <p>Obrigado por participar do DRPS.<br>Sua contribuição é fundamental para um ambiente de trabalho mais saudável.</p>
+      <div class="sucesso-ico">
+        <svg viewBox="0 0 52 52" fill="none" xmlns="http://www.w3.org/2000/svg" width="72" height="72">
+          <circle cx="26" cy="26" r="25" stroke="#1A2E5A" stroke-width="2"/>
+          <path d="M15 27l8 8 15-15" stroke="#C8A96E" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+      <h2>Respostas enviadas</h2>
+      <p>Obrigado por participar do DRPS.<br>Sua contribuição é fundamental para um ambiente mais saudável e seguro.</p>
       <p style="margin-top:14px;font-size:12.5px;color:var(--texto-lt)">Você pode fechar esta página.</p>
     </div>
   `;
