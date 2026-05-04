@@ -452,9 +452,31 @@ tbody tr:last-child td { border-bottom: 0; }
   </div>
 </div>
 
+<!-- Modal: QR Code -->
+<div class="modal-overlay" id="modal-qr">
+  <div class="modal" style="max-width:400px;text-align:center">
+    <div class="modal-header" style="justify-content:space-between">
+      <div>
+        <h3>QR Code — Formulário DRPS</h3>
+        <div style="font-size:12px;color:var(--texto-lt);margin-top:2px" id="qr-empresa-label">—</div>
+      </div>
+      <button class="modal-close" id="modal-qr-close">×</button>
+    </div>
+    <div class="modal-body" style="display:flex;flex-direction:column;align-items:center;gap:16px">
+      <canvas id="qr-canvas" style="border-radius:10px;border:4px solid var(--azul-light)"></canvas>
+      <div style="font-size:11px;color:var(--texto-lt);word-break:break-all;max-width:320px" id="qr-url-label"></div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center">
+        <button class="btn-primary" id="btn-qr-download">⬇ Baixar PNG</button>
+        <button class="btn-ghost" id="btn-qr-copy">Copiar link</button>
+      </div>
+    </div>
+  </div>
+</div>
+
 <div class="toast" id="toast"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.3/build/qrcode.min.js"></script>
 <script src="../config.js"></script>
 <script>
 let sb, usuarioAtual;
@@ -752,6 +774,7 @@ async function carregarAplicacoes() {
         <td>
           <div class="row-actions">
             ${linkPub ? `<button class="icon-btn" data-copy="${escapeHtml(linkPub)}">Link</button>` : ''}
+            ${linkPub ? `<button class="icon-btn" data-qr="${escapeHtml(linkPub)}" data-qr-label="${escapeHtml(empMap[a.empresa_id]||'')} — ${escapeHtml(a.titulo)}">QR Code</button>` : ''}
             <button class="icon-btn" data-setores="${a.id}" data-titulo="${escapeHtml(a.titulo)}">Setores</button>
             <a class="icon-btn" href="../drps/painel.html?aplicacao=${a.id}">Painel</a>
           </div>
@@ -768,6 +791,10 @@ async function carregarAplicacoes() {
 
   tb.querySelectorAll('button[data-setores]').forEach(b => {
     b.addEventListener('click', () => abrirModalSetores(b.dataset.setores, b.dataset.titulo));
+  });
+
+  tb.querySelectorAll('button[data-qr]').forEach(b => {
+    b.addEventListener('click', () => abrirModalQr(b.dataset.qr, b.dataset.qrLabel));
   });
 }
 
@@ -867,6 +894,42 @@ async function removerSetorAdmin(id, nome) {
   }
   showToast('Setor removido.');
   await carregarSetoresAdmin();
+}
+
+// ========== QR CODE ==========
+let qrUrlAtual = '';
+
+(function initQrModal() {
+  document.getElementById('modal-qr-close').addEventListener('click', () => {
+    document.getElementById('modal-qr').classList.remove('show');
+  });
+  document.getElementById('modal-qr').addEventListener('click', e => {
+    if (e.target === document.getElementById('modal-qr')) document.getElementById('modal-qr').classList.remove('show');
+  });
+  document.getElementById('btn-qr-download').addEventListener('click', () => {
+    const canvas = document.getElementById('qr-canvas');
+    const a = document.createElement('a');
+    a.download = 'qrcode-drps.png';
+    a.href = canvas.toDataURL('image/png');
+    a.click();
+  });
+  document.getElementById('btn-qr-copy').addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText(qrUrlAtual); showToast('Link copiado.'); }
+    catch (_) { prompt('Copie manualmente:', qrUrlAtual); }
+  });
+})();
+
+async function abrirModalQr(url, label) {
+  qrUrlAtual = url;
+  document.getElementById('qr-empresa-label').textContent = label || '';
+  document.getElementById('qr-url-label').textContent = url;
+  document.getElementById('modal-qr').classList.add('show');
+  const canvas = document.getElementById('qr-canvas');
+  await QRCode.toCanvas(canvas, url, {
+    width: 280,
+    margin: 2,
+    color: { dark: '#1A2E5A', light: '#FFFFFF' }
+  });
 }
 
 function popularSelectEmpresas() {
