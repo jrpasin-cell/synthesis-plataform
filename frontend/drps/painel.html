@@ -307,10 +307,13 @@ tbody tr:last-child td { border-bottom: 0; }
 .mapa-badge { position:relative; }
 .mapa-vazio { font-size:11px; color:rgba(0,0,0,0.18); align-self:center; }
 .analise-charts-row { display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-top:18px; }
+.analise-pizzas-row { display:grid; grid-template-columns:1fr 1fr 1fr; gap:14px; margin-top:14px; }
 .analise-chart-box { background:var(--branco); border:1px solid var(--cinza-brd); border-radius:12px; padding:20px 22px; }
 .analise-chart-box h3 { font-family:'DM Serif Display',serif; font-size:16px; color:var(--azul); font-weight:normal; margin-bottom:4px; }
+@media (max-width:900px) { .analise-pizzas-row { grid-template-columns:1fr 1fr; } }
 @media (max-width:720px) {
   .analise-charts-row { grid-template-columns:1fr; }
+  .analise-pizzas-row { grid-template-columns:1fr; }
   .mapa-risco-grid { grid-template-columns:56px 1fr 1fr 1fr; gap:3px; }
   .mapa-cell { min-height:56px; padding:5px; }
 }
@@ -2088,7 +2091,7 @@ function renderAnalise() {
     <div class="mapa-risco-grid" id="mapa-risco-grid"></div>
   </div>`;
 
-  // Gráficos
+  // Gráficos — linha 1: doughnut setor + comparativo
   html += `<div class="analise-charts-row">
     <div class="analise-chart-box">
       <h3>Distribuição — ${escapeHtml(setorNome)}</h3>
@@ -2099,6 +2102,25 @@ function renderAnalise() {
       <h3>Setor vs Empresa</h3>
       <div class="desc" style="margin-bottom:12px">% de fatores por nível — setor selecionado × empresa.</div>
       <canvas id="chart-comparativo"></canvas>
+    </div>
+  </div>`;
+
+  // Gráficos — linha 2: 3 pizzas do dashboard
+  html += `<div class="analise-pizzas-row">
+    <div class="analise-chart-box">
+      <h3>Matriz de Risco</h3>
+      <div class="desc" style="margin-bottom:12px">Tópicos por resultado da matriz (prob × grav) — todos os setores.</div>
+      <div style="max-width:220px;margin:0 auto"><canvas id="chart-pizza-matriz"></canvas></div>
+    </div>
+    <div class="analise-chart-box">
+      <h3>Gravidade Geral</h3>
+      <div class="desc" style="margin-bottom:12px">Tópicos por nível de gravidade — todos os setores.</div>
+      <div style="max-width:220px;margin:0 auto"><canvas id="chart-pizza-grav-geral"></canvas></div>
+    </div>
+    <div class="analise-chart-box">
+      <h3>Gravidade por Setor</h3>
+      <div class="desc" style="margin-bottom:12px">Tópicos por nível de gravidade — ${escapeHtml(setorNome)}.</div>
+      <div style="max-width:220px;margin:0 auto"><canvas id="chart-pizza-grav-setor"></canvas></div>
     </div>
   </div>`;
 
@@ -2210,6 +2232,83 @@ function renderAnalise() {
       plugins: {
         legend: { position:'bottom', labels:{ font:{size:12}, padding:10, boxWidth:12 } },
         tooltip: { callbacks:{ label: ctx=>`${ctx.dataset.label}: ${ctx.parsed.y}%` } }
+      }
+    }
+  });
+
+  // ── Pizza 1: Matriz de Risco — todos os setores ────────────────
+  const matrizDist = {'Crítico':0,'Alto':0,'Médio':0,'Baixo':0};
+  setoresLista.forEach(s => {
+    topicos.forEach(t => {
+      const gc = gravClass3(gravScores[t.id]?.[s.id]);
+      const p  = (avaliacoesMap[`${t.id}::${s.id}`]||{}).classificacao||null;
+      const res = (gc && p) ? MATRIZ_RESULTADO[`${p}_${gc.n}`]?.label : null;
+      if (res && matrizDist[res] !== undefined) matrizDist[res]++;
+    });
+  });
+
+  const CORES_MATRIZ = ['#C0392B','#E67E22','#F5C518','#2E7D32'];
+  if (window._chartPizzaMatriz) { window._chartPizzaMatriz.destroy(); window._chartPizzaMatriz = null; }
+  window._chartPizzaMatriz = new Chart(
+    document.getElementById('chart-pizza-matriz').getContext('2d'), {
+    type: 'pie',
+    data: {
+      labels: ['Crítico','Alto','Médio','Baixo'],
+      datasets: [{ data: ['Crítico','Alto','Médio','Baixo'].map(n=>matrizDist[n]), backgroundColor: CORES_MATRIZ, borderWidth:2, borderColor:'#fff' }]
+    },
+    options: {
+      plugins: {
+        legend: { position:'bottom', labels:{ font:{size:11}, padding:8, boxWidth:11 } },
+        tooltip: { callbacks:{ label: ctx=>`${ctx.label}: ${ctx.parsed} tópico(s)` } }
+      }
+    }
+  });
+
+  // ── Pizza 2: Gravidade Geral — todos os setores ────────────────
+  const gravGeralDist = {'Alta':0,'Média':0,'Baixa':0};
+  setoresLista.forEach(s => {
+    topicos.forEach(t => {
+      const gc = gravClass3(gravScores[t.id]?.[s.id]);
+      if (gc && gravGeralDist[gc.label] !== undefined) gravGeralDist[gc.label]++;
+    });
+  });
+
+  const CORES_GRAV = ['#C0392B','#E67E22','#2E7D32'];
+  if (window._chartPizzaGravGeral) { window._chartPizzaGravGeral.destroy(); window._chartPizzaGravGeral = null; }
+  window._chartPizzaGravGeral = new Chart(
+    document.getElementById('chart-pizza-grav-geral').getContext('2d'), {
+    type: 'pie',
+    data: {
+      labels: ['Alta','Média','Baixa'],
+      datasets: [{ data: ['Alta','Média','Baixa'].map(n=>gravGeralDist[n]), backgroundColor: CORES_GRAV, borderWidth:2, borderColor:'#fff' }]
+    },
+    options: {
+      plugins: {
+        legend: { position:'bottom', labels:{ font:{size:11}, padding:8, boxWidth:11 } },
+        tooltip: { callbacks:{ label: ctx=>`${ctx.label}: ${ctx.parsed} tópico(s)` } }
+      }
+    }
+  });
+
+  // ── Pizza 3: Gravidade Por Setor — setor selecionado ──────────
+  const gravSetorDist = {'Alta':0,'Média':0,'Baixa':0};
+  topicos.forEach(t => {
+    const gc = gravClass3(gravScores[t.id]?.[setorId]);
+    if (gc && gravSetorDist[gc.label] !== undefined) gravSetorDist[gc.label]++;
+  });
+
+  if (window._chartPizzaGravSetor) { window._chartPizzaGravSetor.destroy(); window._chartPizzaGravSetor = null; }
+  window._chartPizzaGravSetor = new Chart(
+    document.getElementById('chart-pizza-grav-setor').getContext('2d'), {
+    type: 'pie',
+    data: {
+      labels: ['Alta','Média','Baixa'],
+      datasets: [{ data: ['Alta','Média','Baixa'].map(n=>gravSetorDist[n]), backgroundColor: CORES_GRAV, borderWidth:2, borderColor:'#fff' }]
+    },
+    options: {
+      plugins: {
+        legend: { position:'bottom', labels:{ font:{size:11}, padding:8, boxWidth:11 } },
+        tooltip: { callbacks:{ label: ctx=>`${ctx.label}: ${ctx.parsed} tópico(s)` } }
       }
     }
   });
