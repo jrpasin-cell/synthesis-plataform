@@ -798,6 +798,66 @@ const FONTES_GERADORAS = {
   'T13': 'Isolamento social; falta de acompanhamento; comunicação exclusivamente digital; baixa integração da equipe.',
 };
 
+// Mapeamento controle implantado → transformações dinâmicas na Fonte Geradora (Opção 2A)
+// Quando o controle está ativo: substitui a frase "de" por "para" no tópico indicado
+const CONTROLES_FRASES_MAP = {
+  'gov_canal_escuta':          [{ t:'T01', de:'ausência de canal de denúncia',          para:'ineficiência de canal de denúncia' }],
+  'gov_politica_antiassedio':  [{ t:'T01', de:'Cultura permissiva a desrespeito',        para:'política antiassédio implantada (monitorar cultura)' }],
+  'gov_codigo_etica':          [{ t:'T01', de:'comunicação violenta',                   para:'comunicação violenta (Código de Ética implantado — monitorar)' }],
+  'gov_comite_diversidade':    [{ t:'T01', de:'Cultura permissiva a desrespeito',        para:'política de diversidade implantada (monitorar cultura)' },
+                                { t:'T07', de:'desigualdade de tratamento',             para:'comitê de diversidade implantado (monitorar efetividade)' }],
+  'gov_cipa_psicossocial':     [{ t:'T01', de:'liderança despreparada',                 para:'liderança com pauta CIPA (monitorar engajamento)' },
+                                { t:'T02', de:'RH pouco atuante',                       para:'CIPA psicossocial ativa (monitorar efetividade)' }],
+  'com_pesquisa_clima':        [{ t:'T02', de:'falta de escuta',                        para:'pesquisa de clima implantada (monitorar escuta ativa)' },
+                                { t:'T05', de:'Ausência de feedback',                   para:'ineficiência de feedback (pesquisa de clima implantada)' },
+                                { t:'T07', de:'Critérios pouco transparentes',          para:'critérios em revisão — pesquisa de clima ativa' }],
+  'com_politicas_comunicacao': [{ t:'T03', de:'Comunicação inadequada',                 para:'políticas de comunicação implantadas (monitorar aderência)' },
+                                { t:'T04', de:'comunicação confusa',                   para:'políticas de comunicação implantadas (monitorar aderência)' },
+                                { t:'T12', de:'falha nos meios de comunicação',         para:'meios de comunicação formalizados (monitorar efetividade)' }],
+  'com_endomarketing':         [{ t:'T05', de:'foco exclusivo em metas',                para:'programa de endomarketing implantado (monitorar engajamento)' },
+                                { t:'T11', de:'Comunicação agressiva',                  para:'comunicação em processo de melhoria — endomarketing ativo' }],
+  'car_plano_cargos':          [{ t:'T05', de:'reconhecimento desigual',                para:'plano de cargos implantado (monitorar equidade)' },
+                                { t:'T07', de:'Critérios pouco transparentes',          para:'critérios formalizados via plano de cargos (monitorar)' }],
+  'car_pdi':                   [{ t:'T05', de:'falta de plano de crescimento',          para:'PDI implantado (monitorar efetividade)' },
+                                { t:'T09', de:'Subutilização de competências',          para:'competências em desenvolvimento via PDI (monitorar)' }],
+  'car_capacitacao':           [{ t:'T08', de:'ausência de treinamento',               para:'ineficiência de treinamento' },
+                                { t:'T05', de:'falta de plano de crescimento',          para:'programa de capacitação implantado (monitorar efetividade)' },
+                                { t:'T09', de:'funções pouco desafiadoras',             para:'capacitação técnica implantada (monitorar engajamento)' }],
+  'car_reconhecimento':        [{ t:'T05', de:'reconhecimento desigual',                para:'programa de reconhecimento implantado (monitorar efetividade)' }],
+  'org_descricao_cargos':      [{ t:'T04', de:'Falta de definição de responsabilidades',para:'descrição formal de cargos implantada (monitorar aderência)' },
+                                { t:'T04', de:'atribuições mal definidas',             para:'atribuições formalizadas (monitorar aderência)' }],
+  'org_flexibilidade':         [{ t:'T10', de:'jornadas prolongadas',                  para:'flexibilidade de jornada implantada (monitorar efetividade)' },
+                                { t:'T13', de:'falta de acompanhamento',               para:'modelo híbrido formalizado (monitorar integração)' }],
+  'org_rodizio':               [{ t:'T09', de:'má distribuição de tarefas',            para:'rodízio de tarefas implantado (monitorar efetividade)' },
+                                { t:'T06', de:'centralização de decisões',             para:'rodízio e delegação implantados (monitorar aderência)' }],
+  'org_gestao_participativa':  [{ t:'T06', de:'centralização de decisões',             para:'gestão participativa implantada (monitorar engajamento)' },
+                                { t:'T03', de:'falta de planejamento',                 para:'comitê de melhoria implantado (monitorar participação)' }],
+  'org_simplificacao_processos':[{ t:'T04', de:'ordens contraditórias',               para:'processos mapeados e simplificados (monitorar aderência)' },
+                                { t:'T10', de:'acúmulo de funções',                   para:'processos simplificados implantados (monitorar carga)' }],
+  'sau_seguranca_psicologica': [{ t:'T01', de:'liderança despreparada',               para:'liderança em formação de segurança psicológica (monitorar)' },
+                                { t:'T02', de:'cobrança sem acompanhamento',          para:'segurança psicológica implantada (monitorar cultura)' },
+                                { t:'T11', de:'Comunicação agressiva',                para:'programa de segurança psicológica ativo (monitorar cultura)' }],
+  'sau_combate_assedio':       [{ t:'T01', de:'liderança despreparada',               para:'liderança capacitada em combate ao assédio (monitorar)' },
+                                { t:'T11', de:'rivalidade interna',                   para:'programa antiassédio implantado (monitorar ambiente)' }],
+  'sau_janeiro_branco':        [{ t:'T02', de:'falta de escuta',                      para:'programa de saúde mental ativo — Janeiro Branco (monitorar)' },
+                                { t:'T10', de:'Metas irrealistas',                    para:'conscientização sobre saúde mental implantada (monitorar)' }],
+  'sau_setembro_amarelo':      [{ t:'T08', de:'falta de suporte pós-evento',          para:'suporte pós-evento implantado — Setembro Amarelo (monitorar)' }],
+};
+
+// Retorna a fonte geradora do tópico com substituições dinâmicas conforme controles implantados
+function getFonteGeradora(topicoCodigo, ctrlSet) {
+  let texto = FONTES_GERADORAS[topicoCodigo] || '—';
+  if (!ctrlSet || !ctrlSet.size) return texto;
+  ctrlSet.forEach(controleId => {
+    const frases = CONTROLES_FRASES_MAP[controleId];
+    if (!frases) return;
+    frases.forEach(({ t, de, para }) => {
+      if (t === topicoCodigo) texto = texto.replace(de, para);
+    });
+  });
+  return texto;
+}
+
 // Possíveis agravos à saúde mental por tópico
 const AGRAVOS_SAUDE = {
   'T01': 'Ansiedade, TEPT (Transtorno de Estresse Pós-Traumático), depressão.',
@@ -2063,7 +2123,7 @@ function renderAnalise() {
 
     html += `<tr>
       <td><strong style="color:var(--dourado)">${escapeHtml(t.codigo)}</strong><div style="font-size:12px;margin-top:2px">${escapeHtml(t.nome)}</div></td>
-      <td class="fontes">${escapeHtml(FONTES_GERADORAS[t.codigo]||'—')}</td>
+      <td class="fontes">${escapeHtml(getFonteGeradora(t.codigo, controlesSet))}</td>
       <td style="text-align:center">${gravCell}</td>
       <td style="text-align:center">${probCell}</td>
       <td style="text-align:center">${resultCell}</td>
@@ -2401,7 +2461,7 @@ function buildInventarioRows() {
         n: n++,
         tipo: 'Psicossocial',
         perigo: t.nome,
-        fonte: FONTES_GERADORAS[t.codigo] || '—',
+        fonte: getFonteGeradora(t.codigo, controlesSet),
         atividade: setor.funcoes || 'Atividades do setor',
         grupo: setor.nome + (setor.funcoes ? ' — ' + setor.funcoes : ''),
         consequencia: AGRAVOS_SAUDE[t.codigo] || '—',
@@ -2514,7 +2574,7 @@ function renderAEPDoc() {
       </tr></thead><tbody>
       ${riscos.map(r=>`<tr>
         <td><strong>${escapeHtml(r.t.nome)}</strong></td>
-        <td style="font-size:11px">${escapeHtml(FONTES_GERADORAS[r.t.codigo]||'—')}</td>
+        <td style="font-size:11px">${escapeHtml(getFonteGeradora(r.t.codigo, controlesSet))}</td>
         <td style="text-align:center">${r.prob?['','Baixa','Média','Alta'][r.prob]:'—'}</td>
         <td style="text-align:center">${r.gc?r.gc.label:'—'}</td>
         <td style="text-align:center"><span class="${r.nivel?nivelInvCls(r.nivel.label):''}">${r.nivel?r.nivel.label:'—'}</span></td>
