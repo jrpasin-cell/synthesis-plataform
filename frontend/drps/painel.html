@@ -536,7 +536,7 @@ tbody tr:last-child td { border-bottom: 0; }
         </div>
         <div id="aval-caract-proc" style="display:none" class="caract-proc-wrap">
           <label>Caracterização dos Processos e Ambientes de Trabalho</label>
-          <textarea id="aval-caract-txt" placeholder="[Descrever: tipo de ambiente (escritório, área clínica, área operacional, remoto etc.); condições gerais do espaço de trabalho; processo produtivo ou de prestação de serviço do setor avaliado; jornada e regime de trabalho predominante.]"></textarea>
+          <textarea id="aval-caract-proc-txt" placeholder="[Descrever: tipo de ambiente (escritório, área clínica, área operacional, remoto etc.); condições gerais do espaço de trabalho; processo produtivo ou de prestação de serviço do setor avaliado; jornada e regime de trabalho predominante.]"></textarea>
           <div class="caract-exemplos">
             <strong>Exemplos de preenchimento</strong>
             <ul>
@@ -547,6 +547,8 @@ tbody tr:last-child td { border-bottom: 0; }
               <li><em>Pátio operacional (posto de combustível / ferro-velho):</em> ambiente externo com exposição a sol, calor, poeira e produtos inflamáveis, turno 12×36, atividades de abastecimento, pesagem e classificação de materiais, exigência de vigilância constante.</li>
             </ul>
           </div>
+          <label style="margin-top:14px">Caracterização das Atividades</label>
+          <textarea id="aval-caract-ativ-txt" placeholder="[Descrever as atividades efetivamente realizadas pelos trabalhadores do setor — não apenas o cargo ou função, mas o que executam no dia a dia. Ex: &quot;Atendimento ao público; elaboração de relatórios; operação de sistemas; suporte técnico.&quot;]"></textarea>
         </div>
         <div id="aval-wrap">
           <div class="empty-state">Selecione um setor para ver os tópicos.</div>
@@ -833,14 +835,33 @@ const FONTES_GERADORAS = {
 
 // Fonte geradora editável — lê do localStorage (editado pelo usuário) ou retorna o padrão
 function getCaractProcesso(setorId) {
-  if (!aplicacaoAtual || !setorId) return '';
-  return localStorage.getItem(`caract_proc_${aplicacaoAtual.id}_${setorId}`) || '';
+  return caracterizacoesMap[setorId]?.processos_ambientes || '';
 }
-function salvarCaractProcesso(setorId, texto) {
-  if (!aplicacaoAtual || !setorId) return;
-  const key = `caract_proc_${aplicacaoAtual.id}_${setorId}`;
-  if (texto.trim()) localStorage.setItem(key, texto.trim());
-  else localStorage.removeItem(key);
+function getCaractAtividades(setorId) {
+  return caracterizacoesMap[setorId]?.atividades || '';
+}
+async function salvarCaracterizacao(setorId, campo, valor) {
+  if (!aplicacaoAtual || !usuarioAtual || !setorId) return;
+  const existing = caracterizacoesMap[setorId];
+  const patch = { [campo]: valor.trim() || null, atualizada_por: usuarioAtual.id, atualizada_em: new Date().toISOString() };
+  try {
+    if (existing?.id) {
+      const { error } = await sb.schema('drps').from('caracterizacoes_setor')
+        .update(patch).eq('id', existing.id);
+      if (error) throw error;
+      caracterizacoesMap[setorId] = { ...existing, ...patch };
+    } else {
+      const { data, error } = await sb.schema('drps').from('caracterizacoes_setor')
+        .insert({ aplicacao_id: aplicacaoAtual.id, setor_id: setorId, ...patch })
+        .select('id').single();
+      if (error) throw error;
+      caracterizacoesMap[setorId] = { id: data.id, aplicacao_id: aplicacaoAtual.id, setor_id: setorId, ...patch };
+    }
+  } catch(err) { showToast('Erro ao salvar: ' + (err.message || err.code), 'error'); }
+}
+function debounceCaract(setorId, campo, valor) {
+  clearTimeout(_caractTimer);
+  _caractTimer = setTimeout(() => salvarCaracterizacao(setorId, campo, valor), 800);
 }
 
 function getFonteEditada(topicoCodigo) {
@@ -1033,6 +1054,8 @@ let avaliacoesMap = {}; // `${topicoId}::${setorId}` → { id, classificacao, ju
 let avalModalTopicoId = null, avalModalSetorId = null, avalClassSel = 0;
 let controlesSet = new Set();
 let planosLista  = [];
+let caracterizacoesMap = {}; // setorId → row de drps.caracterizacoes_setor
+let _caractTimer = null;
 
 // ============================================================
 //  UTILITÁRIOS
@@ -1170,8 +1193,11 @@ function computeGravidade() {
   document.getElementById('btn-salvar-aval').addEventListener('click', salvarAvaliacaoModal);
 
   document.getElementById('aval-setor-sel').addEventListener('change', renderAvaliacao);
-  document.getElementById('aval-caract-txt').addEventListener('input', function() {
-    salvarCaractProcesso(document.getElementById('aval-setor-sel').value, this.value);
+  document.getElementById('aval-caract-proc-txt').addEventListener('input', function() {
+    debounceCaract(document.getElementById('aval-setor-sel').value, 'processos_ambientes', this.value);
+  });
+  document.getElementById('aval-caract-ativ-txt').addEventListener('input', function() {
+    debounceCaract(document.getElementById('aval-setor-sel').value, 'atividades', this.value);
   });
   document.getElementById('analise-setor-sel').addEventListener('change', renderAnalise);
 
@@ -1222,7 +1248,7 @@ async function carregarPainel(aplicacaoId) {
   document.getElementById('empresa-ctx').textContent =
     `${aplicacaoAtual.titulo} · status: ${aplicacaoAtual.status} · coleta: ${aplicacaoAtual.status_coleta}`;
 
-  const [setResp, respResp, avalResp, ctrlResp, planosResp] = await Promise.all([
+  const [setResp, respResp, avalResp, ctrlResp, planosResp, caractResp] = await Promise.all([
     sb.schema('drps').from('setores').select('id,nome,ordem,funcoes').eq('aplicacao_id',aplicacaoId).order('ordem').order('nome'),
     sb.schema('drps').from('respostas').select('id,setor_id,cargo,respostas,enviada_em').eq('aplicacao_id',aplicacaoId),
     sb.schema('drps').from('avaliacoes_probabilidade')
@@ -1231,7 +1257,9 @@ async function carregarPainel(aplicacaoId) {
       .select('controle_codigo').eq('aplicacao_id',aplicacaoId),
     sb.schema('drps').from('planos_acao')
       .select('id,topico_id,setor_id,titulo,descricao,responsavel_nome,prazo,prioridade,status,criada_em')
-      .eq('aplicacao_id',aplicacaoId).order('prioridade').order('criada_em',{ascending:false})
+      .eq('aplicacao_id',aplicacaoId).order('prioridade').order('criada_em',{ascending:false}),
+    sb.schema('drps').from('caracterizacoes_setor')
+      .select('id,setor_id,processos_ambientes,atividades').eq('aplicacao_id',aplicacaoId)
   ]);
   if (setResp.error||respResp.error) { console.error(setResp.error||respResp.error); return; }
 
@@ -1242,6 +1270,8 @@ async function carregarPainel(aplicacaoId) {
   (avalResp.data||[]).forEach(a=>{ avaliacoesMap[`${a.topico_id}::${a.setor_id}`] = a; });
   controlesSet = new Set((ctrlResp.data||[]).map(c=>c.controle_codigo));
   planosLista  = planosResp.data || [];
+  caracterizacoesMap = {};
+  (caractResp.data||[]).forEach(r=>{ caracterizacoesMap[r.setor_id] = r; });
 
   // Atualiza seletores de setor
   const setorOpts = '<option value="">Selecione um setor…</option>' +
@@ -1457,7 +1487,8 @@ function renderAvaliacao() {
     return;
   }
   caractDiv.style.display='block';
-  caractTxt.value=getCaractProcesso(setorId);
+  document.getElementById('aval-caract-proc-txt').value=getCaractProcesso(setorId);
+  document.getElementById('aval-caract-ativ-txt').value=getCaractAtividades(setorId);
   const gravScores=computeGravidade();
   const PLAB={1:'Baixa',2:'Média',3:'Alta'};
   let html=`<table><thead><tr>
@@ -2512,7 +2543,7 @@ function buildInventarioRows() {
         tipo: 'Psicossocial',
         perigo: t.nome,
         fonte: getFonteEditada(t.codigo),
-        atividade: setor.funcoes || 'Atividades do setor',
+        atividade: getCaractAtividades(setor.id) || setor.funcoes || '[Descrever as atividades efetivamente realizadas pelos trabalhadores do setor]',
         grupo: setor.nome + (setor.funcoes ? ' — ' + setor.funcoes : ''),
         consequencia: AGRAVOS_SAUDE[t.codigo] || '—',
         medidasExistentes,
