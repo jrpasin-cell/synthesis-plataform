@@ -235,6 +235,11 @@ tbody tr:last-child td { border-bottom: 0; }
 
 .criterio-grupo { margin-bottom: 20px; }
 .criterio-grupo-titulo { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.07em; color: var(--azul); background: var(--azul-light); padding: 6px 10px; border-radius: 6px; margin-bottom: 12px; }
+.check-group { display: flex; flex-direction: column; gap: 8px; }
+.check-opt { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 500; text-transform: none; letter-spacing: 0; color: var(--texto); cursor: pointer; }
+.check-opt input[type=checkbox] { width: 15px; height: 15px; min-width: 15px; accent-color: var(--azul); cursor: pointer; }
+.field-fonte { border-top: 1px dashed var(--cinza-brd); padding-top: 12px; margin-top: 4px; }
+.field-fonte > label { color: var(--azul-mid) !important; }
 
 .class-btns { display: flex; gap: 8px; }
 .class-btn {
@@ -758,9 +763,9 @@ tbody tr:last-child td { border-bottom: 0; }
       <div class="grav-ctx" id="aval-modal-grav">—</div>
       <div id="aval-criterios-wrap"></div>
       <div class="criterio-grupo">
-        <div class="criterio-grupo-titulo">Justificativa</div>
+        <div class="criterio-grupo-titulo">Justificativa *</div>
         <div class="field">
-          <textarea id="aval-modal-just" placeholder="Descreva os principais fatores observados que embasam esta avaliação…"></textarea>
+          <textarea id="aval-modal-just" placeholder="[Redigir a síntese dos critérios que fundamentaram a classificação final, conectando frequência, histórico e recursos à probabilidade atribuída. Campo obrigatório para fins de rastreabilidade do PGR.]" required></textarea>
         </div>
       </div>
       <div class="criterio-grupo">
@@ -966,26 +971,29 @@ const CRITERIOS = [
   {
     grupo: 'Frequência',
     perguntas: [
-      { id: 'freq_regularidade', texto: 'Com que regularidade o risco psicossocial ocorre no ambiente de trabalho?', opcoes: ['Nunca', 'Raramente', 'Ocasionalmente', 'Frequentemente', 'Sempre'] },
+      { id: 'freq_regularidade', texto: 'Com base em observação e entrevistas, a frequência de ocorrência deste fator foi estimada como:', opcoes: ['Nunca', 'Raramente', 'Ocasionalmente', 'Frequentemente', 'Sempre'] },
       { id: 'freq_duracao',      texto: 'Qual é a duração típica dos episódios desse risco?', opcoes: ['Menos de uma hora', 'Algumas horas', 'Um dia inteiro', 'Vários dias consecutivos'] },
-      { id: 'freq_afetados',     texto: 'Quantos colaboradores são afetados simultaneamente quando o risco ocorre?', opcoes: ['Nenhum', '1-2 colaboradores', '3-5 colaboradores', 'Mais de 5 colaboradores'] }
+      { id: 'freq_alcance',      texto: 'O alcance do risco identificado é:', opcoes: ['Individual (afeta trabalhadores isolados)', 'Setorial (afeta um setor específico)', 'Organizacional (afeta múltiplos setores ou toda a empresa)'] },
+      { id: 'freq_fonte', tipo: 'checkbox', texto: 'Fonte das informações utilizadas neste bloco:', opcoes: ['Observação direta', 'Entrevista com colaboradores', 'Entrevista com gestão', 'Análise documental', 'Combinação das anteriores'] }
     ]
   },
   {
     grupo: 'Histórico do Risco no Setor',
     perguntas: [
-      { id: 'hist_registros', texto: 'Há registros anteriores de incidentes relacionados a esse risco no setor?', opcoes: ['Não há registros', 'Registros esporádicos', 'Registros ocasionais', 'Registros frequentes', 'Registros constantes'] },
-      { id: 'hist_gravidade', texto: 'Qual foi a gravidade dos incidentes anteriores relacionados a esse risco?', opcoes: ['Nenhum impacto', 'Impacto leve', 'Impacto moderado', 'Impacto significativo', 'Impacto severo'] },
-      { id: 'hist_causas',    texto: 'As causas desses incidentes foram identificadas e abordadas de forma eficaz?', opcoes: ['Não identificadas', 'Identificadas, mas não abordadas', 'Identificadas e parcialmente abordadas', 'Identificadas e totalmente abordadas'] }
+      { id: 'hist_registros',  texto: 'Há registros anteriores de incidentes relacionados a esse risco no setor?', opcoes: ['Não há registros', 'Registros esporádicos', 'Registros ocasionais', 'Registros frequentes', 'Registros constantes'] },
+      { id: 'hist_resultados', tipo: 'checkbox', texto: 'Os incidentes anteriores resultaram em:', opcoes: ['Afastamentos registrados', 'Atestados médicos', 'Queixas formais internas', 'CAT emitida', 'Nenhum registro formal identificado'] },
+      { id: 'hist_causas',     texto: 'As causas desses incidentes foram identificadas e abordadas de forma eficaz?', opcoes: ['Não identificadas', 'Identificadas, mas não abordadas', 'Identificadas e parcialmente abordadas', 'Identificadas e totalmente abordadas'] },
+      { id: 'hist_fonte', tipo: 'checkbox', texto: 'Fonte das informações utilizadas neste bloco:', opcoes: ['Observação direta', 'Entrevista com colaboradores', 'Entrevista com gestão', 'Análise documental', 'Combinação das anteriores'] }
     ]
   },
   {
     grupo: 'Recursos Disponíveis',
     perguntas: [
-      { id: 'rec_medidas',       texto: 'Quais medidas preventivas estão atualmente implementadas para mitigar esse risco?', opcoes: ['Nenhuma medida', 'Medidas informais', 'Procedimentos formais documentados', 'Treinamentos regulares', 'Suporte psicológico disponível'] },
-      { id: 'rec_revisao',       texto: 'Com que frequência as medidas preventivas existentes são revisadas ou atualizadas?', opcoes: ['Nunca', 'Raramente', 'Anualmente', 'Semestralmente', 'Trimestralmente ou mais frequentemente'] },
-      { id: 'rec_conhecimento',  texto: 'Qual é o nível de conhecimento e treinamento dos gestores e colaboradores sobre as medidas de mitigação disponíveis?', opcoes: ['Nenhum conhecimento', 'Conhecimento básico', 'Conhecimento intermediário', 'Alto nível de conhecimento'] },
-      { id: 'rec_recursos',      texto: 'Existem recursos dedicados para apoiar a implementação e monitoramento das medidas de mitigação?', opcoes: ['Não existem recursos dedicados', 'Recursos limitados disponíveis', 'Recursos adequados disponíveis', 'Recursos amplamente disponíveis e acessíveis'] }
+      { id: 'rec_medidas',      texto: 'Quais medidas preventivas estão atualmente implementadas para mitigar esse risco?', opcoes: ['Nenhuma medida', 'Medidas informais', 'Procedimentos formais documentados', 'Treinamentos regulares', 'Suporte psicológico disponível'] },
+      { id: 'rec_revisao',      texto: 'Com que frequência as medidas preventivas existentes são revisadas ou atualizadas?', opcoes: ['Nunca', 'Raramente', 'Anualmente', 'Semestralmente', 'Trimestralmente ou mais frequentemente'] },
+      { id: 'rec_conhecimento', texto: 'Qual é o nível de conhecimento e treinamento dos gestores e colaboradores sobre as medidas de mitigação disponíveis?', opcoes: ['Nenhum conhecimento', 'Conhecimento básico', 'Conhecimento intermediário', 'Alto nível de conhecimento'] },
+      { id: 'rec_recursos',     texto: 'Existem recursos dedicados para apoiar a implementação e monitoramento das medidas de mitigação?', opcoes: ['Não existem recursos dedicados', 'Recursos limitados disponíveis', 'Recursos adequados disponíveis', 'Recursos amplamente disponíveis e acessíveis'] },
+      { id: 'rec_fonte', tipo: 'checkbox', texto: 'Fonte das informações utilizadas neste bloco:', opcoes: ['Observação direta', 'Entrevista com colaboradores', 'Entrevista com gestão', 'Análise documental', 'Combinação das anteriores'] }
     ]
   }
 ];
@@ -1453,13 +1461,22 @@ function construirFormCriterios() {
   CRITERIOS.forEach(grupo=>{
     html+=`<div class="criterio-grupo"><div class="criterio-grupo-titulo">${grupo.grupo}</div>`;
     grupo.perguntas.forEach(p=>{
-      html+=`<div class="field">
-        <label>${escapeHtml(p.texto)}</label>
-        <select id="crit-${p.id}">
-          <option value="">Selecione…</option>
-          ${p.opcoes.map(o=>`<option value="${escapeHtml(o)}">${escapeHtml(o)}</option>`).join('')}
-        </select>
-      </div>`;
+      if (p.tipo==='checkbox') {
+        html+=`<div class="field field-fonte">
+          <label>${escapeHtml(p.texto)}</label>
+          <div class="check-group" id="crit-${p.id}">
+            ${p.opcoes.map(o=>`<label class="check-opt"><input type="checkbox" name="crit-${p.id}" value="${escapeHtml(o)}"> ${escapeHtml(o)}</label>`).join('')}
+          </div>
+        </div>`;
+      } else {
+        html+=`<div class="field">
+          <label>${escapeHtml(p.texto)}</label>
+          <select id="crit-${p.id}">
+            <option value="">Selecione…</option>
+            ${p.opcoes.map(o=>`<option value="${escapeHtml(o)}">${escapeHtml(o)}</option>`).join('')}
+          </select>
+        </div>`;
+      }
     });
     html+='</div>';
   });
@@ -1488,8 +1505,13 @@ function abrirModalAvaliacao(topicoId, setorId) {
 
   // Preenche critérios
   CRITERIOS.forEach(grupo=>grupo.perguntas.forEach(p=>{
-    const sel=document.getElementById(`crit-${p.id}`);
-    if (sel) sel.value=crit[p.id]||'';
+    if (p.tipo==='checkbox') {
+      const vals=Array.isArray(crit[p.id])?crit[p.id]:[];
+      document.querySelectorAll(`input[name="crit-${p.id}"]`).forEach(cb=>{cb.checked=vals.includes(cb.value);});
+    } else {
+      const sel=document.getElementById(`crit-${p.id}`);
+      if(sel) sel.value=crit[p.id]||'';
+    }
   }));
 
   // Justificativa
@@ -1507,12 +1529,21 @@ function abrirModalAvaliacao(topicoId, setorId) {
 
 async function salvarAvaliacaoModal() {
   if (!avalClassSel) { showToast('Selecione a classificação final (Baixa / Média / Alta).','error'); return; }
+  const just=document.getElementById('aval-modal-just').value.trim();
+  if (!just) { showToast('A justificativa é obrigatória para fins de rastreabilidade do PGR.','error'); return; }
   const btn=document.getElementById('btn-salvar-aval');
   btn.disabled=true; btn.textContent='Salvando…';
   try {
-    const just=document.getElementById('aval-modal-just').value.trim()||null;
     const crit={};
-    CRITERIOS.forEach(g=>g.perguntas.forEach(p=>{ const v=document.getElementById(`crit-${p.id}`).value; if(v) crit[p.id]=v; }));
+    CRITERIOS.forEach(g=>g.perguntas.forEach(p=>{
+      if(p.tipo==='checkbox'){
+        const checked=[...document.querySelectorAll(`input[name="crit-${p.id}"]:checked`)].map(cb=>cb.value);
+        if(checked.length) crit[p.id]=checked;
+      } else {
+        const v=document.getElementById(`crit-${p.id}`).value;
+        if(v) crit[p.id]=v;
+      }
+    }));
     await salvarAvaliacao(avalModalTopicoId, avalModalSetorId, avalClassSel, just, crit);
     document.getElementById('modal-avaliacao').classList.remove('show');
     renderAvaliacao();
