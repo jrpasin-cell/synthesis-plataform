@@ -235,6 +235,14 @@ tbody tr:last-child td { border-bottom: 0; }
 
 .criterio-grupo { margin-bottom: 20px; }
 .criterio-grupo-titulo { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.07em; color: var(--azul); background: var(--azul-light); padding: 6px 10px; border-radius: 6px; margin-bottom: 12px; }
+.caract-proc-wrap { background: var(--azul-light); border: 1px solid var(--cinza-brd); border-radius: 10px; padding: 16px 18px; margin-bottom: 18px; }
+.caract-proc-wrap label { display: block; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.07em; color: var(--azul); margin-bottom: 8px; }
+.caract-proc-wrap textarea { width: 100%; min-height: 72px; padding: 10px 12px; border: 1px solid var(--cinza-brd); border-radius: 7px; font-size: 13px; font-family: inherit; background: var(--branco); resize: vertical; outline: none; transition: border-color 0.15s; }
+.caract-proc-wrap textarea:focus { border-color: var(--dourado); box-shadow: 0 0 0 3px rgba(200,169,110,0.18); }
+.caract-exemplos { margin-top: 10px; font-size: 11.5px; color: var(--texto-mid); }
+.caract-exemplos strong { display: block; font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--texto-lt); margin-bottom: 6px; }
+.caract-exemplos ul { padding-left: 14px; display: flex; flex-direction: column; gap: 4px; }
+.caract-exemplos li { line-height: 1.5; }
 .check-group { display: flex; flex-direction: column; gap: 8px; }
 .check-opt { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 500; text-transform: none; letter-spacing: 0; color: var(--texto); cursor: pointer; }
 .check-opt input[type=checkbox] { width: 15px; height: 15px; min-width: 15px; accent-color: var(--azul); cursor: pointer; }
@@ -526,6 +534,20 @@ tbody tr:last-child td { border-bottom: 0; }
             <option value="">Selecione um setor…</option>
           </select>
         </div>
+        <div id="aval-caract-proc" style="display:none" class="caract-proc-wrap">
+          <label>Caracterização dos Processos e Ambientes de Trabalho</label>
+          <textarea id="aval-caract-txt" placeholder="[Descrever: tipo de ambiente (escritório, área clínica, área operacional, remoto etc.); condições gerais do espaço de trabalho; processo produtivo ou de prestação de serviço do setor avaliado; jornada e regime de trabalho predominante.]"></textarea>
+          <div class="caract-exemplos">
+            <strong>Exemplos de preenchimento</strong>
+            <ul>
+              <li><em>Escritório / Administrativo:</em> ambiente interno com iluminação artificial, jornada de 8h (seg–sex), uso contínuo de computador, pressão por prazos e múltiplas demandas simultâneas.</li>
+              <li><em>Linha de produção (indústria):</em> ambiente fabril com ruído elevado e temperatura variável, turnos rotativos de 8h (manhã/tarde/noite), operação de máquinas e alta repetitividade, ritmo determinado pela linha.</li>
+              <li><em>Atendimento ao público (supermercado / varejo):</em> alto fluxo de clientes, escala 6×1 com jornada de 6h, operação de caixa e reposição, exposição diária a conflitos e reclamações.</li>
+              <li><em>Motorista / Transporte:</em> ambiente externo rodoviário, jornada irregular com horas extras frequentes, trabalho solitário, pressão intensa por prazos e metas de entrega.</li>
+              <li><em>Pátio operacional (posto de combustível / ferro-velho):</em> ambiente externo com exposição a sol, calor, poeira e produtos inflamáveis, turno 12×36, atividades de abastecimento, pesagem e classificação de materiais, exigência de vigilância constante.</li>
+            </ul>
+          </div>
+        </div>
         <div id="aval-wrap">
           <div class="empty-state">Selecione um setor para ver os tópicos.</div>
         </div>
@@ -810,6 +832,17 @@ const FONTES_GERADORAS = {
 };
 
 // Fonte geradora editável — lê do localStorage (editado pelo usuário) ou retorna o padrão
+function getCaractProcesso(setorId) {
+  if (!aplicacaoAtual || !setorId) return '';
+  return localStorage.getItem(`caract_proc_${aplicacaoAtual.id}_${setorId}`) || '';
+}
+function salvarCaractProcesso(setorId, texto) {
+  if (!aplicacaoAtual || !setorId) return;
+  const key = `caract_proc_${aplicacaoAtual.id}_${setorId}`;
+  if (texto.trim()) localStorage.setItem(key, texto.trim());
+  else localStorage.removeItem(key);
+}
+
 function getFonteEditada(topicoCodigo) {
   const key = `fonte_${aplicacaoAtual?.id}_${topicoCodigo}`;
   return localStorage.getItem(key) || FONTES_GERADORAS[topicoCodigo] || '—';
@@ -1137,6 +1170,9 @@ function computeGravidade() {
   document.getElementById('btn-salvar-aval').addEventListener('click', salvarAvaliacaoModal);
 
   document.getElementById('aval-setor-sel').addEventListener('change', renderAvaliacao);
+  document.getElementById('aval-caract-txt').addEventListener('input', function() {
+    salvarCaractProcesso(document.getElementById('aval-setor-sel').value, this.value);
+  });
   document.getElementById('analise-setor-sel').addEventListener('change', renderAnalise);
 
   // Constrói o formulário de critérios no modal (uma vez)
@@ -1413,7 +1449,15 @@ function renderEscores() {
 function renderAvaliacao() {
   const wrap=document.getElementById('aval-wrap');
   const setorId=document.getElementById('aval-setor-sel').value;
-  if (!setorId){ wrap.innerHTML='<div class="empty-state">Selecione um setor para ver os tópicos.</div>'; return; }
+  const caractDiv=document.getElementById('aval-caract-proc');
+  const caractTxt=document.getElementById('aval-caract-txt');
+  if (!setorId){
+    wrap.innerHTML='<div class="empty-state">Selecione um setor para ver os tópicos.</div>';
+    caractDiv.style.display='none';
+    return;
+  }
+  caractDiv.style.display='block';
+  caractTxt.value=getCaractProcesso(setorId);
   const gravScores=computeGravidade();
   const PLAB={1:'Baixa',2:'Média',3:'Alta'};
   let html=`<table><thead><tr>
@@ -2585,13 +2629,18 @@ function renderInventarioDoc() {
       <p class="doc-text" style="margin-top:8px"><strong>Rastreabilidade:</strong> cada risco registrado neste inventário possui origem identificável no DRPS e na AEP Psicossocial, garantindo a cadeia de evidências exigida pela NR-1.</p>
     </div>
 
-    <div class="doc-section"><div class="doc-section-title">4. Inventário de Riscos Ocupacionais</div>
+    <div class="doc-section"><div class="doc-section-title">4. Caracterização dos Processos e Ambientes de Trabalho</div>
+      <p class="doc-text" style="margin-bottom:12px">Descrição dos ambientes, processos produtivos e regimes de trabalho avaliados, por setor, conforme registrado pela profissional responsável durante a fase de coleta de dados.</p>
+      ${setoresLista.map(s=>{const txt=getCaractProcesso(s.id);return`<p class="doc-text" style="margin-bottom:8px"><strong>${escapeHtml(s.nome)}${s.funcoes?' — '+escapeHtml(s.funcoes):''}:</strong> ${txt?escapeHtml(txt):'<em style="color:var(--texto-lt)">Não preenchido — acesse a aba Avaliação, selecione o setor e preencha o campo de caracterização.</em>'}</p>`;}).join('')}
+    </div>
+
+    <div class="doc-section"><div class="doc-section-title">5. Inventário de Riscos Ocupacionais</div>
       <p class="doc-text" style="margin-bottom:12px">A tabela a seguir apresenta os riscos psicossociais identificados, avaliados e classificados conforme a metodologia descrita. As colunas <strong>Medidas Existentes</strong> registram os controles já implantados pela organização; as colunas <strong>Medidas Propostas</strong> indicam as ações recomendadas para eliminação, redução ou controle dos riscos, com definição de responsável, prazo e prioridade.</p>
       <p class="doc-text" style="margin-bottom:12px;color:var(--texto-mid);font-style:italic;font-size:12px">Este inventário é alimentado diretamente pelos dados inseridos na aba Análise e Avaliação. Qualquer alteração nas fontes geradoras, medidas existentes ou avaliações de probabilidade reflete automaticamente neste documento.</p>
       ${tabelaHtml}
     </div>
 
-    <div class="doc-section"><div class="doc-section-title">5. Monitoramento, Revisão e Melhoria Contínua</div>
+    <div class="doc-section"><div class="doc-section-title">6. Monitoramento, Revisão e Melhoria Contínua</div>
       <p class="doc-text" style="margin-bottom:8px">O gerenciamento dos riscos identificados neste inventário deve seguir o ciclo de melhoria contínua (PDCA), observando as seguintes diretrizes:</p>
       <ul class="doc-list">
         <li><strong>Monitoramento contínuo:</strong> acompanhamento periódico dos indicadores organizacionais (absenteísmo, afastamentos, queixas) e da efetividade das medidas de controle implantadas.</li>
@@ -2602,7 +2651,7 @@ function renderInventarioDoc() {
       </ul>
     </div>
 
-    <div class="doc-section"><div class="doc-section-title">6. Participação dos Trabalhadores e Caráter dos Dados</div>
+    <div class="doc-section"><div class="doc-section-title">7. Participação dos Trabalhadores e Caráter dos Dados</div>
       <p class="doc-text" style="margin-bottom:8px">A participação dos trabalhadores na identificação dos riscos foi assegurada conforme exigência da NR-1, por meio de:</p>
       <ul class="doc-list">
         <li>Aplicação do instrumento DRPS — respondido voluntária e anonimamente pelos colaboradores de cada setor.</li>
