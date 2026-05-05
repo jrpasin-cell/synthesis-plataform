@@ -2446,7 +2446,7 @@ function buildInventarioRows() {
         n: n++,
         tipo: 'Psicossocial',
         perigo: t.nome,
-        fonte: FONTES_GERADORAS[t.codigo] || '—',
+        fonte: getFonteEditada(t.codigo),
         atividade: setor.funcoes || 'Atividades do setor',
         grupo: setor.nome + (setor.funcoes ? ' — ' + setor.funcoes : ''),
         consequencia: AGRAVOS_SAUDE[t.codigo] || '—',
@@ -2519,19 +2519,80 @@ function renderInventarioDoc() {
 
   document.getElementById('relat-inventario').innerHTML = `<div class="doc-wrap"><div class="doc-body">
     <div class="doc-title">INVENTÁRIO DE RISCOS OCUPACIONAIS</div>
-    <div class="doc-sub">Programa de Gerenciamento de Riscos · NR-1 · SYNTHESIS Psicologia e Consultoria Organizacional</div>
+    <div class="doc-sub">Programa de Gerenciamento de Riscos (PGR) · NR-1 · SYNTHESIS Psicologia e Consultoria Organizacional</div>
     ${docIdBlock(aplicacaoAtual)}
+
     <div class="doc-section"><div class="doc-section-title">1. Objetivo</div>
-      <p class="doc-text">Este Inventário integra o Sistema de Gerenciamento de Riscos Ocupacionais (GRO), conforme NR-1, constituindo parte essencial do PGR. Objetivo: identificar, avaliar, classificar e priorizar os riscos ocupacionais, subsidiando decisões e medidas de prevenção e controle.</p></div>
-    <div class="doc-section"><div class="doc-section-title">2. Enquadramento Legal</div>
-      <p class="doc-text">Atende ao capítulo 1.5 da NR-1, à Portaria MTE nº 1.419/2024, à ISO 45001 e à ISO 45003. O inventário consolida identificação de perigos, avaliação de riscos e medidas de controle — documentos mínimos obrigatórios do PGR.</p></div>
-    <div class="doc-section"><div class="doc-section-title">3. Metodologia e Critérios</div>
-      <p class="doc-text">Avaliação por meio da Metodologia SYNTHESIS de Avaliação de Riscos (MSAR): dados quantitativos (DRPS, escala Likert), qualitativos (entrevistas setoriais) e indicadores organizacionais. Probabilidade: Baixa / Média / Alta. Gravidade/Severidade: Baixa / Média / Alta. Nível de risco: Probabilidade × Gravidade (matriz NR-1 / ISO 45001).</p></div>
-    <div class="doc-section"><div class="doc-section-title">4. Inventário de Riscos Ocupacionais</div>${tabelaHtml}</div>
-    <div class="doc-section"><div class="doc-section-title">5. Monitoramento e Controle</div>
-      <p class="doc-text">Os riscos identificados devem ser acompanhados continuamente. Recomenda-se revisão periódica semestral ou quando ocorrerem mudanças organizacionais significativas.</p></div>
-    <div class="doc-section"><div class="doc-section-title">6. Participação dos Trabalhadores</div>
-      <p class="doc-text">Garantida conforme NR-1: aplicação do DRPS; coleta de percepções; entrevistas setoriais; análise de indicadores de saúde e segurança.</p></div>
+      <p class="doc-text">O presente Inventário de Riscos Ocupacionais constitui documento técnico integrante do Programa de Gerenciamento de Riscos (PGR) da organização, elaborado em conformidade com as exigências do Gerenciamento de Riscos Ocupacionais (GRO) estabelecido pela Norma Regulamentadora nº 1 (NR-1).</p>
+      <p class="doc-text" style="margin-top:8px">Tem por finalidade registrar, de forma sistemática e rastreável, os perigos e fatores de risco psicossociais identificados nos ambientes e processos de trabalho da organização, bem como as respectivas avaliações de probabilidade e gravidade, medidas de controle existentes e propostas de intervenção, com definição de responsáveis, prazos e prioridades.</p>
+      <p class="doc-text" style="margin-top:8px">Este documento possui caráter oficial, devendo ser preservado pela organização pelo prazo mínimo estabelecido pela legislação vigente, servindo como instrumento de comprovação de conformidade legal, de rastreabilidade das ações preventivas adotadas e de evidência do cumprimento das obrigações do empregador em matéria de saúde e segurança ocupacional.</p>
+    </div>
+
+    <div class="doc-section"><div class="doc-section-title">2. Enquadramento Legal e Normativo</div>
+      <p class="doc-text" style="margin-bottom:8px">Este Inventário de Riscos Ocupacionais foi elaborado em atendimento às seguintes bases legais e normativas:</p>
+      <ul class="doc-list">
+        <li><strong>NR-1 (Norma Regulamentadora nº 1)</strong> — Disposições Gerais e Gerenciamento de Riscos Ocupacionais (GRO), especialmente item 1.5, que estabelece a obrigatoriedade de identificação de perigos, avaliação e controle de riscos ocupacionais, com elaboração e manutenção do PGR.</li>
+        <li><strong>Portaria MTE nº 1.419/2024</strong> — Inclui os fatores de risco psicossociais relacionados ao trabalho no escopo de gerenciamento da NR-1, tornando obrigatória sua identificação, avaliação e controle no PGR.</li>
+        <li><strong>ISO 45001:2018</strong> — Sistema de Gestão de Segurança e Saúde Ocupacional: fornece os princípios e requisitos de sistema de gestão que embasam a estrutura metodológica adotada.</li>
+        <li><strong>ISO 45003:2021</strong> — Diretrizes para gestão de riscos psicossociais no trabalho: referência técnica internacional para identificação, avaliação e controle de fatores de risco psicossociais.</li>
+        <li><strong>Código de Ética Profissional do Psicólogo (CFP)</strong> — Fundamenta os princípios éticos aplicados na coleta, tratamento e uso dos dados dos trabalhadores.</li>
+      </ul>
+      <p class="doc-text" style="margin-top:8px"><strong>Atenção:</strong> Este inventário integra o PGR e deve ser mantido atualizado, disponibilizado à fiscalização do trabalho quando solicitado e revisado sempre que ocorrerem mudanças nas condições de trabalho, processos ou organização que possam alterar a natureza ou o nível dos riscos identificados.</p>
+    </div>
+
+    <div class="doc-section"><div class="doc-section-title">3. Metodologia de Identificação e Avaliação dos Riscos</div>
+      <p class="doc-text" style="margin-bottom:8px">A identificação e avaliação dos riscos psicossociais foi realizada por meio da <strong>Metodologia SYNTHESIS de Avaliação de Riscos (MSAR)</strong>, que integra múltiplas fontes de dados para garantir consistência técnica, rastreabilidade e conformidade com as exigências normativas:</p>
+      <ul class="doc-list">
+        <li><strong>Dados quantitativos:</strong> aplicação do Diagnóstico de Riscos Psicossociais (DRPS) — instrumento estruturado com 50 questões em escala Likert (0 a 4), organizado em 13 tópicos de risco, com análise estatística por setor e índices de confiabilidade das respostas (DAQ, IDT, ICR).</li>
+        <li><strong>Dados qualitativos:</strong> entrevistas setoriais, observação técnica do ambiente organizacional e análise das dinâmicas de trabalho pela psicóloga responsável.</li>
+        <li><strong>Indicadores organizacionais:</strong> absenteísmo, turnover, afastamentos médicos, queixas formais e informais e indicadores de clima organizacional.</li>
+        <li><strong>Análise técnica integrada:</strong> cruzamento de todas as fontes de dados por profissional habilitado, considerando coerência entre fontes, contexto organizacional e histórico da empresa.</li>
+      </ul>
+      <p class="doc-text" style="margin-top:8px"><strong>Critérios de classificação da Gravidade</strong> (média dos escores corrigidos por tópico, escala 0–4):</p>
+      <ul class="doc-list">
+        <li>Baixa: média de 0,0 a 1,66 — risco de baixa expressão, compatível com monitoramento contínuo.</li>
+        <li>Média: média de 1,67 a 2,32 — risco moderado, requer planejamento de ações preventivas.</li>
+        <li>Alta: média acima de 2,32 — risco elevado, requer intervenção estruturada e prioritária.</li>
+      </ul>
+      <p class="doc-text" style="margin-top:8px"><strong>Critérios de classificação da Probabilidade</strong> (avaliação qualitativa pela psicóloga responsável, considerando frequência, histórico e contexto):</p>
+      <ul class="doc-list">
+        <li>Baixa — ocorrência rara ou sem histórico relevante.</li>
+        <li>Média — ocorrência recorrente ou moderada, com histórico identificado.</li>
+        <li>Alta — ocorrência frequente, contínua ou com histórico consolidado.</li>
+      </ul>
+      <p class="doc-text" style="margin-top:8px"><strong>Nível de Risco:</strong> determinado pelo cruzamento entre Probabilidade e Gravidade na Matriz de Risco (conforme NR-1 / ISO 45001), resultando em: Baixo, Médio, Alto ou Crítico. Riscos classificados como Alto ou Crítico exigem intervenção imediata ou prioritária.</p>
+      <p class="doc-text" style="margin-top:8px"><strong>Rastreabilidade:</strong> cada risco registrado neste inventário possui origem identificável no DRPS e na AEP Psicossocial, garantindo a cadeia de evidências exigida pela NR-1.</p>
+    </div>
+
+    <div class="doc-section"><div class="doc-section-title">4. Inventário de Riscos Ocupacionais</div>
+      <p class="doc-text" style="margin-bottom:12px">A tabela a seguir apresenta os riscos psicossociais identificados, avaliados e classificados conforme a metodologia descrita. As colunas <strong>Medidas Existentes</strong> registram os controles já implantados pela organização; as colunas <strong>Medidas Propostas</strong> indicam as ações recomendadas para eliminação, redução ou controle dos riscos, com definição de responsável, prazo e prioridade.</p>
+      <p class="doc-text" style="margin-bottom:12px;color:var(--texto-mid);font-style:italic;font-size:12px">Este inventário é alimentado diretamente pelos dados inseridos na aba Análise e Avaliação. Qualquer alteração nas fontes geradoras, medidas existentes ou avaliações de probabilidade reflete automaticamente neste documento.</p>
+      ${tabelaHtml}
+    </div>
+
+    <div class="doc-section"><div class="doc-section-title">5. Monitoramento, Revisão e Melhoria Contínua</div>
+      <p class="doc-text" style="margin-bottom:8px">O gerenciamento dos riscos identificados neste inventário deve seguir o ciclo de melhoria contínua (PDCA), observando as seguintes diretrizes:</p>
+      <ul class="doc-list">
+        <li><strong>Monitoramento contínuo:</strong> acompanhamento periódico dos indicadores organizacionais (absenteísmo, afastamentos, queixas) e da efetividade das medidas de controle implantadas.</li>
+        <li><strong>Revisão ordinária:</strong> mínimo semestral, com reavaliação dos escores de gravidade e atualização do inventário conforme evolução dos riscos.</li>
+        <li><strong>Revisão extraordinária:</strong> obrigatória sempre que ocorrerem mudanças organizacionais significativas — reestruturações, alterações de processo, mudanças de liderança, eventos críticos ou surtos de afastamentos.</li>
+        <li><strong>Atualização do PGR:</strong> este inventário deve ser revisado em conjunto com os demais documentos do PGR, assegurando a coerência e atualidade do programa.</li>
+        <li><strong>Registro de evidências:</strong> todas as revisões, ações realizadas e resultados obtidos devem ser documentados e arquivados, compondo o histórico de gestão de riscos da organização.</li>
+      </ul>
+    </div>
+
+    <div class="doc-section"><div class="doc-section-title">6. Participação dos Trabalhadores e Caráter dos Dados</div>
+      <p class="doc-text" style="margin-bottom:8px">A participação dos trabalhadores na identificação dos riscos foi assegurada conforme exigência da NR-1, por meio de:</p>
+      <ul class="doc-list">
+        <li>Aplicação do instrumento DRPS — respondido voluntária e anonimamente pelos colaboradores de cada setor.</li>
+        <li>Entrevistas setoriais conduzidas pela psicóloga responsável, com garantia de sigilo.</li>
+        <li>Análise de manifestações registradas no Canal de Escuta, quando disponível.</li>
+        <li>Análise de indicadores internos (afastamentos, queixas, rotatividade) fornecidos pela organização.</li>
+      </ul>
+      <p class="doc-text" style="margin-top:8px"><strong>Caráter dos dados:</strong> os resultados apresentados neste inventário têm natureza <strong>organizacional e preventiva</strong>. Os dados coletados não permitem identificação individual de trabalhadores, não configuram diagnóstico clínico ou psicopatológico e não podem ser utilizados para fins disciplinares, punitivos ou de qualquer forma discriminatória — sob pena de violação ao Código de Ética Profissional do Psicólogo e à legislação de proteção de dados (LGPD).</p>
+      <p class="doc-text" style="margin-top:8px"><strong>Responsabilidade pela implementação:</strong> cabe à gestão da organização a responsabilidade pela implementação, acompanhamento e comprovação das medidas de controle indicadas neste inventário, nos prazos estabelecidos.</p>
+    </div>
+
     ${assinatura()}
   </div></div>`;
 }
