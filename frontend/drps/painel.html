@@ -473,6 +473,36 @@ tbody tr:last-child td { border-bottom: 0; }
 .btn-aprovar { background:#2980B9; color:#fff; border-color:#2980B9; }
 .btn-aprovar:hover { background:#1a6799; }
 .btn-aprovado { background:var(--dourado); color:var(--azul); border-color:var(--dourado); cursor:not-allowed; opacity:0.9; font-weight:700; }
+
+/* ── DROPDOWN PLANOS ─────────────────────────────────────────── */
+.plano-dd-wrap { position:relative; display:inline-block; }
+.plano-dd-menu {
+  display:none; position:absolute; top:calc(100% + 4px); right:0; z-index:60;
+  background:var(--branco); border:1px solid var(--cinza-brd); border-radius:10px;
+  box-shadow:0 8px 28px rgba(0,0,0,0.14); min-width:300px; max-height:340px;
+  overflow-y:auto; padding:4px 0;
+}
+.plano-dd-menu.dd-left { right:auto; left:0; }
+.plano-dd-cat {
+  font-size:10px; font-weight:700; text-transform:uppercase; letter-spacing:0.07em;
+  color:var(--texto-lt); padding:10px 14px 4px; background:var(--cinza);
+  border-top:1px solid var(--cinza-brd); margin-top:2px;
+}
+.plano-dd-cat:first-child { border-top:none; margin-top:0; }
+.plano-dd-item {
+  padding:9px 14px; font-size:13px; cursor:pointer; color:var(--texto);
+  display:flex; align-items:flex-start; gap:8px; line-height:1.4;
+  border-bottom:1px solid rgba(0,0,0,0.04);
+}
+.plano-dd-item:last-child { border-bottom:none; }
+.plano-dd-item:hover { background:var(--azul-light); color:var(--azul); }
+.plano-dd-item span { flex:1; }
+.dd-implantar { color:var(--sens); }
+.dd-implantar:hover { background:var(--sens-bg); color:var(--sens); }
+.dd-revisar { color:var(--warn); }
+.dd-revisar:hover { background:var(--warn-bg); color:var(--warn); }
+.plano-dd-empty { padding:14px; font-size:12.5px; color:var(--texto-lt); text-align:center; font-style:italic; }
+/* ─────────────────────────────────────────────────────────────── */
 .intelig-acao-nome { display:inline-block; font-size:11px; font-weight:700; color:var(--azul); background:var(--dourado-lt); padding:2px 9px; border-radius:5px; margin-bottom:10px; letter-spacing:0.02em; }
 @media (max-width:720px) {
   .intelig-cols   { grid-template-columns:1fr; }
@@ -528,8 +558,7 @@ tbody tr:last-child td { border-bottom: 0; }
 
     <div class="painel-tabs">
       <button class="painel-tab active" data-tab="resultados">📊 Resultados</button>
-      <button class="painel-tab" data-tab="avaliacao">✏️ Avaliação</button>
-      <button class="painel-tab" data-tab="controles">🛡️ Controles</button>
+      <button class="painel-tab" data-tab="qualitativa">📝 Qualitativa</button>
       <button class="painel-tab" data-tab="analise">📋 Análise e Avaliação</button>
       <button class="painel-tab" data-tab="planos">🎯 Planos de Ação</button>
       <button class="painel-tab" data-tab="matriz">⬛ Matriz de Risco</button>
@@ -588,8 +617,8 @@ tbody tr:last-child td { border-bottom: 0; }
       </section>
     </div>
 
-    <!-- TAB: AVALIAÇÃO -->
-    <div id="tab-avaliacao" class="tab-pane">
+    <!-- TAB: QUALITATIVA (Avaliação + Controles) -->
+    <div id="tab-qualitativa" class="tab-pane">
       <section class="section">
         <h3>Avaliação Qualitativa de Probabilidade</h3>
         <div class="desc">Selecione o setor e clique em <strong>Avaliar</strong> para preencher os critérios de probabilidade de cada tópico. Classificação final: Baixa (1) · Média (2) · Alta (3).</div>
@@ -619,11 +648,7 @@ tbody tr:last-child td { border-bottom: 0; }
           <div class="empty-state">Selecione um setor para ver os tópicos.</div>
         </div>
       </section>
-    </div>
-
-    <!-- TAB: CONTROLES -->
-    <div id="tab-controles" class="tab-pane">
-      <section class="section">
+      <section class="section" style="margin-top:0">
         <h3>Controles e Processos Implantados</h3>
         <div class="desc">Marque os controles já implantados pela empresa. Salvo automaticamente ao marcar/desmarcar.</div>
         <div id="controles-wrap"></div>
@@ -664,8 +689,20 @@ tbody tr:last-child td { border-bottom: 0; }
             <h3>Planos de Ação</h3>
             <div class="desc" style="margin-bottom:0">Ações corretivas e preventivas baseadas nos riscos identificados.</div>
           </div>
-          <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
             <button class="btn-sm btn-ghost-sm" id="btn-gerar-sugestoes">⚡ Gerar sugestões</button>
+            <div class="plano-dd-wrap">
+              <button class="btn-sm btn-ghost-sm" onclick="toggleDropdownPlano('dd-programas')">🧠 Prog. Psicológicos ▾</button>
+              <div id="dd-programas" class="plano-dd-menu dd-left"></div>
+            </div>
+            <div class="plano-dd-wrap">
+              <button class="btn-sm btn-ghost-sm" onclick="toggleDropdownPlano('dd-org')">🏢 Ações Org. ▾</button>
+              <div id="dd-org" class="plano-dd-menu dd-left"></div>
+            </div>
+            <div class="plano-dd-wrap">
+              <button class="btn-sm btn-ghost-sm" onclick="toggleDropdownPlano('dd-controles-dd')">🛡️ Controles ▾</button>
+              <div id="dd-controles-dd" class="plano-dd-menu"></div>
+            </div>
             <button class="btn-sm btn-primary-sm" id="btn-novo-plano">+ Novo plano</button>
           </div>
         </div>
@@ -1194,7 +1231,8 @@ let planosLista  = [];
 let caracterizacoesMap = {}; // setorId → row de drps.caracterizacoes_setor
 let _caractTimer = null;
 let inteligenciaLista = []; // cache das recomendações de fn_recomendacoes_inteligentes
-let acoesMap = {};           // topico_id → { preventiva: row, interventiva: row }
+let acoesMap  = {};          // topico_id → { preventiva: [], interventiva: [] }
+let acoesBase = [];          // catálogo global de acoes_sugeridas (programas + ações org.)
 
 // ============================================================
 //  UTILITÁRIOS
@@ -1258,8 +1296,7 @@ function computeGravidade() {
       document.querySelectorAll('.tab-pane').forEach(p=>p.classList.remove('active'));
       tab.classList.add('active');
       document.getElementById('tab-'+tab.dataset.tab).classList.add('active');
-      if (tab.dataset.tab === 'avaliacao')  renderAvaliacao();
-      if (tab.dataset.tab === 'controles')  renderControles();
+      if (tab.dataset.tab === 'qualitativa') { renderAvaliacao(); renderControles(); }
       if (tab.dataset.tab === 'analise')    renderAnalise();
       if (tab.dataset.tab === 'planos')     renderPlanos();
       if (tab.dataset.tab === 'matriz')     renderMatriz();
@@ -1269,13 +1306,15 @@ function computeGravidade() {
   });
 
   // Instrumento
-  const [topResp, qResp] = await Promise.all([
+  const [topResp, qResp, acoesBaseResp] = await Promise.all([
     sb.schema('drps').from('topicos').select('id,codigo,nome,ordem').eq('versao_instrumento',1).eq('ativo',true).order('ordem'),
-    sb.schema('drps').from('questoes').select('id,codigo,topico_id,logica,texto,ordem_topico').eq('versao_instrumento',1).eq('ativo',true).order('ordem_topico')
+    sb.schema('drps').from('questoes').select('id,codigo,topico_id,logica,texto,ordem_topico').eq('versao_instrumento',1).eq('ativo',true).order('ordem_topico'),
+    sb.schema('drps').from('acoes_sugeridas').select('id,topico_id,tipo,nome,codigo,programas,acoes_organizacionais,sugestao_implantacao,indicadores')
   ]);
   if (topResp.error||qResp.error) { alert('Erro ao carregar instrumento.'); return; }
-  topicos = topResp.data || [];
-  questoes = qResp.data || [];
+  topicos   = topResp.data || [];
+  questoes  = qResp.data  || [];
+  acoesBase = acoesBaseResp.data || [];
 
   // Aplicações
   const { data: apls, error: errApls } = await sb.schema('drps').from('aplicacoes')
@@ -1389,6 +1428,62 @@ function computeGravidade() {
   document.getElementById('intelig-filtro-rec').addEventListener('change', renderInteligencia);
   document.getElementById('intelig-filtro-tipo').addEventListener('change', renderInteligencia);
 })();
+
+// ============================================================
+//  DROPDOWNS — PLANOS DE AÇÃO
+// ============================================================
+function toggleDropdownPlano(id) {
+  const dd = document.getElementById(id);
+  const isOpen = dd.style.display === 'block';
+  document.querySelectorAll('.plano-dd-menu').forEach(m => m.style.display = 'none');
+  if (!isOpen) { populateDropdownPlano(id); dd.style.display = 'block'; }
+}
+
+function populateDropdownPlano(id) {
+  const dd = document.getElementById(id);
+  if (id === 'dd-programas') {
+    const progs = [...new Set(
+      acoesBase.flatMap(a => Array.isArray(a.programas) ? a.programas : [])
+    )].sort();
+    dd.innerHTML = progs.length
+      ? progs.map(p => `<div class="plano-dd-item" data-titulo="${escapeHtml(p)}" onclick="selecionarItemPlano(this)"><span>🧠 ${escapeHtml(p)}</span></div>`).join('')
+      : '<div class="plano-dd-empty">Nenhum programa disponível</div>';
+  } else if (id === 'dd-org') {
+    const acoes = [...new Set(
+      acoesBase.flatMap(a => Array.isArray(a.acoes_organizacionais) ? a.acoes_organizacionais : [])
+    )].sort();
+    dd.innerHTML = acoes.length
+      ? acoes.map(a => `<div class="plano-dd-item" data-titulo="${escapeHtml(a)}" onclick="selecionarItemPlano(this)"><span>🏢 ${escapeHtml(a)}</span></div>`).join('')
+      : '<div class="plano-dd-empty">Nenhuma ação disponível</div>';
+  } else if (id === 'dd-controles-dd') {
+    let html = '';
+    CONTROLES_CATALOGO.forEach(cat => {
+      html += `<div class="plano-dd-cat">${escapeHtml(cat.categoria)}</div>`;
+      cat.controles.forEach(c => {
+        const impl = controlesSet.has(c.id);
+        const acao = impl ? 'Revisar' : 'Implantar';
+        const cls  = impl ? 'dd-revisar' : 'dd-implantar';
+        const icon = impl ? '🔄' : '⬆️';
+        const titulo = `${acao}: ${c.label}`;
+        html += `<div class="plano-dd-item ${cls}" data-titulo="${escapeHtml(titulo)}" onclick="selecionarItemPlano(this)">
+          <span>${icon} <strong>${acao}:</strong> ${escapeHtml(c.label)}</span>
+        </div>`;
+      });
+    });
+    dd.innerHTML = html;
+  }
+}
+
+function selecionarItemPlano(el) {
+  document.querySelectorAll('.plano-dd-menu').forEach(m => m.style.display = 'none');
+  abrirModalPlano(null, { titulo: el.dataset.titulo });
+}
+
+document.addEventListener('click', e => {
+  if (!e.target.closest('.plano-dd-wrap')) {
+    document.querySelectorAll('.plano-dd-menu').forEach(m => m.style.display = 'none');
+  }
+});
 
 // ============================================================
 //  CARREGAR PAINEL
@@ -2405,15 +2500,15 @@ async function criarPlanosSelecionados() {
   finally { btn.disabled=false; btn.textContent='Criar planos selecionados'; }
 }
 
-function abrirModalPlano(id) {
+function abrirModalPlano(id, prefill = null) {
   const plano = id ? planosLista.find(p=>p.id===id) : null;
   document.getElementById('modal-plano-titulo').textContent = plano ? 'Editar plano' : 'Novo plano de ação';
-  document.getElementById('plano-id').value       = plano?.id || '';
-  document.getElementById('plano-titulo').value   = plano?.titulo || '';
+  document.getElementById('plano-id').value          = plano?.id || '';
+  document.getElementById('plano-titulo').value      = prefill?.titulo || plano?.titulo || '';
   document.getElementById('plano-responsavel').value = plano?.responsavel_nome || '';
-  document.getElementById('plano-prazo').value    = plano?.prazo || '';
-  document.getElementById('plano-descricao').value= plano?.descricao || '';
-  document.getElementById('plano-prioridade').value = String(plano?.prioridade || 2);
+  document.getElementById('plano-prazo').value       = plano?.prazo || '';
+  document.getElementById('plano-descricao').value   = prefill?.descricao || plano?.descricao || '';
+  document.getElementById('plano-prioridade').value  = String(plano?.prioridade || 2);
   document.getElementById('field-plano-status').style.display = plano ? 'block' : 'none';
   if (plano) document.getElementById('plano-status').value = plano.status;
 
