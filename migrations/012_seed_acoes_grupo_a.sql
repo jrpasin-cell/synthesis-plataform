@@ -2,7 +2,7 @@
 --  SYNTHESIS Platform — Migration 012: Seed Ações Grupo A
 --
 --  Incorpora 13 ações validadas ao banco de inteligência organizacional.
---  Fonte: Felipe Maronesi — Grupo A validado
+--  Fonte: boas práticas de segurança emocional e psicologia organizacional
 --
 --  Estrutura:
 --  1. Adiciona colunas nome e codigo em drps.acoes_sugeridas
