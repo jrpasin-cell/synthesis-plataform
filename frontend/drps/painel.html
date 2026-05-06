@@ -2518,6 +2518,24 @@ function nivelInvCls(label) {
   return { 'Baixo':'inv-nivel-baixo','Médio':'inv-nivel-medio','Alto':'inv-nivel-alto','Crítico':'inv-nivel-critico' }[label] || '';
 }
 
+function buildCenarioExposicao(crit) {
+  if (!crit) return '—';
+  const reg = crit.freq_regularidade;
+  const dur = crit.freq_duracao;
+  const alc = crit.freq_alcance;
+  if (!reg && !dur) return '—';
+  const alcMap = {
+    'Individual (afeta trabalhadores isolados)': 'individual',
+    'Setorial (afeta um setor específico)': 'setorial',
+    'Organizacional (afeta múltiplos setores ou toda a empresa)': 'organizacional'
+  };
+  const partes = [];
+  if (reg) partes.push(reg.toLowerCase());
+  if (dur) partes.push(`com duração de ${dur.toLowerCase()}`);
+  if (alc) partes.push(`com alcance ${alcMap[alc] || alc.toLowerCase()}`);
+  return `Conforme AEP, a exposição ocorre de forma ${partes.join(', ')}.`;
+}
+
 function buildInventarioRows() {
   const gravMap = computeGravidade();
   const rows = [];
@@ -2545,7 +2563,8 @@ function buildInventarioRows() {
         fonte: getFonteEditada(t.codigo),
         atividade: getCaractAtividades(setor.id) || setor.funcoes || '[Descrever as atividades efetivamente realizadas pelos trabalhadores do setor]',
         grupo: setor.nome + (setor.funcoes ? ' — ' + setor.funcoes : ''),
-        consequencia: AGRAVOS_SAUDE[t.codigo] || '—',
+        agravos: AGRAVOS_SAUDE[t.codigo] || '—',
+        cenarioExposicao: buildCenarioExposicao(aval?.respostas_criterios),
         medidasExistentes,
         prob: prob ? ['','Baixa','Média','Alta'][prob] : '—',
         sev:  sev  ? ['','Baixa','Média','Alta'][sev]  : '—',
@@ -2589,8 +2608,8 @@ function renderInventarioDoc() {
     ? '<p class="doc-text" style="color:var(--texto-lt);font-style:italic">Complete a etapa de Avaliação de Probabilidade para popular o inventário.</p>'
     : `<div class="inv-table-wrap"><table class="inv-table"><thead><tr>
         <th>Nº</th><th>Tipo</th><th>Perigo / Fator</th><th>Fonte Geradora</th>
-        <th>Atividade</th><th>Grupo Exposto</th><th>Consequência</th>
-        <th>Medidas Existentes</th><th>Prob.</th><th>Grav.</th><th>Nível</th>
+        <th>Atividade</th><th>Grupo Exposto</th><th>Agravos à Saúde</th>
+        <th>Cenário de Exposição</th><th>Medidas Existentes</th><th>Prob.</th><th>Grav.</th><th>Nível</th>
         <th>Medida Proposta</th><th>Responsável</th><th>Prazo</th><th>Status</th><th>Prioridade</th>
       </tr></thead><tbody>
       ${rows.map(r=>`<tr>
@@ -2600,7 +2619,8 @@ function renderInventarioDoc() {
         <td style="font-size:11px;max-width:160px">${escapeHtml(r.fonte)}</td>
         <td>${escapeHtml(r.atividade)}</td>
         <td>${escapeHtml(r.grupo)}</td>
-        <td style="font-size:11px;max-width:140px">${escapeHtml(r.consequencia)}</td>
+        <td style="font-size:11px;max-width:140px">${escapeHtml(r.agravos)}</td>
+        <td style="font-size:11px;max-width:160px;font-style:italic">${escapeHtml(r.cenarioExposicao)}</td>
         <td style="font-size:11px;max-width:140px">${escapeHtml(r.medidasExistentes)}</td>
         <td style="text-align:center">${escapeHtml(r.prob)}</td>
         <td style="text-align:center">${escapeHtml(r.sev)}</td>
