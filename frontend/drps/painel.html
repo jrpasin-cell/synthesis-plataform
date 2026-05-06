@@ -472,6 +472,8 @@ tbody tr:last-child td { border-bottom: 0; }
 .intelig-section-actions { display:flex; gap:8px; justify-content:flex-end; padding-top:12px; border-top:1px dashed var(--cinza-brd); margin-top:4px; flex-wrap:wrap; }
 .btn-aprovar { background:#2980B9; color:#fff; border-color:#2980B9; }
 .btn-aprovar:hover { background:#1a6799; }
+.btn-aprovado { background:var(--dourado); color:var(--azul); border-color:var(--dourado); cursor:not-allowed; opacity:0.9; font-weight:700; }
+.intelig-acao-nome { display:inline-block; font-size:11px; font-weight:700; color:var(--azul); background:var(--dourado-lt); padding:2px 9px; border-radius:5px; margin-bottom:10px; letter-spacing:0.02em; }
 @media (max-width:720px) {
   .intelig-cols   { grid-template-columns:1fr; }
   .intelig-resumo { grid-template-columns:1fr 1fr; }
@@ -1455,16 +1457,28 @@ async function carregarInteligencia() {
     const [rpcResp, acoesResp] = await Promise.all([
       sb.schema('drps').rpc('fn_recomendacoes_inteligentes', { p_aplicacao_id: aplicacaoAtual.id }),
       sb.schema('drps').from('acoes_sugeridas')
-        .select('id,topico_id,tipo,nivel_risco,programas,acoes_organizacionais,sugestao_implantacao,indicadores')
+        .select('id,topico_id,tipo,nivel_risco,nome,codigo,programas,acoes_organizacionais,sugestao_implantacao,indicadores')
+        .order('nome')
     ]);
     if (rpcResp.error) throw rpcResp.error;
 
     inteligenciaLista = rpcResp.data || [];
     acoesMap = {};
     (acoesResp.data || []).forEach(a => {
-      if (!acoesMap[a.topico_id]) acoesMap[a.topico_id] = {};
-      acoesMap[a.topico_id][a.tipo] = a;
+      if (!acoesMap[a.topico_id]) acoesMap[a.topico_id] = { preventiva: [], interventiva: [] };
+      const tipo = a.tipo === 'preventiva' ? 'preventiva' : 'interventiva';
+      acoesMap[a.topico_id][tipo].push(a);
     });
+    // geral primeiro, depois Grupo A por código numérico
+    for (const tid of Object.keys(acoesMap)) {
+      for (const tipo of ['preventiva','interventiva']) {
+        acoesMap[tid][tipo].sort((a,b) => {
+          if (a.nome === 'geral') return -1;
+          if (b.nome === 'geral') return 1;
+          return parseInt(a.codigo||'999') - parseInt(b.codigo||'999');
+        });
+      }
+    }
     renderInteligResumo();
     renderInteligencia();
   } catch(err) {
@@ -1509,9 +1523,9 @@ function renderInteligencia() {
 }
 
 function renderInteligCard(rec, filtroTipo) {
-  const acoes = acoesMap[rec.topico_id] || {};
-  const prev  = acoes['preventiva'];
-  const intv  = acoes['interventiva'];
+  const acoes    = acoesMap[rec.topico_id] || { preventiva: [], interventiva: [] };
+  const prevList = acoes.preventiva  || [];
+  const intvList = acoes.interventiva || [];
   const badgeCls = { implantar:'intelig-implantar', melhorar:'intelig-melhorar', manter:'intelig-manter' }[rec.recomendacao] || 'intelig-manter';
   const badgeLbl = { implantar:'IMPLANTAR', melhorar:'MELHORAR', manter:'MANTER' }[rec.recomendacao] || 'MANTER';
   const cob = Number(rec.cobertura_pct) || 0;
@@ -1519,12 +1533,14 @@ function renderInteligCard(rec, filtroTipo) {
   const showPrev = filtroTipo !== 'interventiva';
   const showIntv = filtroTipo !== 'preventiva';
   const prio = rec.nivel_risco >= 3 ? 1 : rec.nivel_risco === 2 ? 2 : 3;
+  const totalAcoes = (showPrev ? prevList.length : 0) + (showIntv ? intvList.length : 0);
   return `
 <div class="intelig-card">
   <div class="intelig-card-header">
     <div class="intelig-card-top">
       <span class="intelig-badge ${badgeCls}">${badgeLbl}</span>
       <span class="intelig-nivel-label">Risco ${escapeHtml(rec.nivel_label)}</span>
+      <span style="font-size:11px;color:var(--texto-lt);margin-left:auto">${totalAcoes} ação${totalAcoes!==1?'ões':''} disponíve${totalAcoes!==1?'is':'l'}</span>
     </div>
     <div class="intelig-card-titulo">
       <span class="intelig-topico-cod">${escapeHtml(rec.topico_codigo)}</span>
@@ -1538,27 +1554,30 @@ function renderInteligCard(rec, filtroTipo) {
     <span style="font-size:11.5px;font-weight:600;color:var(--texto-mid);white-space:nowrap">${cob}%</span>
   </div>
   <div>
-    ${showPrev && prev ? renderAcaoSection(rec, prev, 'preventiva', prio) : ''}
-    ${showIntv && intv ? renderAcaoSection(rec, intv, 'interventiva', prio) : ''}
+    ${showPrev ? prevList.map(a => renderAcaoSection(rec, a, 'preventiva', prio)).join('') : ''}
+    ${showIntv ? intvList.map(a => renderAcaoSection(rec, a, 'interventiva', prio)).join('') : ''}
   </div>
 </div>`;
 }
 
 function renderAcaoSection(rec, acao, tipo, prio) {
-  const programas  = Array.isArray(acao.programas)              ? acao.programas              : [];
-  const acOrg      = Array.isArray(acao.acoes_organizacionais)  ? acao.acoes_organizacionais  : [];
-  const indicadores = Array.isArray(acao.indicadores)           ? acao.indicadores            : [];
-  const tipoLbl = tipo === 'preventiva' ? 'PREVENTIVA' : 'INTERVENTIVA';
-  const tipoCls = tipo === 'preventiva' ? 'intelig-tipo-prev' : 'intelig-tipo-intv';
+  const programas   = Array.isArray(acao.programas)             ? acao.programas             : [];
+  const acOrg       = Array.isArray(acao.acoes_organizacionais) ? acao.acoes_organizacionais : [];
+  const indicadores = Array.isArray(acao.indicadores)           ? acao.indicadores           : [];
+  const tipoLbl  = tipo === 'preventiva' ? 'PREVENTIVA' : 'INTERVENTIVA';
+  const tipoCls  = tipo === 'preventiva' ? 'intelig-tipo-prev' : 'intelig-tipo-intv';
   const nivelHint = tipo === 'preventiva' ? 'Indicado para Risco Baixo/Médio' : 'Indicado para Risco Alto/Crítico';
-  const tid = escapeHtml(rec.topico_id);
   const tipoSafe = escapeHtml(tipo);
+  const aid      = escapeHtml(acao.id);
+  const btnId    = `apr-${acao.id}`;
+  const nomeLabel = (acao.nome && acao.nome !== 'geral') ? escapeHtml(acao.nome) : null;
   return `
 <div class="intelig-section" data-tipo="${tipoSafe}">
   <div class="intelig-section-header">
     <span class="intelig-tipo-badge ${tipoCls}">${tipoLbl}</span>
     <span class="intelig-nivel-hint">${nivelHint}</span>
   </div>
+  ${nomeLabel ? `<div class="intelig-acao-nome">📋 ${nomeLabel}</div>` : ''}
   <div class="intelig-cols">
     ${programas.length ? `<div>
       <div class="intelig-sublabel">Programas</div>
@@ -1580,27 +1599,33 @@ function renderAcaoSection(rec, acao, tipo, prio) {
     </div>
   </div>` : ''}
   <div class="intelig-section-actions">
-    <button class="btn-sm btn-aprovar" onclick="aprovarAcao('${tid}','${tipoSafe}',${prio})">✓ Aprovar</button>
-    <button class="btn-sm btn-ghost-sm" onclick="ajustarAcao('${tid}','${tipoSafe}',${prio})">✏ Ajustar</button>
+    <button id="${btnId}" class="btn-sm btn-aprovar" onclick="aprovarAcao('${aid}',${prio},'${btnId}')">✓ Aprovar</button>
+    <button class="btn-sm btn-ghost-sm" onclick="ajustarAcao('${aid}',${prio})">✏ Ajustar</button>
   </div>
 </div>`;
 }
 
-async function aprovarAcao(topicoId, tipo, prio) {
+async function aprovarAcao(acaoId, prio, btnId) {
   if (!aplicacaoAtual) return;
-  const rec  = inteligenciaLista.find(r => r.topico_id === topicoId);
-  const acao = acoesMap[topicoId]?.[tipo];
-  if (!rec || !acao) { showToast('Dados não encontrados.', 'error'); return; }
-  const programas = Array.isArray(acao.programas) ? acao.programas : [];
-  const tituloBase = programas[0]
-    ? `${programas[0]} — ${rec.topico_nome}`
-    : `Ação ${tipo} — ${rec.topico_nome}`;
-  const titulo = tituloBase.substring(0, 200);
+  let acao = null, rec = null;
+  outer: for (const [tid, por] of Object.entries(acoesMap)) {
+    for (const tipo of ['preventiva','interventiva']) {
+      const found = (por[tipo]||[]).find(a => a.id === acaoId);
+      if (found) { acao = found; rec = inteligenciaLista.find(r => r.topico_id === tid); break outer; }
+    }
+  }
+  if (!rec || !acao) { showToast('Ação não encontrada.', 'error'); return; }
+  const btn = document.getElementById(btnId);
+  if (btn) { btn.disabled = true; btn.textContent = 'Aprovando…'; }
+  const nomeAcao = (acao.nome && acao.nome !== 'geral')
+    ? acao.nome
+    : (Array.isArray(acao.programas) && acao.programas[0]) || `Ação ${acao.tipo}`;
+  const titulo = `${nomeAcao} — ${rec.topico_nome}`.substring(0, 200);
   try {
     const { data, error } = await sb.schema('drps').from('planos_acao')
       .insert({
         aplicacao_id: aplicacaoAtual.id,
-        topico_id: topicoId,
+        topico_id: rec.topico_id,
         titulo,
         descricao: acao.sugestao_implantacao || null,
         prioridade: prio,
@@ -1610,29 +1635,41 @@ async function aprovarAcao(topicoId, tipo, prio) {
       .single();
     if (error) throw error;
     planosLista.unshift(data);
-    showToast(`Plano criado: "${titulo.substring(0,60)}${titulo.length>60?'…':''}"`);
+    showToast(`Plano criado: "${titulo.substring(0,55)}…"`);
+    if (btn) {
+      btn.textContent = '✓ Aprovado';
+      btn.className = 'btn-sm btn-aprovado';
+      btn.disabled = true;
+      btn.onclick = null;
+    }
   } catch(err) {
-    showToast('Erro ao criar plano: ' + (err.message || err.code), 'error');
+    showToast('Erro: ' + (err.message || err.code), 'error');
+    if (btn) { btn.disabled = false; btn.textContent = '✓ Aprovar'; }
   }
 }
 
-function ajustarAcao(topicoId, tipo, prio) {
-  const rec  = inteligenciaLista.find(r => r.topico_id === topicoId);
-  const acao = acoesMap[topicoId]?.[tipo];
-  if (!rec || !acao) { showToast('Dados não encontrados.', 'error'); return; }
-  const programas = Array.isArray(acao.programas) ? acao.programas : [];
-  const tituloBase = programas[0]
-    ? `${programas[0]} — ${rec.topico_nome}`
-    : `Ação ${tipo} — ${rec.topico_nome}`;
-  document.getElementById('ajuste-topico-id').value    = topicoId;
-  document.getElementById('ajuste-tipo').value         = tipo;
-  document.getElementById('ajuste-titulo').value       = tituloBase.substring(0, 200);
-  document.getElementById('ajuste-descricao').value    = acao.sugestao_implantacao || '';
-  document.getElementById('ajuste-prioridade').value   = prio;
-  document.getElementById('ajuste-responsavel').value  = '';
-  document.getElementById('ajuste-prazo').value        = '';
+function ajustarAcao(acaoId, prio) {
+  let acao = null, rec = null;
+  outer: for (const [tid, por] of Object.entries(acoesMap)) {
+    for (const tipo of ['preventiva','interventiva']) {
+      const found = (por[tipo]||[]).find(a => a.id === acaoId);
+      if (found) { acao = found; rec = inteligenciaLista.find(r => r.topico_id === tid); break outer; }
+    }
+  }
+  if (!rec || !acao) { showToast('Ação não encontrada.', 'error'); return; }
+  const nomeAcao = (acao.nome && acao.nome !== 'geral')
+    ? acao.nome
+    : (Array.isArray(acao.programas) && acao.programas[0]) || `Ação ${acao.tipo}`;
+  const tituloBase = `${nomeAcao} — ${rec.topico_nome}`;
+  document.getElementById('ajuste-topico-id').value   = rec.topico_id;
+  document.getElementById('ajuste-tipo').value        = acao.tipo;
+  document.getElementById('ajuste-titulo').value      = tituloBase.substring(0, 200);
+  document.getElementById('ajuste-descricao').value   = acao.sugestao_implantacao || '';
+  document.getElementById('ajuste-prioridade').value  = prio;
+  document.getElementById('ajuste-responsavel').value = '';
+  document.getElementById('ajuste-prazo').value       = '';
   document.getElementById('ajuste-modal-sub').textContent =
-    `${rec.topico_codigo} — ${rec.topico_nome} · Ação ${tipo === 'preventiva' ? 'Preventiva' : 'Interventiva'}`;
+    `${rec.topico_codigo} — ${rec.topico_nome} · ${acao.tipo === 'preventiva' ? 'Preventiva' : 'Interventiva'}${acao.nome && acao.nome !== 'geral' ? ' · ' + acao.nome : ''}`;
   document.getElementById('modal-ajuste-intel').classList.add('show');
   setTimeout(() => document.getElementById('ajuste-titulo').focus(), 80);
 }
