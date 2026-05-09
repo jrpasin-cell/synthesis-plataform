@@ -1889,16 +1889,6 @@ function renderConfiabilidade() {
 const LIKERT_LABELS_ESCORES = ['','Nunca','Raramente','Ocasionalmente','Frequentemente','Sempre'];
 const DIST_CORES = ['#2980B9','#27AE60','#F39C12','#E67E22','#C0392B'];
 
-// Classificação em 4 níveis (escala 0–4 — MSAR/DOCX)
-// Baixo 0–1,5 · Médio 1,6–2,5 · Alto 2,6–3,5 · Crítico > 3,5
-function gravClass(v) {
-  if (v == null) return null;
-  if (v >  3.5) return { label: 'Crítico', pill: 'bad',  bar: 'high' };
-  if (v >  2.5) return { label: 'Alto',    pill: 'warn', bar: 'mid'  };
-  if (v >  1.5) return { label: 'Médio',   pill: 'med',  bar: 'mid'  };
-  return               { label: 'Baixo',   pill: 'ok',   bar: 'low'  };
-}
-
 function renderEscores() {
   const wrap=document.getElementById('escores-wrap');
   if (!respostas.length){ wrap.innerHTML='<div class="empty-state">Sem respostas ainda.</div>'; return; }
@@ -2013,7 +2003,7 @@ function renderAvaliacao() {
     const key=`${t.id}::${setorId}`;
     const aval=avaliacoesMap[key]||{};
     const g=gravScores[t.id]?.[setorId];
-    const gCell=g!=null?`<span class="${g>=3.5?'pill bad':g>=2.5?'pill warn':'pill ok'}">${g.toFixed(2)}</span>`:'<span class="pill na">—</span>';
+    const gCell=g!=null?`<span class="pill ${gravClass3(g).pill}">${g.toFixed(2)}</span>`:'<span class="pill na">—</span>';
     const pCell=aval.classificacao?`<span class="pill p${aval.classificacao}">${PLAB[aval.classificacao]}</span>`:'<span class="pill na">Não avaliado</span>';
     html+=`<tr>
       <td><strong>${escapeHtml(t.codigo)}</strong><div style="font-size:11.5px;color:var(--texto-lt);margin-top:2px">${escapeHtml(t.nome)}</div></td>
@@ -2074,7 +2064,7 @@ function abrirModalAvaliacao(topicoId, setorId) {
 
   const gravEl=document.getElementById('aval-modal-grav');
   if (g!=null) {
-    const cls=g>=3.5?'bad':g>=2.5?'warn':'ok';
+    const cls=gravClass3(g).pill;
     gravEl.innerHTML=`Gravidade calculada pelo DRPS: <span class="pill ${cls}">${g.toFixed(2)}</span>`;
   } else {
     gravEl.innerHTML='Gravidade calculada: <span class="pill na">sem respostas neste setor</span>';
@@ -2384,27 +2374,12 @@ function abrirModalSugestoes() {
     });
   });
 
-  // Fallback: sem avaliações → usa gravidade DRPS direto (≥2.5)
-  if (!riscos.length) {
-    topicos.forEach(t => {
-      setoresLista.forEach(s => {
-        const g = gs[t.id]?.[s.id];
-        if (g == null) return;
-        const res = g >= 3.5 ? 'Crítico' : g >= 2.5 ? 'Alto' : null;
-        if (res) riscos.push({ topico:t, setor:s, resultado:res, soGravidade:true });
-      });
-    });
-  }
-
   riscos.sort((a,b)=>(RESULTADO_ORDEM[b.resultado]||0)-(RESULTADO_ORDEM[a.resultado]||0));
 
   if (!riscos.length) {
-    lista.innerHTML = '<div class="empty-state">Nenhum risco identificado com gravidade significativa nas respostas coletadas.</div>';
+    lista.innerHTML = '<div class="empty-state">Nenhum risco identificado. Complete a aba <strong>Qualitativa</strong> para gerar a matriz de cruzamento Gravidade × Probabilidade.</div>';
   } else {
-    const temFallback = riscos.some(r=>r.soGravidade);
-    lista.innerHTML = temFallback
-      ? `<div style="background:var(--warn-bg);color:var(--warn);padding:8px 12px;border-radius:7px;font-size:12.5px;margin-bottom:14px">⚠ Sugestões baseadas apenas na gravidade calculada. Complete a aba <strong>Avaliação</strong> para refinar com probabilidade.</div>`
-      : '';
+    lista.innerHTML = '';
   }
 
   if (riscos.length) {
