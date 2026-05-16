@@ -453,6 +453,65 @@ tbody tr:last-child td { border-bottom: 0; }
   .metrics { grid-template-columns: repeat(2, 1fr); }
   .score-bar { width: 60px; }
 }
+
+/* ── AGENTES DE IA ──────────────────────────────────────────── */
+.agentes-header { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; margin-bottom:16px; flex-wrap:wrap; }
+.agentes-loading { padding:32px 18px; text-align:center; color:var(--texto-mid); font-size:13.5px; display:flex; align-items:center; justify-content:center; gap:10px; }
+.agentes-loading::before { content:''; display:inline-block; width:16px; height:16px; border:2px solid var(--cinza-brd); border-top-color:var(--azul); border-radius:50%; animation:spin 0.7s linear infinite; }
+.agentes-erro { padding:18px 20px; background:var(--sens-bg); border:1px solid #E57373; border-radius:10px; color:var(--sens); font-size:13px; }
+.agentes-meta { font-size:11px; color:var(--texto-lt); margin-bottom:16px; padding:6px 12px; background:var(--cinza); border-radius:6px; display:inline-block; }
+.agentes-card { background:var(--branco); border:1px solid var(--cinza-brd); border-radius:12px; padding:20px 22px; margin-bottom:12px; }
+.agentes-card-titulo { font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:0.07em; color:var(--azul); margin-bottom:12px; }
+.agentes-alerta { border-color:#E57373; background:var(--sens-bg); }
+.agentes-alerta .agentes-card-titulo { color:var(--sens); }
+.agentes-texto { font-size:13.5px; color:var(--texto-mid); line-height:1.7; margin-bottom:8px; }
+.agentes-texto:last-child { margin-bottom:0; }
+.agentes-campo { margin-bottom:14px; padding-bottom:14px; border-bottom:1px solid var(--cinza-brd); }
+.agentes-campo:last-child { border-bottom:none; padding-bottom:0; margin-bottom:0; }
+.agentes-campo strong { display:block; font-size:10.5px; text-transform:uppercase; letter-spacing:0.06em; color:var(--azul); margin-bottom:5px; }
+.agentes-campo p { font-size:13px; color:var(--texto-mid); line-height:1.65; }
+.agentes-campo ul { font-size:13px; color:var(--texto-mid); line-height:1.7; padding-left:18px; }
+.agentes-campo li { margin-bottom:2px; }
+.agentes-alerta-campo { background:var(--warn-bg); border:1px solid #F5A86B; border-radius:8px; padding:10px 14px; }
+.agentes-alerta-campo strong { color:var(--warn); }
+.topico-card { background:var(--branco); border:1px solid var(--cinza-brd); border-radius:12px; margin-bottom:10px; overflow:hidden; }
+.topico-card-header { display:flex; align-items:center; justify-content:space-between; padding:14px 18px; cursor:pointer; gap:10px; transition:background 0.12s; }
+.topico-card-header:hover { background:rgba(200,169,110,0.06); }
+.topico-card-titulo { font-size:13.5px; font-weight:600; color:var(--azul); }
+.topico-card-badges { display:flex; align-items:center; gap:6px; flex-wrap:wrap; }
+.topico-card-toggle { font-size:11px; color:var(--texto-lt); margin-left:4px; }
+.topico-card-body { border-top:1px solid var(--cinza-brd); padding:0 18px 18px; }
+.topico-tabs { display:flex; gap:6px; padding:14px 0 12px; border-bottom:1px solid var(--cinza-brd); margin-bottom:16px; }
+.topico-tab { padding:6px 16px; border-radius:6px; border:1px solid var(--cinza-brd); background:var(--cinza); font-family:inherit; font-size:12.5px; font-weight:500; cursor:pointer; color:var(--texto-mid); transition:all 0.12s; }
+.topico-tab:hover { background:var(--azul-light); color:var(--azul); }
+.topico-tab.active { background:var(--azul); color:var(--branco); border-color:var(--azul); }
+.medida-proposta-wrap { background:var(--azul-light); border:1px solid var(--cinza-brd); border-radius:10px; padding:14px 16px; margin-top:16px; }
+.medida-proposta-label { font-size:10.5px; font-weight:700; text-transform:uppercase; letter-spacing:0.06em; color:var(--azul); margin-bottom:8px; }
+.medida-textarea { width:100%; min-height:56px; padding:9px 12px; border:1px solid var(--cinza-brd); border-radius:7px; font-size:13px; font-family:inherit; background:var(--branco); resize:vertical; outline:none; transition:border-color 0.15s; }
+.medida-textarea:focus { border-color:var(--dourado); box-shadow:0 0 0 3px rgba(200,169,110,0.18); }
+.medida-actions { display:flex; align-items:center; justify-content:space-between; margin-top:8px; gap:10px; }
+.medida-counter { font-size:11px; color:var(--texto-lt); }
+.medida-aprovada { margin-top:8px; font-size:12px; font-weight:600; color:#2E7D32; background:var(--ok-bg); padding:5px 10px; border-radius:6px; display:inline-block; }
+.acoes-lista { display:flex; flex-direction:column; gap:8px; margin-top:4px; }
+.acao-item { background:var(--cinza); border-radius:8px; padding:12px 14px; }
+.acao-desc { font-size:13px; color:var(--texto); line-height:1.5; margin-bottom:8px; }
+.acao-meta { display:flex; flex-wrap:wrap; gap:5px; margin-bottom:4px; }
+.acao-badge { font-size:10.5px; font-weight:600; padding:2px 9px; border-radius:5px; background:var(--azul-light); color:var(--azul); }
+.acao-badge.complexidade-alta { background:var(--sens-bg); color:var(--sens); }
+.acao-badge.complexidade-media { background:var(--warn-bg); color:var(--warn); }
+.acao-badge.complexidade-baixa { background:var(--ok-bg); color:#2E7D32; }
+.acao-indicador { font-size:11.5px; color:var(--texto-lt); font-style:italic; }
+.hierarquia-wrap { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+.hierarquia-item { display:flex; align-items:center; gap:7px; font-size:13px; }
+.hierarquia-num { background:var(--azul); color:var(--branco); font-size:11px; font-weight:700; width:22px; height:22px; border-radius:50%; display:inline-flex; align-items:center; justify-content:center; flex-shrink:0; }
+.impacto-grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+.impacto-item { background:var(--cinza); border-radius:8px; padding:12px 14px; }
+.impacto-label { font-size:10.5px; font-weight:700; text-transform:uppercase; letter-spacing:0.05em; color:var(--texto-lt); margin-bottom:5px; }
+.impacto-valor { font-size:12.5px; color:var(--texto); line-height:1.55; }
+.agentes-impacto { border-color:var(--dourado-lt); }
+.agentes-impacto .agentes-card-titulo { color:var(--dourado); }
+@media (max-width:720px) { .impacto-grid { grid-template-columns:1fr; } }
+/* ──────────────────────────────────────────────────────────── */
 </style>
 </head>
 <body>
@@ -952,6 +1011,7 @@ let controlesSet = new Set();
 let planosLista  = [];
 let caracterizacoesMap = {}; // setorId → row de drps.caracterizacoes_setor
 let indicadoresMap = {}; // setorId → row de drps.indicadores_saude_ocupacional
+let analiseMap = {}; // setorId → row de drps.analises_agente
 let _caractTimer = null;
 let catalogoCodigoToId = {}; // codigo → uuid (drps.controles_catalogo)
 
@@ -1127,7 +1187,7 @@ async function carregarPainel(aplicacaoId) {
   document.getElementById('empresa-ctx').textContent =
     `${aplicacaoAtual.titulo} · status: ${aplicacaoAtual.status} · coleta: ${aplicacaoAtual.status_coleta}`;
 
-  const [setResp, respResp, avalResp, ctrlResp, caractResp, isoResp] = await Promise.all([
+  const [setResp, respResp, avalResp, ctrlResp, caractResp, isoResp, analiseResp] = await Promise.all([
     sb.schema('drps').from('setores').select('id,nome,ordem,funcoes').eq('aplicacao_id',aplicacaoId).order('ordem').order('nome'),
     sb.schema('drps').from('respostas').select('id,setor_id,cargo,respostas,enviada_em').eq('aplicacao_id',aplicacaoId),
     sb.schema('drps').from('avaliacoes_probabilidade')
@@ -1137,7 +1197,9 @@ async function carregarPainel(aplicacaoId) {
     sb.schema('drps').from('caracterizacoes_setor')
       .select('id,setor_id,processos_ambientes,atividades').eq('aplicacao_id',aplicacaoId),
     sb.schema('drps').from('indicadores_saude_ocupacional')
-      .select('*').eq('aplicacao_id',aplicacaoId)
+      .select('*').eq('aplicacao_id',aplicacaoId),
+    sb.schema('drps').from('analises_agente')
+      .select('setor_id,output_psicologia,output_gestao,modelo_usado,validado,acoes_inventario,gerado_em').eq('aplicacao_id',aplicacaoId),
   ]);
   if (setResp.error||respResp.error) { console.error(setResp.error||respResp.error); return; }
 
@@ -1152,6 +1214,8 @@ async function carregarPainel(aplicacaoId) {
   (caractResp.data||[]).forEach(r=>{ caracterizacoesMap[r.setor_id] = r; });
   indicadoresMap = {};
   (isoResp.data||[]).forEach(r=>{ indicadoresMap[r.setor_id] = r; });
+  analiseMap = {};
+  (analiseResp.data||[]).forEach(r=>{ analiseMap[r.setor_id] = r; });
 
   // Atualiza seletores de setor
   const setorOpts = '<option value="">Selecione um setor…</option>' +
@@ -2205,7 +2269,33 @@ function renderAnalise() {
     </div>
   </div>`;
 
+  // ── Seção de Agentes de IA ─────────────────────────────────────
+  const analiseExistente = analiseMap[setorId];
+  html += `<div class="section" style="margin-top:20px">
+    <div class="agentes-header">
+      <div>
+        <h3>Análise por Agentes de IA</h3>
+        <div class="desc">Psicologia organizacional + gestão — validação obrigatória pela Dra. Cláudia Scheneider antes de uso nos relatórios.</div>
+      </div>
+      <div style="display:flex;gap:8px;flex-shrink:0">
+        ${analiseExistente ? '<button class="btn-sm btn-ghost-sm" id="btn-recarregar-agente">↺ Recarregar</button>' : ''}
+        <button class="btn-sm btn-primary-sm" id="btn-executar-agentes">▶ Executar Agentes</button>
+      </div>
+    </div>
+    <div id="agentes-output-wrap">
+      ${analiseExistente ? '' : '<div class="empty-state">Nenhuma análise gerada ainda para este setor. Clique em "Executar Agentes" para iniciar.</div>'}
+    </div>
+  </div>`;
+
   wrap.innerHTML = html;
+
+  // Inicializa output dos agentes se já existe no cache
+  if (analiseExistente) renderAnaliseOutput(setorId);
+
+  // Bind botões dos agentes
+  document.getElementById('btn-executar-agentes').addEventListener('click', () => executarAgentes(setorId));
+  const btnRecarregar = document.getElementById('btn-recarregar-agente');
+  if (btnRecarregar) btnRecarregar.addEventListener('click', () => carregarAnaliseExistente(setorId));
 
   // ── Células editáveis de Fonte Geradora ────────────────────────
   wrap.querySelectorAll('.fonte-editavel').forEach(div => {
@@ -2412,6 +2502,273 @@ function renderAnalise() {
       }
     }
   });
+}
+
+// ============================================================
+//  AGENTES DE IA — EXECUTAR, CARREGAR, RENDERIZAR, APROVAR
+// ============================================================
+
+async function executarAgentes(setorId) {
+  const wrap = document.getElementById('agentes-output-wrap');
+  if (!wrap || !aplicacaoAtual) return;
+  const btn = document.getElementById('btn-executar-agentes');
+  if (btn) { btn.disabled = true; btn.textContent = '⏳ Processando…'; }
+  wrap.innerHTML = '<div class="agentes-loading">Executando agentes de IA — pode levar 30–60 segundos…</div>';
+  try {
+    const { data, error } = await sb.functions.invoke('agente-psicossocial', {
+      body: { aplicacao_id: aplicacaoAtual.id, setor_id: setorId, modo: 'ambos' }
+    });
+    if (error) throw new Error(error.message || JSON.stringify(error));
+    if (data?.error) throw new Error(data.error);
+    analiseMap[setorId] = {
+      setor_id: setorId,
+      output_psicologia: data.psicologia,
+      output_gestao: data.gestao,
+      modelo_usado: 'claude-sonnet-4-5',
+      validado: false,
+      acoes_inventario: analiseMap[setorId]?.acoes_inventario || null,
+      gerado_em: data.gerado_em,
+    };
+    renderAnaliseOutput(setorId);
+    showToast('Agentes executados com sucesso.');
+  } catch (err) {
+    wrap.innerHTML = `<div class="agentes-erro">Erro ao executar agentes: ${escapeHtml(err.message || 'desconhecido')}</div>`;
+    showToast('Erro: ' + (err.message || 'desconhecido'), 'error');
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = '▶ Executar Agentes'; }
+  }
+}
+
+async function carregarAnaliseExistente(setorId) {
+  const wrap = document.getElementById('agentes-output-wrap');
+  if (!wrap || !aplicacaoAtual) return;
+  wrap.innerHTML = '<div class="agentes-loading">Carregando análise do banco…</div>';
+  const { data, error } = await sb.schema('drps').from('analises_agente')
+    .select('setor_id,output_psicologia,output_gestao,modelo_usado,validado,acoes_inventario,gerado_em')
+    .eq('aplicacao_id', aplicacaoAtual.id)
+    .eq('setor_id', setorId)
+    .maybeSingle();
+  if (error) { wrap.innerHTML = `<div class="agentes-erro">Erro ao carregar: ${escapeHtml(error.message)}</div>`; return; }
+  if (!data) { wrap.innerHTML = '<div class="empty-state">Nenhuma análise salva para este setor.</div>'; return; }
+  analiseMap[setorId] = data;
+  renderAnaliseOutput(setorId);
+  showToast('Análise recarregada do banco.');
+}
+
+function renderAnaliseOutput(setorId) {
+  const wrap = document.getElementById('agentes-output-wrap');
+  if (!wrap) return;
+  const analise = analiseMap[setorId];
+  if (!analise?.output_psicologia && !analise?.output_gestao) {
+    wrap.innerHTML = '<div class="empty-state">Nenhuma análise gerada ainda para este setor.</div>';
+    return;
+  }
+  const psico  = analise.output_psicologia;
+  const gestao = analise.output_gestao;
+  const acoes  = analise.acoes_inventario || {};
+  const geradoEm = analise.gerado_em ? new Date(analise.gerado_em).toLocaleString('pt-BR') : '—';
+  const topicoCodeMap = Object.fromEntries(topicos.map(t => [t.codigo, t.nome]));
+
+  let html = `<div class="agentes-meta">Gerado em ${escapeHtml(geradoEm)} · ${escapeHtml(analise.modelo_usado || 'claude-sonnet-4-5')}</div>`;
+
+  if (psico?.padrao_sistemico) {
+    html += `<div class="agentes-card"><div class="agentes-card-titulo">Padrão Sistêmico</div>
+      <p class="agentes-texto">${escapeHtml(psico.padrao_sistemico)}</p></div>`;
+  }
+
+  const codigosComDados = [...new Set([
+    ...(psico?.topicos?.map(t => t.topico_codigo) || []),
+    ...(gestao?.topicos?.map(t => t.topico_codigo) || []),
+  ])];
+
+  codigosComDados.forEach(codigo => {
+    const tp = psico?.topicos?.find(t => t.topico_codigo === codigo);
+    const tg = gestao?.topicos?.find(t => t.topico_codigo === codigo);
+    const topicoObj = topicos.find(t => t.codigo === codigo);
+    const topicoNome = topicoCodeMap[codigo] || codigo;
+    const acaoAtual  = acoes[codigo] || {};
+    const gravScores = computeGravidade();
+    const gc  = topicoObj ? gravClass3(gravScores[topicoObj.id]?.[setorId]) : null;
+    const aval = topicoObj ? (avaliacoesMap[`${topicoObj.id}::${setorId}`] || {}) : {};
+    const prob = aval.classificacao || null;
+    const matrizRes = (gc && prob) ? MATRIZ_RESULTADO[`${prob}_${gc.n}`] : null;
+    const gravBadge  = gc ? `<span class="pill ${gc.pill}">${escapeHtml(gc.label)}</span>` : '';
+    const probBadge  = prob ? `<span class="pill p${prob}">${['','Baixa','Média','Alta'][prob]}</span>` : '';
+    const matrizBadge = matrizRes ? `<span class="resultado-badge ${matrizRes.cls}">${escapeHtml(matrizRes.label)}</span>` : '';
+
+    html += `<div class="topico-card" id="topico-card-${codigo}">
+      <div class="topico-card-header" onclick="toggleTopicCard('${codigo}')">
+        <div class="topico-card-titulo"><strong>${escapeHtml(codigo)}</strong> — ${escapeHtml(topicoNome)}</div>
+        <div class="topico-card-badges">${gravBadge}${probBadge}${matrizBadge}<span class="topico-card-toggle">▼</span></div>
+      </div>
+      <div class="topico-card-body" id="topico-body-${codigo}">
+        <div class="topico-tabs">
+          <button class="topico-tab active" onclick="setTopicTab('${codigo}','psico')">Psicologia</button>
+          <button class="topico-tab" onclick="setTopicTab('${codigo}','gestao')">Gestão</button>
+        </div>
+        <div class="topico-pane" id="pane-psico-${codigo}">${tp ? buildPsicoPane(tp, codigo, acaoAtual.psicologica) : '<p class="agentes-texto" style="color:var(--texto-lt)">Sem dados de psicologia para este tópico.</p>'}</div>
+        <div class="topico-pane" id="pane-gestao-${codigo}" style="display:none">${tg ? buildGestaoPane(tg, codigo, acaoAtual.organizacional) : '<p class="agentes-texto" style="color:var(--texto-lt)">Sem dados de gestão para este tópico.</p>'}</div>
+      </div>
+    </div>`;
+  });
+
+  if (psico?.alertas_criticos) {
+    html += `<div class="agentes-card agentes-alerta"><div class="agentes-card-titulo">⚠ Alertas Críticos</div>
+      <p class="agentes-texto">${escapeHtml(psico.alertas_criticos)}</p></div>`;
+  }
+  if (psico?.hierarquia_intervencao?.length) {
+    html += `<div class="agentes-card"><div class="agentes-card-titulo">Hierarquia de Intervenção</div>
+      <div class="hierarquia-wrap">${psico.hierarquia_intervencao.map((c,i)=>
+        `<div class="hierarquia-item"><span class="hierarquia-num">${i+1}</span><span>${escapeHtml(c)}</span></div>`
+      ).join('')}</div></div>`;
+  }
+  if (psico?.recursos_protetivos) {
+    html += `<div class="agentes-card"><div class="agentes-card-titulo">Recursos Protetivos Identificados</div>
+      <p class="agentes-texto">${escapeHtml(psico.recursos_protetivos)}</p></div>`;
+  }
+  if (psico?.conclusao_tecnica_aep) {
+    html += `<div class="agentes-card"><div class="agentes-card-titulo">Conclusão Técnica — AEP</div>
+      <p class="agentes-texto">${escapeHtml(psico.conclusao_tecnica_aep)}</p></div>`;
+  }
+  if (gestao?.impacto_financeiro) {
+    const fi = gestao.impacto_financeiro;
+    const itens = [
+      ['Absenteísmo estimado', fi.absenteismo_estimado],
+      ['Risco de turnover', fi.risco_turnover],
+      ['Risco de afastamento previdenciário', fi.risco_afastamento_previdenciario],
+      ['Risco de autuação NR-1', fi.risco_autuacao_nr1],
+      ['Risco de processo trabalhista', fi.risco_processo_trabalhista],
+      ['Economia estimada com intervenção', fi.economia_estimada_intervencao],
+    ].filter(([,v]) => v);
+    html += `<div class="agentes-card agentes-impacto">
+      <div class="agentes-card-titulo">Impacto Financeiro Estimado</div>
+      ${fi.resumo_executivo ? `<p class="agentes-texto" style="margin-bottom:16px;font-style:italic">${escapeHtml(fi.resumo_executivo)}</p>` : ''}
+      <div class="impacto-grid">${itens.map(([l,v])=>`<div class="impacto-item"><div class="impacto-label">${escapeHtml(l)}</div><div class="impacto-valor">${escapeHtml(v)}</div></div>`).join('')}</div>
+    </div>`;
+  }
+
+  wrap.innerHTML = html;
+
+  // Bind contadores de caracteres e botões de aprovação
+  wrap.querySelectorAll('.medida-textarea').forEach(ta => {
+    const counterId = ta.id.replace('textarea-','counter-');
+    const counter = document.getElementById(counterId);
+    const updateCounter = () => { if (counter) counter.textContent = `${ta.value.length}/120`; };
+    ta.addEventListener('input', updateCounter);
+    updateCounter();
+  });
+  wrap.querySelectorAll('.btn-aprovar').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const codigo = btn.dataset.codigo;
+      const tipo   = btn.dataset.tipo;
+      const ta     = document.getElementById(`textarea-${tipo}-${codigo}`);
+      if (ta) aprovarAcaoInventario(setorId, codigo, tipo, ta.value.trim());
+    });
+  });
+}
+
+function buildPsicoPane(tp, codigo, acaoAprovada) {
+  let h = '';
+  if (tp.leitura_tecnica)    h += _campo('Leitura Técnica', `<p>${escapeHtml(tp.leitura_tecnica)}</p>`);
+  if (tp.correlacoes)        h += _campo('Correlações', `<p>${escapeHtml(tp.correlacoes)}</p>`);
+  if (tp.hipotese_dinamica)  h += _campo('Hipótese Dinâmica', `<p>${escapeHtml(tp.hipotese_dinamica)}</p>`);
+  if (tp.trilhas_ativadas?.length) h += _campo('Trilhas Ativadas', `<p>${escapeHtml(tp.trilhas_ativadas.join(', '))}</p>`);
+  if (tp.programas_sugeridos?.length)
+    h += _campo('Programas Sugeridos', `<ul>${tp.programas_sugeridos.map(p=>`<li>${escapeHtml(p)}</li>`).join('')}</ul>`);
+  if (tp.alertas)
+    h += `<div class="agentes-campo agentes-alerta-campo"><strong>Alertas</strong><p>${escapeHtml(tp.alertas)}</p></div>`;
+  if (tp.indicadores_monitoramento?.length)
+    h += _campo('Indicadores de Monitoramento', `<ul>${tp.indicadores_monitoramento.map(i=>`<li>${escapeHtml(i)}</li>`).join('')}</ul>`);
+  const textoInicial = acaoAprovada ?? tp.acao_psicologica_inventario ?? '';
+  h += `<div class="medida-proposta-wrap">
+    <div class="medida-proposta-label">Medida Proposta — Inventário (Psicológica)</div>
+    <textarea id="textarea-psicologica-${codigo}" maxlength="120" class="medida-textarea">${escapeHtml(textoInicial)}</textarea>
+    <div class="medida-actions">
+      <span class="medida-counter" id="counter-psicologica-${codigo}">${textoInicial.length}/120</span>
+      <button class="btn-sm btn-primary-sm btn-aprovar" data-codigo="${codigo}" data-tipo="psicologica">✓ Aprovar</button>
+    </div>
+    ${acaoAprovada ? '<div class="medida-aprovada">✓ Aprovada e salva no inventário</div>' : ''}
+  </div>`;
+  return h;
+}
+
+function buildGestaoPane(tg, codigo, acaoAprovada) {
+  let h = '';
+  if (tg.diagnostico_estrutural) h += _campo('Diagnóstico Estrutural', `<p>${escapeHtml(tg.diagnostico_estrutural)}</p>`);
+  if (tg.acoes?.length) {
+    const acoesHtml = tg.acoes.map(a => `<div class="acao-item">
+      <div class="acao-desc">${escapeHtml(a.descricao)}</div>
+      <div class="acao-meta">
+        <span class="acao-badge">${escapeHtml(a.responsavel_tipo)}</span>
+        <span class="acao-badge">${escapeHtml(a.prazo_referencia)}</span>
+        <span class="acao-badge complexidade-${(a.complexidade||'').toLowerCase()}">${escapeHtml(a.complexidade)}</span>
+      </div>
+      ${a.indicador_resultado ? `<div class="acao-indicador">Indicador: ${escapeHtml(a.indicador_resultado)}</div>` : ''}
+    </div>`).join('');
+    h += _campo('Ações Recomendadas', `<div class="acoes-lista">${acoesHtml}</div>`);
+  }
+  if (tg.interdependencias) h += _campo('Interdependências', `<p>${escapeHtml(tg.interdependencias)}</p>`);
+  const textoInicial = acaoAprovada ?? tg.acao_organizacional_inventario ?? '';
+  h += `<div class="medida-proposta-wrap">
+    <div class="medida-proposta-label">Medida Proposta — Inventário (Organizacional)</div>
+    <textarea id="textarea-organizacional-${codigo}" maxlength="120" class="medida-textarea">${escapeHtml(textoInicial)}</textarea>
+    <div class="medida-actions">
+      <span class="medida-counter" id="counter-organizacional-${codigo}">${textoInicial.length}/120</span>
+      <button class="btn-sm btn-primary-sm btn-aprovar" data-codigo="${codigo}" data-tipo="organizacional">✓ Aprovar</button>
+    </div>
+    ${acaoAprovada ? '<div class="medida-aprovada">✓ Aprovada e salva no inventário</div>' : ''}
+  </div>`;
+  return h;
+}
+
+function _campo(titulo, conteudo) {
+  return `<div class="agentes-campo"><strong>${escapeHtml(titulo)}</strong>${conteudo}</div>`;
+}
+
+function toggleTopicCard(codigo) {
+  const body = document.getElementById(`topico-body-${codigo}`);
+  const card = document.getElementById(`topico-card-${codigo}`);
+  if (!body || !card) return;
+  const isOpen = body.style.display !== 'none';
+  body.style.display = isOpen ? 'none' : 'block';
+  const toggle = card.querySelector('.topico-card-toggle');
+  if (toggle) toggle.textContent = isOpen ? '▶' : '▼';
+}
+
+function setTopicTab(codigo, tab) {
+  const body = document.getElementById(`topico-body-${codigo}`);
+  if (!body) return;
+  body.querySelectorAll('.topico-pane').forEach((p, i) => {
+    p.style.display = (i === 0 && tab === 'psico') || (i === 1 && tab === 'gestao') ? 'block' : 'none';
+  });
+  body.querySelectorAll('.topico-tab').forEach((btn, i) => {
+    btn.classList.toggle('active', (i === 0 && tab === 'psico') || (i === 1 && tab === 'gestao'));
+  });
+}
+
+async function aprovarAcaoInventario(setorId, topicoCodigo, tipo, textoAprovado) {
+  if (!aplicacaoAtual) return;
+  if (!textoAprovado) { showToast('Texto vazio — nada salvo.', 'error'); return; }
+  const acoes = { ...(analiseMap[setorId]?.acoes_inventario || {}) };
+  if (!acoes[topicoCodigo]) acoes[topicoCodigo] = {};
+  acoes[topicoCodigo][tipo] = textoAprovado;
+  const { error } = await sb.schema('drps').from('analises_agente')
+    .update({ acoes_inventario: acoes })
+    .eq('aplicacao_id', aplicacaoAtual.id)
+    .eq('setor_id', setorId);
+  if (error) { showToast('Erro ao salvar: ' + error.message, 'error'); return; }
+  if (analiseMap[setorId]) analiseMap[setorId].acoes_inventario = acoes;
+  showToast('Medida aprovada e salva no inventário.');
+  const btn = document.querySelector(`.btn-aprovar[data-codigo="${topicoCodigo}"][data-tipo="${tipo}"]`);
+  if (btn) {
+    const parent = btn.closest('.medida-proposta-wrap');
+    if (parent && !parent.querySelector('.medida-aprovada')) {
+      const d = document.createElement('div');
+      d.className = 'medida-aprovada';
+      d.textContent = '✓ Aprovada e salva no inventário';
+      parent.appendChild(d);
+    }
+  }
 }
 
 // ============================================================
