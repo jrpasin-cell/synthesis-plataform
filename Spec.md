@@ -1,0 +1,483 @@
+# Spec — SYNTHESIS Platform
+**Fase 1 — Conclusão do fluxo básico dos Agentes de IA**
+Versão 1.0 — Maio 2026
+
+---
+
+## Contexto
+
+O PRD define o fluxo completo da plataforma. Esta spec cobre os 4 itens de alta prioridade que bloqueiam o fluxo operacional dos agentes de IA:
+
+1. **Indicadores de Saúde Ocupacional** — UI na aba Qualitativa (5 blocos eSocial)
+2. **Edge Function `agente-psicossocial`** — código dos 2 agentes de IA
+3. **Aba Análise e Avaliação** — integração com os agentes + validação
+4. **Inventário** — nova coluna Indicadores de Saúde Ocupacional
+
+As migrations 015 e 016 existem no repo e devem ser executadas no Supabase antes do desenvolvimento.
+
+---
+
+## 1. Indicadores de Saúde Ocupacional (aba Qualitativa)
+
+### 1.1 O que modificar
+
+**Arquivo:** `frontend/drps/painel.html`
+
+### 1.2 Onde inserir
+
+Na função `renderAvaliacao()`, após o bloco de avaliação de probabilidade por tópico (antes do fechamento da seção), adicionar a seção de indicadores por setor.
+
+### 1.3 Estrutura da UI
+
+```
+Seção: Indicadores de Saúde Ocupacional
+  [Bloco 1 — Afastamentos previdenciários]
+    Quantidade (number)
+    CID-10 (text — ex: F32, F41, Z73)
+    Registro S-2210? (checkbox sim/não)
+    Observação (textarea)
+
+  [Bloco 2 — Atestados médicos recorrentes]
+    CID predominante (text)
+    Padrão (select: individual / grupo / setorial)
+    Quantidade (number)
+    Observação (textarea)
+
+  [Bloco 3 — CAT — Comunicação de Acidente de Trabalho]
+    Quantidade (number)
+    Natureza (select: acidente físico / doença ocupacional / transtorno mental)
+    S-2210 enviado? (checkbox sim/não)
+    Observação (textarea)
+
+  [Bloco 4 — Monitoramento biológico / PCMSO]
+    PCMSO atualizado? (checkbox sim/não)
+    S-2220 enviado? (checkbox sim/não)
+    Observação (textarea)
+
+  [Bloco 5 — Coerência com S-2240]
+    Coerente com S-2240? (checkbox sim/não)
+    Divergências (textarea — visível apenas se "não")
+    Observação (textarea)
+
+  [Observação geral do avaliador] (textarea)
+
+  [Botão: Salvar indicadores]
+```
+
+### 1.4 Lógica de persistência
+
+```javascript
+// Carregamento — adicionar ao carregarPainel():
+sb.schema('drps').from('indicadores_saude_ocupacional')
+  .select('*').eq('aplicacao_id', aplicacaoId)
+// Resultado: indicadoresMap[setorId] → row completo
+
+// Salvamento — função salvarIndicadores(setorId):
+await sb.schema('drps').from('indicadores_saude_ocupacional')
+  .upsert({
+    aplicacao_id: aplicacaoAtual.id,
+    setor_id: setorId,
+    b1_quantidade, b1_cid10, b1_registro_s2210, b1_observacao,
+    b2_cid_predominante, b2_padrao, b2_quantidade, b2_observacao,
+    b3_quantidade, b3_natureza, b3_s2210_enviado, b3_observacao,
+    b4_pcmso_atualizado, b4_s2220_enviado, b4_observacao,
+    b5_coerente_s2240, b5_divergencias, b5_observacao,
+    observacao_avaliador,
+    atualizada_por: usuarioAtual.id
+  }, { onConflict: 'aplicacao_id,setor_id' })
+```
+
+### 1.5 Variável de estado a criar
+
+```javascript
+let indicadoresMap = {}; // setorId → row de drps.indicadores_saude_ocupacional
+```
+
+---
+
+## 2. Edge Function `agente-psicossocial`
+
+### 2.1 Arquivo a criar
+
+**Arquivo:** `supabase/functions/agente-psicossocial/index.ts`
+
+### 2.2 Input esperado (POST body)
+
+```typescript
+interface InputAgente {
+  aplicacao_id: string;
+  setor_id: string;      // analisa um setor por chamada
+  modo: 'psicologia' | 'gestao' | 'ambos';  // qual agente executar
+}
+```
+
+### 2.3 Dados que a Edge Function deve buscar do banco
+
+```typescript
+// 1. Contexto da empresa
+const empresa = await supabase.from('core.empresas')
+  .select('razao_social, segmento, total_colaboradores, ...')
+
+// 2. Escores DRPS por tópico (calculados na edge — não em client)
+const respostas = await supabase.schema('drps').from('respostas')
+  .select('respostas, setor_id').eq('aplicacao_id', aplicacao_id)
+  .eq('setor_id', setor_id)
+
+const questoes = await supabase.schema('drps').from('questoes')
+  .select('id, codigo, topico_id, logica').eq('versao_instrumento', 1)
+
+// Calcular escores: média por tópico (0-4, com correção invertida)
+
+// 3. Avaliação qualitativa da psicóloga por tópico
+const avaliacoes = await supabase.schema('drps').from('avaliacoes_probabilidade')
+  .select('topico_id, classificacao, justificativa, respostas_criterios')
+  .eq('aplicacao_id', aplicacao_id).eq('setor_id', setor_id)
+
+// 4. Indicadores de Saúde Ocupacional do setor
+const indicadores = await supabase.schema('drps').from('indicadores_saude_ocupacional')
+  .select('*').eq('aplicacao_id', aplicacao_id).eq('setor_id', setor_id).single()
+
+// 5. Controles implantados pela empresa
+const controles = await supabase.schema('drps').from('empresa_controles')
+  .select('controles_catalogo(codigo, nome)').eq('aplicacao_id', aplicacao_id)
+
+// 6. Caracterização do setor
+const caracterizacao = await supabase.schema('drps').from('caracterizacoes_setor')
+  .select('processos_ambientes, atividades')
+  .eq('aplicacao_id', aplicacao_id).eq('setor_id', setor_id).single()
+
+// 7. Nomes dos tópicos
+const topicos = await supabase.schema('drps').from('topicos')
+  .select('id, codigo, nome').eq('versao_instrumento', 1)
+```
+
+### 2.4 Agente de Psicologia Organizacional — prompt base
+
+```
+Você é um psicólogo organizacional especialista em psicodinâmica do trabalho e gestão de riscos psicossociais. Sua análise é técnica, rigorosa e fundamentada em evidências. Nunca usa termos clínicos individuais — a unidade de análise é sempre o grupo, o setor e o ambiente de trabalho.
+
+EMPRESA: {empresa.razao_social} | Segmento: {empresa.segmento}
+SETOR ANALISADO: {setor.nome}
+PROCESSOS E AMBIENTES: {caracterizacao.processos_ambientes}
+ATIVIDADES: {caracterizacao.atividades}
+
+ESCORES DRPS (escala 0-4, limiares: Baixa≤1,66 | Média>1,66≤2,32 | Alta>2,32):
+{topicos.map(t => `${t.codigo} — ${t.nome}: ${escores[t.id]?.toFixed(2) ?? 'sem dados'} (${gravidade})`)}
+
+AVALIAÇÃO QUALITATIVA DE PROBABILIDADE (pela psicóloga):
+{avaliacoes.map(a => `${topico} — Prob: ${['','Baixa','Média','Alta'][a.classificacao]} | ${a.justificativa}`)}
+
+INDICADORES DE SAÚDE OCUPACIONAL:
+- Afastamentos: {b1_quantidade} | CID: {b1_cid10} | S-2210: {b1_registro_s2210}
+- Atestados: CID {b2_cid_predominante} | Padrão: {b2_padrao} | Qtd: {b2_quantidade}
+- CAT: {b3_quantidade} | Natureza: {b3_natureza} | S-2210 enviado: {b3_s2210_enviado}
+- PCMSO atualizado: {b4_pcmso_atualizado} | S-2220: {b4_s2220_enviado}
+- S-2240 coerente: {b5_coerente_s2240} | Divergências: {b5_divergencias}
+- Observação avaliador: {observacao_avaliador}
+
+CONTROLES PSICOSSOCIAIS JÁ IMPLANTADOS:
+{controles.map(c => c.controles_catalogo.nome).join(', ') || 'Nenhum declarado'}
+
+Produza a análise técnica psicossocial completa para este setor, estruturada em JSON conforme schema abaixo.
+Fundamente cada análise nos 9 frameworks: JD-R, Karasek, Siegrist, Warr, Dejours, Clot, Lazarus & Folkman, Bion, Schein/Seligman.
+
+SCHEMA JSON DE SAÍDA:
+{
+  "padrao_sistemico": "string — análise do padrão sistêmico do conjunto dos fatores",
+  "topicos": [
+    {
+      "topico_codigo": "T01",
+      "leitura_tecnica": "string",
+      "correlacoes": "string",
+      "hipotese_dinamica": "string",
+      "trilhas_ativadas": ["1", "3"],
+      "programas_sugeridos": ["nome do programa"],
+      "dispositivos_sinalizados": ["nome do dispositivo ou null"],
+      "alertas": "string ou null",
+      "indicadores_monitoramento": ["indicador"],
+      "acao_psicologica_inventario": "string max 120 chars"
+    }
+  ],
+  "hierarquia_intervencao": ["T01", "T10", "T03"],
+  "alertas_criticos": "string ou null",
+  "recursos_protetivos": "string",
+  "conclusao_tecnica_aep": "string — narrativa técnica para a seção 6 da AEP"
+}
+```
+
+### 2.5 Agente de Gestão Organizacional — prompt base
+
+```
+Você é um especialista em gestão organizacional e gestão de pessoas. Traduz riscos psicossociais em ações estruturais concretas e impacto financeiro mensurável. Sua linguagem é de negócio — direta, baseada em dados, sem termos clínicos.
+
+[mesmo contexto de empresa, setor, escores, avaliações, indicadores e controles]
+
+Análise psicológica já realizada:
+{output_agente_psicologia}
+
+Produza o diagnóstico organizacional estruturado em JSON:
+
+{
+  "topicos": [
+    {
+      "topico_codigo": "T01",
+      "diagnostico_estrutural": "string — causa raiz organizacional",
+      "acoes": [
+        {
+          "descricao": "string",
+          "responsavel_tipo": "RH | Liderança | Gestão | Externo",
+          "prazo_referencia": "imediato | 30d | 60d | 90d",
+          "complexidade": "baixa | media | alta",
+          "indicador_resultado": "string"
+        }
+      ],
+      "interdependencias": "string ou null",
+      "acao_organizacional_inventario": "string max 120 chars"
+    }
+  ],
+  "impacto_financeiro": {
+    "absenteismo_estimado": "string com memória de cálculo",
+    "risco_turnover": "string com estimativa",
+    "risco_afastamento_previdenciario": "string",
+    "risco_autuacao_nr1": "string",
+    "risco_processo_trabalhista": "string — custo médio R$15k a R$80k por processo",
+    "economia_estimada_intervencao": "string",
+    "resumo_executivo": "string — 3-4 linhas para diretoria"
+  }
+}
+```
+
+### 2.6 Persistência do output
+
+```typescript
+// Salvar output completo em drps.analises_agente
+await supabase.schema('drps').from('analises_agente')
+  .upsert({
+    aplicacao_id,
+    setor_id,
+    output_psicologia: resultadoPsicologia,   // JSON completo
+    output_gestao: resultadoGestao,           // JSON completo
+    modelo_usado: 'claude-sonnet-4-5',
+    gerado_em: new Date().toISOString(),
+    validado: false,
+    acoes_inventario: null  // preenchido após validação na aba A&A
+  }, { onConflict: 'aplicacao_id,setor_id' })
+```
+
+### 2.7 Resposta da Edge Function
+
+```typescript
+// Retorna o output completo para o frontend renderizar
+return new Response(JSON.stringify({
+  psicologia: resultadoPsicologia,
+  gestao: resultadoGestao,
+  setor_id,
+  gerado_em: new Date().toISOString()
+}), { headers: { 'Content-Type': 'application/json' } })
+```
+
+### 2.8 Tratamento de erro de upsert (bug atual)
+
+O bug de upsert está provavelmente na constraint `UNIQUE (aplicacao_id, setor_id)` de `drps.analises_agente`. Verificar se a tabela tem essa constraint e usar `onConflict: 'aplicacao_id,setor_id'` explicitamente no upsert.
+
+---
+
+## 3. Aba Análise e Avaliação — integração com os agentes
+
+### 3.1 Arquivo a modificar
+
+**Arquivo:** `frontend/drps/painel.html`
+
+### 3.2 O que substituir
+
+A função `renderAnalise()` atual mostra apenas dados estáticos. Ela deve ser expandida para:
+
+**a) Botão "Executar Agentes"** — chama a Edge Function
+
+**b) Área de carregamento** — exibe estado enquanto os agentes processam
+
+**c) Exibição do output do Agente de Psicologia** — por tópico expandível
+
+**d) Exibição do output do Agente de Gestão** — por tópico expandível
+
+**e) Ações de validação por item** — Aprovar / Editar texto do inventário
+
+### 3.3 Nova estrutura da aba
+
+```
+[Header]
+  Setor: [dropdown]
+  [Botão: ▶ Executar Agentes]
+  [Botão: ↺ Recarregar do banco] (se já existe output salvo)
+
+[Estado: sem dados / carregando / erro / exibindo]
+
+[Se output existe:]
+  [Card: Padrão Sistêmico]
+    texto do padrão_sistemico
+
+  [Para cada tópico com dados:]
+    [Card expansível: T01 — Assédio | Grav: 2.45 Alta | Prob: Alta | Nível: Crítico]
+      [Aba: Psicologia]
+        Leitura técnica
+        Correlações
+        Hipótese dinâmica
+        Trilhas ativadas: [badge]
+        Programas sugeridos: [lista]
+        Alertas: [se houver]
+        Indicadores de monitoramento
+        ---
+        Medida Proposta (Inventário):
+        [textarea editável — pré-preenchida com acao_psicologica_inventario]
+        [Botão: ✓ Aprovar psicológica]
+
+      [Aba: Gestão]
+        Diagnóstico estrutural
+        Ações: [lista com responsável, prazo, complexidade]
+        ---
+        Medida Proposta (Inventário):
+        [textarea editável — pré-preenchida com acao_organizacional_inventario]
+        [Botão: ✓ Aprovar organizacional]
+
+  [Card: Hierarquia de Intervenção]
+  [Card: Alertas Críticos] (se houver)
+  [Card: Recursos Protetivos]
+
+  [Seção: Impacto Financeiro (Gestão)]
+    absenteismo | turnover | afastamento | autuação | processo trabalhista
+    Economia estimada | Resumo executivo para diretoria
+```
+
+### 3.4 Funções JS a criar/modificar
+
+```javascript
+// Chama a Edge Function
+async function executarAgentes(setorId) {
+  const resp = await sb.functions.invoke('agente-psicossocial', {
+    body: { aplicacao_id: aplicacaoAtual.id, setor_id: setorId, modo: 'ambos' }
+  });
+  // Tratar erro, salvar no state, chamar renderAnaliseOutput()
+}
+
+// Carrega output já salvo do banco
+async function carregarAnaliseExistente(setorId) {
+  const { data } = await sb.schema('drps').from('analises_agente')
+    .select('*').eq('aplicacao_id', aplicacaoAtual.id).eq('setor_id', setorId).single();
+  // Salvar no state, chamar renderAnaliseOutput()
+}
+
+// Renderiza o output (psicologia + gestão)
+function renderAnaliseOutput(psicologia, gestao) { ... }
+
+// Aprova uma ação e salva no campo acoes_inventario
+async function aprovarAcaoInventario(setorId, topicoCodigo, tipoPsico, textoAprovado) {
+  // Atualiza drps.analises_agente.acoes_inventario (jsonb)
+  // Formato: { "T01": { "psicologica": "...", "organizacional": "..." }, ... }
+}
+```
+
+### 3.5 Variáveis de estado a criar
+
+```javascript
+let analiseMap = {}; // setorId → { psicologia: {}, gestao: {}, validado: bool, acoes_inventario: {} }
+```
+
+---
+
+## 4. Inventário — coluna Indicadores de Saúde Ocupacional
+
+### 4.1 Arquivo a modificar
+
+**Arquivo:** `frontend/drps/painel.html`
+
+### 4.2 O que adicionar
+
+Na função `renderInventarioDoc()`, após a coluna "Medidas Existentes" (ou como penúltima coluna antes de Prob/Grav/Nível), adicionar:
+
+**Nova coluna no cabeçalho:**
+```
+Indicadores de Saúde Ocupacional
+```
+
+**Nova célula por linha do inventário:**
+```javascript
+// Para cada linha do inventário (por setor):
+const iso = indicadoresMap[setor.id];
+let isoTexto = '—';
+if (iso) {
+  const partes = [];
+  if (iso.b1_cid10)    partes.push(`CID: ${iso.b1_cid10}`);
+  if (iso.b3_quantidade > 0) partes.push(`CAT: ${iso.b3_quantidade}`);
+  if (iso.b5_coerente_s2240 === false) partes.push('S-2240: divergência');
+  isoTexto = partes.join(' · ') || 'Sem registros';
+}
+```
+
+### 4.3 Coluna na tabela `renderInventarioDoc`
+
+Inserir após a coluna `medidasExistentes`:
+```javascript
+rows.push({
+  // ... campos existentes ...
+  indicadores_so: isoTexto,
+})
+```
+
+E no HTML da tabela:
+```html
+<th>Indicadores SO</th>
+<!-- ... -->
+<td>${escapeHtml(row.indicadores_so)}</td>
+```
+
+---
+
+## 5. Ordem de implementação recomendada
+
+```
+Passo 1 — Executar migrations 015 e 016 no Supabase (manual)
+
+Passo 2 — Indicadores de Saúde Ocupacional (UI na aba Qualitativa)
+  Arquivo: frontend/drps/painel.html
+  Tempo estimado: 1 sessão
+
+Passo 3 — Edge Function agente-psicossocial
+  Arquivo: supabase/functions/agente-psicossocial/index.ts
+  Tempo estimado: 1-2 sessões
+
+Passo 4 — Aba Análise e Avaliação (integração com agentes)
+  Arquivo: frontend/drps/painel.html
+  Depende do Passo 3
+  Tempo estimado: 1-2 sessões
+
+Passo 5 — Inventário: coluna Indicadores SO
+  Arquivo: frontend/drps/painel.html
+  Depende do Passo 2
+  Tempo estimado: 0,5 sessão
+```
+
+---
+
+## 6. Arquivos que NÃO devem ser tocados nesta fase
+
+- `frontend/drps/formulario.html` — coleta anônima funcionando
+- `frontend/index.html` e `frontend/admin/index.html` — gestão de aplicações funcionando
+- `migrations/` — apenas executar as existentes, não criar novas
+- `frontend/shared/design-system.js` — não modificar
+
+---
+
+## 7. Regras obrigatórias para implementação
+
+1. **Linguagem dos agentes**: nunca usar termos clínicos individuais. Sempre grupo, setor, ambiente.
+2. **Responsabilidade técnica**: agentes sugerem → `validado: false` → Dra. Cláudia aprova → `validado: true`.
+3. **Medida Proposta no Inventário**: máximo 120 caracteres por ação (psicológica + organizacional).
+4. **T09 Alto/Crítico**: nenhum programa sugerido antes de reorganização estrutural.
+5. **Programas EAD (24, 25, 26, 31)**: sempre complementares, nunca intervenção principal.
+6. **RLS**: toda query usa `sb.schema('drps')` — nunca schema público.
+7. **Commit + push**: toda alteração deve ser commitada e enviada ao GitHub.
+
+---
+
+*Spec gerada a partir do PRD v1.1 — Maio 2026.*
+*Próxima atualização: após conclusão dos Passos 1–5.*
