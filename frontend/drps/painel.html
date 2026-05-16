@@ -2871,6 +2871,15 @@ function buildInventarioRows() {
         .filter(c => (CONTROLE_TOPICOS[c]||[]).includes(t.codigo))
         .map(c => { for (const cat of CONTROLES_CATALOGO) { const x=cat.controles.find(x=>x.id===c); if(x) return x.label; } return null; })
         .filter(Boolean).join('; ') || 'Nenhuma medida específica implantada';
+      const iso = indicadoresMap[setor.id];
+      let indicadores_so = '—';
+      if (iso) {
+        const partes = [];
+        if (iso.b1_cid10)               partes.push(`CID: ${iso.b1_cid10}`);
+        if (iso.b3_quantidade > 0)       partes.push(`CAT: ${iso.b3_quantidade}`);
+        if (iso.b5_coerente_s2240 === false) partes.push('S-2240: divergência');
+        indicadores_so = partes.join(' · ') || 'Sem registros';
+      }
       rows.push({
         n: n++,
         tipo: 'Psicossocial',
@@ -2881,6 +2890,7 @@ function buildInventarioRows() {
         agravos: AGRAVOS_SAUDE[t.codigo] || '—',
         cenarioExposicao: buildCenarioExposicao(aval?.respostas_criterios),
         medidasExistentes,
+        indicadores_so,
         prob: prob ? ['','Baixa','Média','Alta'][prob] : '—',
         sev:  sev  ? ['','Baixa','Média','Alta'][sev]  : '—',
         nivel: nivel ? nivel.label : '—',
@@ -2924,7 +2934,7 @@ function renderInventarioDoc() {
     : `<div class="inv-table-wrap"><table class="inv-table"><thead><tr>
         <th>Nº</th><th>Tipo</th><th>Perigo / Fator</th><th>Fonte Geradora</th>
         <th>Atividade</th><th>Grupo Exposto</th><th>Agravos à Saúde</th>
-        <th>Cenário de Exposição</th><th>Medidas Existentes</th><th>Prob.</th><th>Grav.</th><th>Nível</th>
+        <th>Cenário de Exposição</th><th>Medidas Existentes</th><th>Indicadores SO</th><th>Prob.</th><th>Grav.</th><th>Nível</th>
         <th>Medida Proposta</th><th>Responsável</th><th>Prazo</th><th>Status</th><th>Prioridade</th>
       </tr></thead><tbody>
       ${rows.map(r=>`<tr>
@@ -2937,6 +2947,7 @@ function renderInventarioDoc() {
         <td style="font-size:11px;max-width:140px">${escapeHtml(r.agravos)}</td>
         <td style="font-size:11px;max-width:160px;font-style:italic">${escapeHtml(r.cenarioExposicao)}</td>
         <td style="font-size:11px;max-width:140px">${escapeHtml(r.medidasExistentes)}</td>
+        <td style="font-size:11px;white-space:nowrap">${escapeHtml(r.indicadores_so)}</td>
         <td style="text-align:center">${escapeHtml(r.prob)}</td>
         <td style="text-align:center">${escapeHtml(r.sev)}</td>
         <td style="text-align:center"><span class="${r.nivelCls}">${escapeHtml(r.nivel)}</span></td>
