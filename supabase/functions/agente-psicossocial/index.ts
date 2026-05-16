@@ -88,7 +88,7 @@ Deno.serve(async (req) => {
 
     // ── 2. Empresa ──────────────────────────────────────────────────────────
     const { data: empresa, error: eEmp } = await sb.schema('core').from('empresas')
-      .select('razao_social, segmento, segmento_outro, total_colaboradores')
+      .select('razao_social, segmento, porte_empresa, regime_predominante')
       .eq('id', aplicacao.empresa_id)
       .single()
     if (eEmp) throw new Error('Empresa não encontrada: ' + eEmp.message)
@@ -167,9 +167,8 @@ Deno.serve(async (req) => {
 
     // ── 7. Montar contexto compartilhado ────────────────────────────────────
     const topicoMap = Object.fromEntries(topicos!.map(t => [t.id, t]))
-    const segStr = empresa.segmento_outro
-      ? `${empresa.segmento} (${empresa.segmento_outro})`
-      : empresa.segmento
+    const segStr = [empresa.segmento, empresa.porte_empresa, empresa.regime_predominante]
+      .filter(Boolean).join(' · ')
 
     const escoresStr = topicos!.map(t => {
       const s = escores[t.id]
