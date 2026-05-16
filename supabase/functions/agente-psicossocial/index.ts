@@ -1,0 +1,345 @@
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
+
+const corsHeaders = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+}
+
+const ANTHROPIC_URL = 'https://api.anthropic.com/v1/messages'
+const MODELO = 'claude-sonnet-4-5'
+
+// ─── helpers ──────────────────────────────────────────────────────────────────
+
+function gravidadeLabel(score: number): string {
+  if (score <= 1.66) return 'Baixa'
+  if (score <= 2.32) return 'Média'
+  return 'Alta'
+}
+
+function probLabel(n: number): string {
+  return ['', 'Baixa', 'Média', 'Alta'][n] ?? 'N/A'
+}
+
+async function callClaude(system: string, user: string): Promise<unknown> {
+  const resp = await fetch(ANTHROPIC_URL, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'x-api-key': Deno.env.get('ANTHROPIC_API_KEY')!,
+      'anthropic-version': '2023-06-01',
+    },
+    body: JSON.stringify({
+      model: MODELO,
+      max_tokens: 8192,
+      system,
+      messages: [{ role: 'user', content: user }],
+    }),
+  })
+
+  if (!resp.ok) {
+    const err = await resp.text()
+    throw new Error(`Anthropic API ${resp.status}: ${err}`)
+  }
+
+  const data = await resp.json()
+  const text: string = data.content[0].text.trim()
+
+  // Try direct parse, then strip markdown, then search for JSON object
+  try { return JSON.parse(text) } catch { /* continue */ }
+  const mdMatch = text.match(/```(?:json)?\n?([\s\S]*?)\n?```/)
+  if (mdMatch) { try { return JSON.parse(mdMatch[1]) } catch { /* continue */ } }
+  const s = text.indexOf('{'), e = text.lastIndexOf('}')
+  if (s !== -1 && e !== -1) { try { return JSON.parse(text.slice(s, e + 1)) } catch { /* continue */ } }
+
+  throw new Error('Agente não retornou JSON válido. Prévia: ' + text.slice(0, 300))
+}
+
+// ─── handler ──────────────────────────────────────────────────────────────────
+
+Deno.serve(async (req) => {
+  if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders })
+
+  try {
+    const { aplicacao_id, setor_id, modo = 'ambos' } = await req.json() as {
+      aplicacao_id: string
+      setor_id: string
+      modo?: 'psicologia' | 'gestao' | 'ambos'
+    }
+
+    if (!aplicacao_id || !setor_id) {
+      return new Response(
+        JSON.stringify({ error: 'aplicacao_id e setor_id são obrigatórios' }),
+        { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      )
+    }
+
+    const sb = createClient(
+      Deno.env.get('SUPABASE_URL')!,
+      Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,
+      { auth: { persistSession: false } }
+    )
+
+    // ── 1. Aplicação ────────────────────────────────────────────────────────
+    const { data: aplicacao, error: eApl } = await sb.schema('drps').from('aplicacoes')
+      .select('empresa_id, versao_instrumento')
+      .eq('id', aplicacao_id)
+      .single()
+    if (eApl) throw new Error('Aplicação não encontrada: ' + eApl.message)
+
+    // ── 2. Empresa ──────────────────────────────────────────────────────────
+    const { data: empresa, error: eEmp } = await sb.schema('core').from('empresas')
+      .select('razao_social, segmento, segmento_outro, total_colaboradores')
+      .eq('id', aplicacao.empresa_id)
+      .single()
+    if (eEmp) throw new Error('Empresa não encontrada: ' + eEmp.message)
+
+    // ── 3. Setor ────────────────────────────────────────────────────────────
+    const { data: setor, error: eSet } = await sb.schema('drps').from('setores')
+      .select('nome, total_colaboradores')
+      .eq('id', setor_id)
+      .single()
+    if (eSet) throw new Error('Setor não encontrado: ' + eSet.message)
+
+    // ── 4. Questões e Tópicos ───────────────────────────────────────────────
+    const [{ data: questoes, error: eQ }, { data: topicos, error: eT }] = await Promise.all([
+      sb.schema('drps').from('questoes')
+        .select('codigo, topico_id, logica')
+        .eq('versao_instrumento', aplicacao.versao_instrumento)
+        .eq('ativo', true),
+      sb.schema('drps').from('topicos')
+        .select('id, codigo, nome')
+        .eq('versao_instrumento', aplicacao.versao_instrumento)
+        .eq('ativo', true)
+        .order('ordem'),
+    ])
+    if (eQ) throw new Error('Questões: ' + eQ.message)
+    if (eT) throw new Error('Tópicos: ' + eT.message)
+
+    // ── 5. Dados do setor (em paralelo) ─────────────────────────────────────
+    const [
+      { data: respostas },
+      { data: avaliacoes },
+      { data: indicadores },
+      { data: controles },
+      { data: caracterizacao },
+    ] = await Promise.all([
+      sb.schema('drps').from('respostas')
+        .select('respostas')
+        .eq('aplicacao_id', aplicacao_id)
+        .eq('setor_id', setor_id),
+      sb.schema('drps').from('avaliacoes_probabilidade')
+        .select('topico_id, classificacao, justificativa')
+        .eq('aplicacao_id', aplicacao_id)
+        .eq('setor_id', setor_id),
+      sb.schema('drps').from('indicadores_saude_ocupacional')
+        .select('*')
+        .eq('aplicacao_id', aplicacao_id)
+        .eq('setor_id', setor_id)
+        .maybeSingle(),
+      sb.schema('drps').from('empresa_controles')
+        .select('controles_catalogo(codigo, nome)')
+        .eq('aplicacao_id', aplicacao_id),
+      sb.schema('drps').from('caracterizacoes_setor')
+        .select('processos_ambientes, atividades')
+        .eq('aplicacao_id', aplicacao_id)
+        .eq('setor_id', setor_id)
+        .maybeSingle(),
+    ])
+
+    // ── 6. Calcular escores DRPS por tópico ─────────────────────────────────
+    const escores: Record<string, number> = {}
+    for (const topico of topicos!) {
+      const questoesTopico = questoes!.filter(q => q.topico_id === topico.id)
+      const valores: number[] = []
+      for (const r of respostas ?? []) {
+        for (const q of questoesTopico) {
+          const v = r.respostas[q.codigo]
+          if (v !== null && v !== undefined) {
+            const n = Number(v)
+            valores.push(q.logica === 'I' ? 4 - n : n)
+          }
+        }
+      }
+      if (valores.length > 0) {
+        escores[topico.id] = valores.reduce((a, b) => a + b, 0) / valores.length
+      }
+    }
+
+    // ── 7. Montar contexto compartilhado ────────────────────────────────────
+    const topicoMap = Object.fromEntries(topicos!.map(t => [t.id, t]))
+    const segStr = empresa.segmento_outro
+      ? `${empresa.segmento} (${empresa.segmento_outro})`
+      : empresa.segmento
+
+    const escoresStr = topicos!.map(t => {
+      const s = escores[t.id]
+      return s !== undefined
+        ? `${t.codigo} — ${t.nome}: ${s.toFixed(2)} (${gravidadeLabel(s)})`
+        : `${t.codigo} — ${t.nome}: sem dados`
+    }).join('\n')
+
+    const avaliacoesStr = (avaliacoes ?? []).map(a => {
+      const t = topicoMap[a.topico_id]
+      return `${t?.codigo ?? '?'} — ${t?.nome ?? '?'}: Prob ${probLabel(a.classificacao)} | ${a.justificativa ?? 'Sem justificativa'}`
+    }).join('\n') || 'Avaliação qualitativa não preenchida'
+
+    const isoStr = indicadores ? [
+      `Afastamentos: ${indicadores.b1_quantidade ?? 'N/A'} | CID: ${indicadores.b1_cid10 ?? 'N/A'} | S-2210: ${indicadores.b1_registro_s2210 ?? 'N/A'}`,
+      `Atestados: CID ${indicadores.b2_cid_predominante ?? 'N/A'} | Padrão: ${indicadores.b2_padrao ?? 'N/A'} | Qtd: ${indicadores.b2_quantidade ?? 'N/A'}`,
+      `CAT: ${indicadores.b3_quantidade ?? 'N/A'} | Natureza: ${indicadores.b3_natureza ?? 'N/A'} | S-2210: ${indicadores.b3_s2210_enviado ?? 'N/A'}`,
+      `PCMSO atualizado: ${indicadores.b4_pcmso_atualizado ?? 'N/A'} | S-2220: ${indicadores.b4_s2220_enviado ?? 'N/A'}`,
+      `S-2240 coerente: ${indicadores.b5_coerente_s2240 ?? 'N/A'} | Divergências: ${indicadores.b5_divergencias ?? 'Nenhuma'}`,
+      `Observação avaliador: ${indicadores.observacao_avaliador ?? 'Nenhuma'}`,
+    ].join('\n') : 'Indicadores de saúde ocupacional não preenchidos'
+
+    const controlesStr = (controles ?? [])
+      .map((c: any) => c.controles_catalogo?.nome)
+      .filter(Boolean)
+      .join(', ') || 'Nenhum declarado'
+
+    const contexto = [
+      `EMPRESA: ${empresa.razao_social} | Segmento: ${segStr} | Colaboradores: ${empresa.total_colaboradores ?? 'N/A'}`,
+      `SETOR ANALISADO: ${setor.nome} | Colaboradores no setor: ${setor.total_colaboradores ?? 'N/A'}`,
+      `PROCESSOS E AMBIENTES: ${caracterizacao?.processos_ambientes ?? 'Não caracterizado'}`,
+      `ATIVIDADES: ${caracterizacao?.atividades ?? 'Não caracterizado'}`,
+      '',
+      'ESCORES DRPS (escala 0-4, limiares: Baixa≤1,66 | Média>1,66≤2,32 | Alta>2,32):',
+      escoresStr,
+      '',
+      'AVALIAÇÃO QUALITATIVA DE PROBABILIDADE (pela psicóloga):',
+      avaliacoesStr,
+      '',
+      'INDICADORES DE SAÚDE OCUPACIONAL:',
+      isoStr,
+      '',
+      'CONTROLES PSICOSSOCIAIS JÁ IMPLANTADOS:',
+      controlesStr,
+    ].join('\n')
+
+    // ── 8. Agente de Psicologia Organizacional ──────────────────────────────
+    let resultadoPsicologia: unknown = null
+
+    if (modo === 'psicologia' || modo === 'ambos') {
+      const systemPsico = `Você é um psicólogo organizacional especialista em psicodinâmica do trabalho e gestão de riscos psicossociais. Sua análise é técnica, rigorosa e fundamentada em evidências. Nunca usa termos clínicos individuais — a unidade de análise é sempre o grupo, o setor e o ambiente de trabalho.
+
+Produza a análise técnica psicossocial EXCLUSIVAMENTE em JSON válido, sem texto antes ou depois.
+Fundamente cada análise nos 9 frameworks: JD-R, Karasek, Siegrist, Warr, Dejours, Clot, Lazarus & Folkman, Bion, Schein/Seligman.
+
+REGRAS OBRIGATÓRIAS:
+- Unidade de análise: grupo, setor e ambiente — NUNCA o indivíduo
+- Linguagem técnica e organizacional — sem termos clínicos individuais
+- T09 Alto/Crítico: nenhum programa sugerido antes de reorganização estrutural
+- Programas de saúde e palestras: sempre complementares, nunca intervenção principal
+- acao_psicologica_inventario: máximo 120 caracteres
+- Inclua somente tópicos com dados (score ou avaliação qualitativa disponível)
+
+SCHEMA JSON:
+{
+  "padrao_sistemico": "string",
+  "topicos": [
+    {
+      "topico_codigo": "T01",
+      "leitura_tecnica": "string",
+      "correlacoes": "string",
+      "hipotese_dinamica": "string",
+      "trilhas_ativadas": ["1"],
+      "programas_sugeridos": ["nome"],
+      "dispositivos_sinalizados": ["nome ou null"],
+      "alertas": "string ou null",
+      "indicadores_monitoramento": ["indicador"],
+      "acao_psicologica_inventario": "string max 120 chars"
+    }
+  ],
+  "hierarquia_intervencao": ["T01"],
+  "alertas_criticos": "string ou null",
+  "recursos_protetivos": "string",
+  "conclusao_tecnica_aep": "string"
+}`
+
+      resultadoPsicologia = await callClaude(systemPsico, contexto)
+    }
+
+    // ── 9. Agente de Gestão Organizacional ─────────────────────────────────
+    let resultadoGestao: unknown = null
+
+    if (modo === 'gestao' || modo === 'ambos') {
+      const systemGestao = `Você é um especialista em gestão organizacional e gestão de pessoas. Traduz riscos psicossociais em ações estruturais concretas e impacto financeiro mensurável. Sua linguagem é de negócio — direta, baseada em dados, sem termos clínicos.
+
+Produza o diagnóstico organizacional EXCLUSIVAMENTE em JSON válido, sem texto antes ou depois.
+
+REGRAS OBRIGATÓRIAS:
+- Linguagem de negócio — sem termos clínicos
+- T09 Alto/Crítico: priorizar reorganização estrutural antes de qualquer programa
+- acao_organizacional_inventario: máximo 120 caracteres
+- Risco de processo trabalhista: custo médio R$15.000 a R$80.000 por processo
+- Inclua somente tópicos com dados (score ou avaliação qualitativa disponível)
+
+SCHEMA JSON:
+{
+  "topicos": [
+    {
+      "topico_codigo": "T01",
+      "diagnostico_estrutural": "string",
+      "acoes": [
+        {
+          "descricao": "string",
+          "responsavel_tipo": "RH | Liderança | Gestão | Externo",
+          "prazo_referencia": "imediato | 30d | 60d | 90d",
+          "complexidade": "baixa | media | alta",
+          "indicador_resultado": "string"
+        }
+      ],
+      "interdependencias": "string ou null",
+      "acao_organizacional_inventario": "string max 120 chars"
+    }
+  ],
+  "impacto_financeiro": {
+    "absenteismo_estimado": "string com memória de cálculo",
+    "risco_turnover": "string com estimativa",
+    "risco_afastamento_previdenciario": "string",
+    "risco_autuacao_nr1": "string",
+    "risco_processo_trabalhista": "string",
+    "economia_estimada_intervencao": "string",
+    "resumo_executivo": "string — 3-4 linhas para diretoria"
+  }
+}`
+
+      const userGestao = resultadoPsicologia
+        ? `${contexto}\n\nANÁLISE PSICOLÓGICA JÁ REALIZADA:\n${JSON.stringify(resultadoPsicologia, null, 2)}`
+        : contexto
+
+      resultadoGestao = await callClaude(systemGestao, userGestao)
+    }
+
+    // ── 10. Persistir em drps.analises_agente ───────────────────────────────
+    // acoes_inventario não incluído: preserva aprovações existentes no UPDATE
+    const upsertData: Record<string, unknown> = {
+      aplicacao_id,
+      setor_id,
+      modelo_usado: MODELO,
+      gerado_em: new Date().toISOString(),
+      validado: false,
+    }
+    if (resultadoPsicologia !== null) upsertData.output_psicologia = resultadoPsicologia
+    if (resultadoGestao !== null) upsertData.output_gestao = resultadoGestao
+
+    const { error: eUpsert } = await sb.schema('drps').from('analises_agente')
+      .upsert(upsertData, { onConflict: 'aplicacao_id,setor_id' })
+
+    if (eUpsert) console.error('Erro ao salvar analises_agente:', eUpsert.message)
+
+    const gerado_em = upsertData.gerado_em as string
+    return new Response(
+      JSON.stringify({ psicologia: resultadoPsicologia, gestao: resultadoGestao, setor_id, gerado_em }),
+      { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+    )
+
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : 'Erro interno'
+    console.error('agente-psicossocial:', msg)
+    return new Response(
+      JSON.stringify({ error: msg }),
+      { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+    )
+  }
+})
