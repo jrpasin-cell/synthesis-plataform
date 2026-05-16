@@ -1,19 +1,32 @@
 # Spec — SYNTHESIS Platform
-**Fase 1 — Conclusão do fluxo básico dos Agentes de IA**
-Versão 1.0 — Maio 2026
+**Fase 1 — Conclusão do fluxo básico dos Agentes de IA** ✅ CONCLUÍDA
+Versão 1.1 — Maio 2026
 
 ---
 
-## Contexto
+## Status de Implementação — Fase 1
 
-O PRD define o fluxo completo da plataforma. Esta spec cobre os 4 itens de alta prioridade que bloqueiam o fluxo operacional dos agentes de IA:
+| Passo | Item | Commit | Status |
+|---|---|---|---|
+| 1 | Migrations 015 e 016 | — (executadas no Supabase) | ✅ |
+| 2 | UI Indicadores SO — aba Qualitativa | ce2333b | ✅ |
+| 3 | Edge Function `agente-psicossocial` | 7190aa5 | ✅ |
+| 4 | Aba Análise e Avaliação — integração IA | 798725f | ✅ |
+| 5 | Inventário — coluna Indicadores SO | a210c27 | ✅ |
 
-1. **Indicadores de Saúde Ocupacional** — UI na aba Qualitativa (5 blocos eSocial)
-2. **Edge Function `agente-psicossocial`** — código dos 2 agentes de IA
-3. **Aba Análise e Avaliação** — integração com os agentes + validação
-4. **Inventário** — nova coluna Indicadores de Saúde Ocupacional
+**Fase 1 concluída em Maio 2026.**
+Próxima fase: Planos de Ação Psicológicos — aguardando escopo da Dra. Cláudia Scheneider.
 
-As migrations 015 e 016 existem no repo e devem ser executadas no Supabase antes do desenvolvimento.
+---
+
+## Contexto Original
+
+O PRD define o fluxo completo da plataforma. Esta spec cobriu os 4 itens de alta prioridade que bloqueavam o fluxo operacional dos agentes de IA:
+
+1. **Indicadores de Saúde Ocupacional** — UI na aba Qualitativa (5 blocos eSocial) ✅
+2. **Edge Function `agente-psicossocial`** — código dos 2 agentes de IA ✅
+3. **Aba Análise e Avaliação** — integração com os agentes + validação ✅
+4. **Inventário** — nova coluna Indicadores de Saúde Ocupacional ✅
 
 ---
 
@@ -480,4 +493,4 @@ Passo 5 — Inventário: coluna Indicadores SO
 ---
 
 *Spec gerada a partir do PRD v1.1 — Maio 2026.*
-*Próxima atualização: após conclusão dos Passos 1–5.*
+*Atualizada em Maio 2026 — Fase 1 concluída na íntegra.*
