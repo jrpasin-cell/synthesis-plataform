@@ -19,6 +19,73 @@ Próxima fase: Planos de Ação Psicológicos — aguardando escopo da Dra. Clá
 
 ---
 
+## Log de Deploy e Testes — 16 Mai 2026
+
+### Deploy da Edge Function
+
+**Tentativa 1 — falha de sintaxe no comando:**
+```
+npx supabase functions deploy agente-psicossocial --fmlsvuxvicqvqyeedoth --access-tokens ...
+```
+Erro: flags `--project-ref` e `--access-token` usadas incorretamente.
+
+**Tentativa 2 — flag `--access-token` não reconhecida:**
+A versão do CLI instalada via npx não suporta `--access-token` como flag. Solução: usar a variável de ambiente `SUPABASE_ACCESS_TOKEN`.
+
+**Tentativa 3 — prefixo do token errado:**
+Token enviado com prefixo `bp_` em vez de `sbp_`. CLI retornou "Invalid access token format".
+
+**Deploy bem-sucedido:**
+```bash
+SUPABASE_ACCESS_TOKEN=sbp_... npx supabase functions deploy agente-psicossocial \
+  --project-ref fmlsvuxvicqvqyeedoth --no-verify-jwt --use-api
+```
+Confirmação: `Deployed Functions on project fmlsvuxvicqvqyeedoth: agente-psicossocial`
+
+---
+
+### Testes da Edge Function
+
+**Teste 1 — Erro: `permission denied for schema drps`**
+- Causa: a Edge Function usa `SUPABASE_SERVICE_ROLE_KEY` internamente via `createClient`, mas o role `service_role` não tinha `GRANT USAGE` nos schemas `drps` e `core` (migrations concederam apenas a `authenticated` e `anon`).
+- Correção aplicada via SQL (Management API):
+  ```sql
+  GRANT USAGE ON SCHEMA drps TO service_role;
+  GRANT USAGE ON SCHEMA core TO service_role;
+  GRANT ALL ON ALL TABLES IN SCHEMA drps TO service_role;
+  GRANT ALL ON ALL TABLES IN SCHEMA core TO service_role;
+  GRANT ALL ON ALL SEQUENCES IN SCHEMA drps TO service_role;
+  ```
+- **Nota:** adicionar esses GRANTs a uma migration futura para garantir reprodutibilidade.
+
+**Teste 2 — Erro: `column empresas.segmento_outro does not exist`**
+- Causa: o arquivo `001_schema_inicial.sql` foi atualizado localmente com a coluna `segmento_outro`, mas a migration nunca foi aplicada ao banco de produção. A tabela real em produção não tem essa coluna.
+- Colunas reais confirmadas no banco:
+  `id, razao_social, cnpj_digits, cnpj_formatado, endereco, celular, segmento, formato_contrato, status, slug, criada_em, atualizada_em, criada_por, tem_rh_estruturado, tem_lideranca_intermediaria, tem_cipa_ativa, porte_empresa, regime_predominante`
+- Correção: Edge Function atualizada para selecionar `porte_empresa, regime_predominante` em vez de `segmento_outro`. Commit `f825e8e`. Redeploy realizado.
+
+**Teste 3 — Erro: `Anthropic API 500: Internal server error`**
+- Causa: **incidente ativo na Anthropic** em 16/05/2026 a partir das 18h08 UTC.
+  - Status: `Elevated error rates on requests to multiple models`
+  - Componentes afetados: claude.ai, Console, API (api.anthropic.com), Claude Code — todos com Partial Outage.
+  - Referência: https://status.claude.com
+- A Edge Function, o deploy e as queries ao banco estão todos corretos — o erro é externo.
+- **Ação:** retesar quando a Anthropic normalizar o serviço (verificar status.claude.com antes de novo teste).
+
+---
+
+### Estado atual da Edge Function (16 Mai 2026)
+
+| Item | Status |
+|---|---|
+| Código no GitHub | ✅ `f825e8e` |
+| Deploy no Supabase | ✅ Deployada |
+| GRANTs service_role | ✅ Aplicados no banco |
+| ANTHROPIC_API_KEY (secret) | ✅ Configurado |
+| Teste end-to-end | ⏳ Aguardando normalização da API Anthropic |
+
+---
+
 ## Contexto Original
 
 O PRD define o fluxo completo da plataforma. Esta spec cobriu os 4 itens de alta prioridade que bloqueavam o fluxo operacional dos agentes de IA:
