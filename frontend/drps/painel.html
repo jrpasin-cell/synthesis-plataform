@@ -248,6 +248,28 @@ tbody tr:last-child td { border-bottom: 0; }
 .check-opt input[type=checkbox] { width: 15px; height: 15px; min-width: 15px; accent-color: var(--azul); cursor: pointer; }
 .field-fonte { border-top: 1px dashed var(--cinza-brd); padding-top: 12px; margin-top: 4px; }
 .field-fonte > label { color: var(--azul-mid) !important; }
+.iso-section { background: var(--azul-light); border: 1px solid var(--cinza-brd); border-radius: 10px; padding: 18px 20px; margin-top: 18px; }
+.iso-section-titulo { font-size: 13px; font-weight: 700; color: var(--azul); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 16px; }
+.iso-bloco { border: 1px solid var(--cinza-brd); border-radius: 8px; background: var(--branco); padding: 14px 16px; margin-bottom: 12px; }
+.iso-bloco:last-of-type { margin-bottom: 0; }
+.iso-bloco-titulo { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--azul-mid); margin-bottom: 12px; }
+.iso-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.iso-grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
+.iso-field label { display: block; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: var(--texto-mid); margin-bottom: 4px; }
+.iso-field input, .iso-field select { width: 100%; padding: 7px 10px; border: 1px solid var(--cinza-brd); border-radius: 6px; font-size: 13px; font-family: inherit; background: var(--branco); outline: none; transition: border-color 0.15s; box-sizing: border-box; }
+.iso-field input:focus, .iso-field select:focus { border-color: var(--dourado); box-shadow: 0 0 0 3px rgba(200,169,110,0.18); }
+.iso-check { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--texto); margin-top: 8px; }
+.iso-check input[type=checkbox] { width: 15px; height: 15px; accent-color: var(--azul); cursor: pointer; }
+.iso-obs { margin-top: 10px; }
+.iso-obs label { display: block; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: var(--texto-mid); margin-bottom: 4px; }
+.iso-obs textarea { width: 100%; min-height: 50px; padding: 8px 10px; border: 1px solid var(--cinza-brd); border-radius: 6px; font-size: 13px; font-family: inherit; background: var(--branco); resize: vertical; outline: none; transition: border-color 0.15s; box-sizing: border-box; }
+.iso-obs textarea:focus { border-color: var(--dourado); box-shadow: 0 0 0 3px rgba(200,169,110,0.18); }
+.iso-diverg { display: none; margin-top: 8px; }
+.iso-diverg.visible { display: block; }
+.iso-footer { margin-top: 14px; border-top: 1px solid var(--cinza-brd); padding-top: 14px; }
+.iso-footer label { display: block; font-size: 11.5px; font-weight: 700; color: var(--azul); margin-bottom: 5px; }
+.iso-footer textarea { width: 100%; min-height: 60px; padding: 10px 12px; border: 1px solid var(--cinza-brd); border-radius: 7px; font-size: 13px; font-family: inherit; background: var(--branco); resize: vertical; outline: none; transition: border-color 0.15s; box-sizing: border-box; }
+.iso-footer textarea:focus { border-color: var(--dourado); box-shadow: 0 0 0 3px rgba(200,169,110,0.18); }
 
 .class-btns { display: flex; gap: 8px; }
 .class-btn {
@@ -554,6 +576,7 @@ tbody tr:last-child td { border-bottom: 0; }
         <div id="aval-wrap">
           <div class="empty-state">Selecione um setor para ver os tópicos.</div>
         </div>
+        <div id="indicadores-wrap"></div>
       </section>
       <section class="section" style="margin-top:0">
         <h3>Controles e Processos Implantados</h3>
@@ -928,6 +951,7 @@ let avalModalTopicoId = null, avalModalSetorId = null, avalClassSel = 0;
 let controlesSet = new Set();
 let planosLista  = [];
 let caracterizacoesMap = {}; // setorId → row de drps.caracterizacoes_setor
+let indicadoresMap = {}; // setorId → row de drps.indicadores_saude_ocupacional
 let _caractTimer = null;
 let catalogoCodigoToId = {}; // codigo → uuid (drps.controles_catalogo)
 
@@ -1103,7 +1127,7 @@ async function carregarPainel(aplicacaoId) {
   document.getElementById('empresa-ctx').textContent =
     `${aplicacaoAtual.titulo} · status: ${aplicacaoAtual.status} · coleta: ${aplicacaoAtual.status_coleta}`;
 
-  const [setResp, respResp, avalResp, ctrlResp, caractResp] = await Promise.all([
+  const [setResp, respResp, avalResp, ctrlResp, caractResp, isoResp] = await Promise.all([
     sb.schema('drps').from('setores').select('id,nome,ordem,funcoes').eq('aplicacao_id',aplicacaoId).order('ordem').order('nome'),
     sb.schema('drps').from('respostas').select('id,setor_id,cargo,respostas,enviada_em').eq('aplicacao_id',aplicacaoId),
     sb.schema('drps').from('avaliacoes_probabilidade')
@@ -1111,7 +1135,9 @@ async function carregarPainel(aplicacaoId) {
     sb.schema('drps').from('empresa_controles')
       .select('controles_catalogo(codigo)').eq('aplicacao_id',aplicacaoId),
     sb.schema('drps').from('caracterizacoes_setor')
-      .select('id,setor_id,processos_ambientes,atividades').eq('aplicacao_id',aplicacaoId)
+      .select('id,setor_id,processos_ambientes,atividades').eq('aplicacao_id',aplicacaoId),
+    sb.schema('drps').from('indicadores_saude_ocupacional')
+      .select('*').eq('aplicacao_id',aplicacaoId)
   ]);
   if (setResp.error||respResp.error) { console.error(setResp.error||respResp.error); return; }
 
@@ -1124,6 +1150,8 @@ async function carregarPainel(aplicacaoId) {
   planosLista  = [];
   caracterizacoesMap = {};
   (caractResp.data||[]).forEach(r=>{ caracterizacoesMap[r.setor_id] = r; });
+  indicadoresMap = {};
+  (isoResp.data||[]).forEach(r=>{ indicadoresMap[r.setor_id] = r; });
 
   // Atualiza seletores de setor
   const setorOpts = '<option value="">Selecione um setor…</option>' +
@@ -1326,6 +1354,7 @@ function renderAvaliacao() {
   if (!setorId){
     wrap.innerHTML='<div class="empty-state">Selecione um setor para ver os tópicos.</div>';
     caractDiv.style.display='none';
+    document.getElementById('indicadores-wrap').innerHTML='';
     return;
   }
   caractDiv.style.display='block';
@@ -1357,6 +1386,135 @@ function renderAvaliacao() {
   wrap.querySelectorAll('button[data-topico]').forEach(btn=>{
     btn.addEventListener('click',()=>abrirModalAvaliacao(btn.dataset.topico, btn.dataset.setor));
   });
+  renderIndicadores(setorId);
+}
+
+// ============================================================
+//  INDICADORES DE SAÚDE OCUPACIONAL
+// ============================================================
+function renderIndicadores(setorId) {
+  const wrap = document.getElementById('indicadores-wrap');
+  const iso = indicadoresMap[setorId] || {};
+  const b = (field, def='') => escapeHtml(String(iso[field] ?? def));
+  const checked = (field) => iso[field] === true ? 'checked' : '';
+  wrap.innerHTML = `
+  <div class="iso-section">
+    <div class="iso-section-titulo">Indicadores de Saúde Ocupacional</div>
+
+    <div class="iso-bloco">
+      <div class="iso-bloco-titulo">Bloco 1 — Afastamentos Previdenciários</div>
+      <div class="iso-grid-2">
+        <div class="iso-field"><label>Quantidade</label><input type="number" id="iso-b1-qtd" min="0" value="${b('b1_quantidade')}"></div>
+        <div class="iso-field"><label>CID-10 (ex: F32, F41, Z73)</label><input type="text" id="iso-b1-cid" value="${b('b1_cid10')}"></div>
+      </div>
+      <label class="iso-check"><input type="checkbox" id="iso-b1-s2210" ${checked('b1_registro_s2210')}> Registro S-2210 emitido?</label>
+      <div class="iso-obs"><label>Observação</label><textarea id="iso-b1-obs">${b('b1_observacao')}</textarea></div>
+    </div>
+
+    <div class="iso-bloco">
+      <div class="iso-bloco-titulo">Bloco 2 — Atestados Médicos Recorrentes</div>
+      <div class="iso-grid-3">
+        <div class="iso-field"><label>CID Predominante</label><input type="text" id="iso-b2-cid" value="${b('b2_cid_predominante')}"></div>
+        <div class="iso-field"><label>Padrão</label>
+          <select id="iso-b2-padrao">
+            <option value="">Selecione…</option>
+            <option value="individual" ${iso.b2_padrao==='individual'?'selected':''}>Individual</option>
+            <option value="grupo" ${iso.b2_padrao==='grupo'?'selected':''}>Grupo</option>
+            <option value="setorial" ${iso.b2_padrao==='setorial'?'selected':''}>Setorial</option>
+          </select>
+        </div>
+        <div class="iso-field"><label>Quantidade</label><input type="number" id="iso-b2-qtd" min="0" value="${b('b2_quantidade')}"></div>
+      </div>
+      <div class="iso-obs"><label>Observação</label><textarea id="iso-b2-obs">${b('b2_observacao')}</textarea></div>
+    </div>
+
+    <div class="iso-bloco">
+      <div class="iso-bloco-titulo">Bloco 3 — CAT — Comunicação de Acidente de Trabalho</div>
+      <div class="iso-grid-2">
+        <div class="iso-field"><label>Quantidade</label><input type="number" id="iso-b3-qtd" min="0" value="${b('b3_quantidade')}"></div>
+        <div class="iso-field"><label>Natureza</label>
+          <select id="iso-b3-natureza">
+            <option value="">Selecione…</option>
+            <option value="acidente_fisico" ${iso.b3_natureza==='acidente_fisico'?'selected':''}>Acidente Físico</option>
+            <option value="doenca_ocupacional" ${iso.b3_natureza==='doenca_ocupacional'?'selected':''}>Doença Ocupacional</option>
+            <option value="transtorno_mental" ${iso.b3_natureza==='transtorno_mental'?'selected':''}>Transtorno Mental</option>
+          </select>
+        </div>
+      </div>
+      <label class="iso-check"><input type="checkbox" id="iso-b3-s2210" ${checked('b3_s2210_enviado')}> S-2210 enviado?</label>
+      <div class="iso-obs"><label>Observação</label><textarea id="iso-b3-obs">${b('b3_observacao')}</textarea></div>
+    </div>
+
+    <div class="iso-bloco">
+      <div class="iso-bloco-titulo">Bloco 4 — Monitoramento Biológico / PCMSO</div>
+      <label class="iso-check"><input type="checkbox" id="iso-b4-pcmso" ${checked('b4_pcmso_atualizado')}> PCMSO atualizado?</label>
+      <label class="iso-check" style="margin-top:6px"><input type="checkbox" id="iso-b4-s2220" ${checked('b4_s2220_enviado')}> S-2220 enviado?</label>
+      <div class="iso-obs"><label>Observação</label><textarea id="iso-b4-obs">${b('b4_observacao')}</textarea></div>
+    </div>
+
+    <div class="iso-bloco">
+      <div class="iso-bloco-titulo">Bloco 5 — Coerência com S-2240</div>
+      <label class="iso-check"><input type="checkbox" id="iso-b5-coerente" ${checked('b5_coerente_s2240')} onchange="document.getElementById('iso-b5-diverg-wrap').classList.toggle('visible',!this.checked)"> Coerente com S-2240?</label>
+      <div id="iso-b5-diverg-wrap" class="iso-diverg${iso.b5_coerente_s2240===false?' visible':''}">
+        <div class="iso-obs"><label>Divergências</label><textarea id="iso-b5-diverg">${b('b5_divergencias')}</textarea></div>
+      </div>
+      <div class="iso-obs"><label>Observação</label><textarea id="iso-b5-obs">${b('b5_observacao')}</textarea></div>
+    </div>
+
+    <div class="iso-footer">
+      <label>Observação Geral do Avaliador</label>
+      <textarea id="iso-obs-geral">${b('observacao_avaliador')}</textarea>
+    </div>
+
+    <div style="margin-top:14px;text-align:right">
+      <button class="btn-sm btn-primary-sm" id="btn-salvar-iso" data-setor="${setorId}">Salvar indicadores</button>
+    </div>
+  </div>`;
+
+  document.getElementById('btn-salvar-iso').addEventListener('click', () => salvarIndicadores(setorId));
+}
+
+async function salvarIndicadores(setorId) {
+  if (!aplicacaoAtual || !usuarioAtual) return;
+  const btn = document.getElementById('btn-salvar-iso');
+  btn.disabled = true; btn.textContent = 'Salvando…';
+  try {
+    const val = (id) => { const el = document.getElementById(id); return el ? el.value.trim() || null : null; };
+    const num = (id) => { const el = document.getElementById(id); const v = parseInt(el?.value); return isNaN(v) ? null : v; };
+    const chk = (id) => document.getElementById(id)?.checked ?? null;
+    const payload = {
+      aplicacao_id: aplicacaoAtual.id,
+      setor_id: setorId,
+      b1_quantidade: num('iso-b1-qtd'),
+      b1_cid10: val('iso-b1-cid'),
+      b1_registro_s2210: chk('iso-b1-s2210'),
+      b1_observacao: val('iso-b1-obs'),
+      b2_cid_predominante: val('iso-b2-cid'),
+      b2_padrao: val('iso-b2-padrao'),
+      b2_quantidade: num('iso-b2-qtd'),
+      b2_observacao: val('iso-b2-obs'),
+      b3_quantidade: num('iso-b3-qtd'),
+      b3_natureza: val('iso-b3-natureza'),
+      b3_s2210_enviado: chk('iso-b3-s2210'),
+      b3_observacao: val('iso-b3-obs'),
+      b4_pcmso_atualizado: chk('iso-b4-pcmso'),
+      b4_s2220_enviado: chk('iso-b4-s2220'),
+      b4_observacao: val('iso-b4-obs'),
+      b5_coerente_s2240: chk('iso-b5-coerente'),
+      b5_divergencias: val('iso-b5-diverg'),
+      b5_observacao: val('iso-b5-obs'),
+      observacao_avaliador: val('iso-obs-geral'),
+      atualizada_por: usuarioAtual.id,
+      atualizada_em: new Date().toISOString()
+    };
+    const { data, error } = await sb.schema('drps').from('indicadores_saude_ocupacional')
+      .upsert(payload, { onConflict: 'aplicacao_id,setor_id' })
+      .select('*').single();
+    if (error) throw error;
+    indicadoresMap[setorId] = data;
+    showToast('Indicadores salvos.');
+  } catch(err) { showToast('Erro: '+(err.message||err.code), 'error'); }
+  finally { btn.disabled = false; btn.textContent = 'Salvar indicadores'; }
 }
 
 // ============================================================
