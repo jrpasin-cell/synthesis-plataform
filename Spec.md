@@ -115,7 +115,32 @@ A análise psicossocial completa (13 tópicos, 9 frameworks, JSON estruturado) r
 | GRANTs service_role | ✅ Aplicados no banco |
 | ANTHROPIC_API_KEY (secret) | ✅ Configurado |
 | Teste end-to-end | ❌ Bloqueado por WORKER_RESOURCE_LIMIT (plano gratuito Supabase) |
-| **Próxima ação** | **Decidir entre Opção A (upgrade) ou B/C (otimizar código)** |
+| **Próxima ação** | ~~Decidir entre Opção A (upgrade) ou B/C (otimizar código)~~ |
+
+---
+
+### Resolução final — 17 Mai 2026
+
+**Ação tomada:** Upgrade para Supabase Pro + streaming SSE end-to-end.
+
+| Problema | Solução aplicada | Commit |
+|---|---|---|
+| `WORKER_RESOURCE_LIMIT` (plano gratuito) | Upgrade Supabase para Pro (400s wall-clock) | — |
+| `IDLE_TIMEOUT` (150s sem dados no Pro) | Edge Function retorna `text/event-stream` imediatamente; envia pings a cada chunk da Anthropic | `e18e27c` |
+| Frontend usava `sb.functions.invoke()` (não suporta SSE) | Substituído por `fetch` + `ReadableStream` que consome eventos `ping/status/result/error` | `e18e27c` |
+
+**Teste end-to-end aprovado:** setor MECANICO, modo `psicologia`, tempo total **2min25s**, análise completa com 9 tópicos, 9 frameworks, alertas críticos e conclusão técnica para AEP. JSON salvo em `drps.analises_agente`. ✅
+
+**Status final da Edge Function:**
+
+| Item | Status |
+|---|---|
+| Código no GitHub | ✅ `e18e27c` |
+| Deploy no Supabase | ✅ Deployada (Pro) |
+| GRANTs service_role | ✅ Aplicados |
+| ANTHROPIC_API_KEY | ✅ Configurado |
+| Streaming SSE | ✅ Funcionando |
+| Teste end-to-end | ✅ **APROVADO — 17/05/2026** |
 
 ---
 
