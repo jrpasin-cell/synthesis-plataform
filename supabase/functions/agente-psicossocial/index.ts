@@ -24,30 +24,50 @@ function sseEvent(data: unknown): Uint8Array {
   return new TextEncoder().encode(`data: ${JSON.stringify(data)}\n\n`)
 }
 
+// Escapa caracteres de controle literais que aparecem dentro de strings JSON
+// (Claude às vezes insere \n reais em vez de \\n ao gerar JSON em streaming).
+function cleanJsonStrings(s: string): string {
+  let out = '', inStr = false, esc = false
+  for (let i = 0; i < s.length; i++) {
+    const c = s[i]
+    if (esc)                { out += c; esc = false; continue }
+    if (c === '\\' && inStr) { out += c; esc = true;  continue }
+    if (c === '"')            { inStr = !inStr; out += c; continue }
+    if (inStr) {
+      if (c === '\n') { out += '\\n'; continue }
+      if (c === '\r') { out += '\\r'; continue }
+      if (c === '\t') { out += '\\t'; continue }
+    }
+    out += c
+  }
+  return out
+}
+
 // Extrai o primeiro objeto JSON válido do texto, mesmo que venha dentro de
-// bloco markdown. Usa balanceamento de chaves para lidar com JSONs grandes
-// onde a regex não-greedy falha.
+// bloco markdown. Usa balanceamento de chaves + limpeza de caracteres literais.
 function extractJson(raw: string): unknown {
   const text = raw.trim()
 
   // Tentativa 1: parse direto
   try { return JSON.parse(text) } catch { /* continue */ }
 
-  // Tentativa 2: balanceamento de chaves (robusto com JSONs grandes)
+  // Tentativa 2: balanceamento de chaves, depois tenta limpeza se necessário
   const start = text.indexOf('{')
   if (start !== -1) {
     let depth = 0, inStr = false, esc = false, end = -1
     for (let i = start; i < text.length; i++) {
       const c = text[i]
-      if (esc)               { esc = false; continue }
+      if (esc)                { esc = false; continue }
       if (c === '\\' && inStr) { esc = true;  continue }
-      if (c === '"')           { inStr = !inStr; continue }
-      if (inStr)               continue
+      if (c === '"')            { inStr = !inStr; continue }
+      if (inStr)                continue
       if (c === '{') depth++
       else if (c === '}') { if (--depth === 0) { end = i; break } }
     }
     if (end !== -1) {
-      try { return JSON.parse(text.slice(start, end + 1)) } catch { /* continue */ }
+      const candidate = text.slice(start, end + 1)
+      try { return JSON.parse(candidate) } catch { /* continue */ }
+      try { return JSON.parse(cleanJsonStrings(candidate)) } catch { /* continue */ }
     }
   }
 
@@ -265,6 +285,7 @@ REGRAS OBRIGATÓRIAS:
 - Programas de saúde e palestras: sempre complementares, nunca intervenção principal
 - acao_psicologica_inventario: máximo 120 caracteres
 - Inclua somente tópicos com dados (score ou avaliação qualitativa disponível)
+- JSON CRÍTICO: todas as strings em UMA ÚNICA LINHA — nunca use quebra de linha literal dentro de valores string
 
 SCHEMA JSON:
 {
@@ -305,6 +326,7 @@ REGRAS OBRIGATÓRIAS:
 - acao_organizacional_inventario: máximo 120 caracteres
 - Risco de processo trabalhista: custo médio R$15.000 a R$80.000 por processo
 - Inclua somente tópicos com dados (score ou avaliação qualitativa disponível)
+- JSON CRÍTICO: todas as strings em UMA ÚNICA LINHA — nunca use quebra de linha literal dentro de valores string
 
 SCHEMA JSON:
 {
