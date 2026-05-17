@@ -20,9 +20,17 @@ function probLabel(n: number): string {
   return ['', 'Baixa', 'Média', 'Alta'][n] ?? 'N/A'
 }
 
-// Usa streaming da Anthropic para evitar idle timeout do Supabase (150s sem dados).
-// Acumula o texto completo e retorna o JSON ao final.
-async function callClaude(system: string, user: string): Promise<unknown> {
+function sseEvent(data: unknown): Uint8Array {
+  return new TextEncoder().encode(`data: ${JSON.stringify(data)}\n\n`)
+}
+
+// Chama Anthropic com streaming e encaminha pings via writer para manter
+// a conexão cliente viva. Retorna o JSON completo ao final.
+async function callClaudeStreaming(
+  system: string,
+  user: string,
+  writer: WritableStreamDefaultWriter<Uint8Array>,
+): Promise<unknown> {
   const resp = await fetch(ANTHROPIC_URL, {
     method: 'POST',
     headers: {
@@ -44,7 +52,6 @@ async function callClaude(system: string, user: string): Promise<unknown> {
     throw new Error(`Anthropic API ${resp.status}: ${err}`)
   }
 
-  // Lê o stream SSE e acumula o texto gerado
   const reader = resp.body!.getReader()
   const decoder = new TextDecoder()
   let fullText = ''
@@ -64,9 +71,8 @@ async function callClaude(system: string, user: string): Promise<unknown> {
         const evt = JSON.parse(payload)
         if (evt.type === 'content_block_delta' && evt.delta?.type === 'text_delta') {
           fullText += evt.delta.text
-        }
-        if (evt.type === 'message_delta' && evt.delta?.stop_reason === 'error') {
-          throw new Error('Anthropic stream encerrado com erro')
+          // Envia ping a cada chunk — mantém idle timeout do cliente afastado
+          await writer.write(sseEvent({ type: 'ping' }))
         }
       } catch (e) {
         if (e instanceof SyntaxError) continue
@@ -76,7 +82,6 @@ async function callClaude(system: string, user: string): Promise<unknown> {
   }
 
   const text = fullText.trim()
-  // Try direct parse, then strip markdown, then search for JSON object
   try { return JSON.parse(text) } catch { /* continue */ }
   const mdMatch = text.match(/```(?:json)?\n?([\s\S]*?)\n?```/)
   if (mdMatch) { try { return JSON.parse(mdMatch[1]) } catch { /* continue */ } }
@@ -91,167 +96,141 @@ async function callClaude(system: string, user: string): Promise<unknown> {
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders })
 
-  try {
-    const { aplicacao_id, setor_id, modo = 'ambos' } = await req.json() as {
-      aplicacao_id: string
-      setor_id: string
-      modo?: 'psicologia' | 'gestao' | 'ambos'
-    }
+  let body: { aplicacao_id?: string; setor_id?: string; modo?: string }
+  try { body = await req.json() } catch {
+    return new Response(JSON.stringify({ error: 'Body JSON inválido' }), {
+      status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' }
+    })
+  }
 
-    if (!aplicacao_id || !setor_id) {
-      return new Response(
-        JSON.stringify({ error: 'aplicacao_id e setor_id são obrigatórios' }),
-        { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+  const { aplicacao_id, setor_id, modo = 'ambos' } = body
+  if (!aplicacao_id || !setor_id) {
+    return new Response(JSON.stringify({ error: 'aplicacao_id e setor_id são obrigatórios' }), {
+      status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' }
+    })
+  }
+
+  // Cria stream SSE — retorna ao cliente imediatamente, processamento ocorre
+  // enquanto chunks fluem de volta, evitando o idle timeout de 150s.
+  const { readable, writable } = new TransformStream<Uint8Array, Uint8Array>()
+  const writer = writable.getWriter()
+
+  const process = async () => {
+    try {
+      const sb = createClient(
+        Deno.env.get('SUPABASE_URL')!,
+        Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,
+        { auth: { persistSession: false } }
       )
-    }
 
-    const sb = createClient(
-      Deno.env.get('SUPABASE_URL')!,
-      Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,
-      { auth: { persistSession: false } }
-    )
+      await writer.write(sseEvent({ type: 'status', message: 'Buscando dados...' }))
 
-    // ── 1. Aplicação ────────────────────────────────────────────────────────
-    const { data: aplicacao, error: eApl } = await sb.schema('drps').from('aplicacoes')
-      .select('empresa_id, versao_instrumento')
-      .eq('id', aplicacao_id)
-      .single()
-    if (eApl) throw new Error('Aplicação não encontrada: ' + eApl.message)
+      const { data: aplicacao, error: eApl } = await sb.schema('drps').from('aplicacoes')
+        .select('empresa_id, versao_instrumento').eq('id', aplicacao_id).single()
+      if (eApl) throw new Error('Aplicação não encontrada: ' + eApl.message)
 
-    // ── 2. Empresa ──────────────────────────────────────────────────────────
-    const { data: empresa, error: eEmp } = await sb.schema('core').from('empresas')
-      .select('razao_social, segmento, porte_empresa, regime_predominante')
-      .eq('id', aplicacao.empresa_id)
-      .single()
-    if (eEmp) throw new Error('Empresa não encontrada: ' + eEmp.message)
+      const { data: empresa, error: eEmp } = await sb.schema('core').from('empresas')
+        .select('razao_social, segmento, porte_empresa, regime_predominante')
+        .eq('id', aplicacao.empresa_id).single()
+      if (eEmp) throw new Error('Empresa não encontrada: ' + eEmp.message)
 
-    // ── 3. Setor ────────────────────────────────────────────────────────────
-    const { data: setor, error: eSet } = await sb.schema('drps').from('setores')
-      .select('nome, total_colaboradores')
-      .eq('id', setor_id)
-      .single()
-    if (eSet) throw new Error('Setor não encontrado: ' + eSet.message)
+      const { data: setor, error: eSet } = await sb.schema('drps').from('setores')
+        .select('nome, total_colaboradores').eq('id', setor_id).single()
+      if (eSet) throw new Error('Setor não encontrado: ' + eSet.message)
 
-    // ── 4. Questões e Tópicos ───────────────────────────────────────────────
-    const [{ data: questoes, error: eQ }, { data: topicos, error: eT }] = await Promise.all([
-      sb.schema('drps').from('questoes')
-        .select('codigo, topico_id, logica')
-        .eq('versao_instrumento', aplicacao.versao_instrumento)
-        .eq('ativo', true),
-      sb.schema('drps').from('topicos')
-        .select('id, codigo, nome')
-        .eq('versao_instrumento', aplicacao.versao_instrumento)
-        .eq('ativo', true)
-        .order('ordem'),
-    ])
-    if (eQ) throw new Error('Questões: ' + eQ.message)
-    if (eT) throw new Error('Tópicos: ' + eT.message)
+      const [{ data: questoes, error: eQ }, { data: topicos, error: eT }] = await Promise.all([
+        sb.schema('drps').from('questoes')
+          .select('codigo, topico_id, logica')
+          .eq('versao_instrumento', aplicacao.versao_instrumento).eq('ativo', true),
+        sb.schema('drps').from('topicos')
+          .select('id, codigo, nome')
+          .eq('versao_instrumento', aplicacao.versao_instrumento).eq('ativo', true).order('ordem'),
+      ])
+      if (eQ) throw new Error('Questões: ' + eQ.message)
+      if (eT) throw new Error('Tópicos: ' + eT.message)
 
-    // ── 5. Dados do setor (em paralelo) ─────────────────────────────────────
-    const [
-      { data: respostas },
-      { data: avaliacoes },
-      { data: indicadores },
-      { data: controles },
-      { data: caracterizacao },
-    ] = await Promise.all([
-      sb.schema('drps').from('respostas')
-        .select('respostas')
-        .eq('aplicacao_id', aplicacao_id)
-        .eq('setor_id', setor_id),
-      sb.schema('drps').from('avaliacoes_probabilidade')
-        .select('topico_id, classificacao, justificativa')
-        .eq('aplicacao_id', aplicacao_id)
-        .eq('setor_id', setor_id),
-      sb.schema('drps').from('indicadores_saude_ocupacional')
-        .select('*')
-        .eq('aplicacao_id', aplicacao_id)
-        .eq('setor_id', setor_id)
-        .maybeSingle(),
-      sb.schema('drps').from('empresa_controles')
-        .select('controles_catalogo(codigo, nome)')
-        .eq('aplicacao_id', aplicacao_id),
-      sb.schema('drps').from('caracterizacoes_setor')
-        .select('processos_ambientes, atividades')
-        .eq('aplicacao_id', aplicacao_id)
-        .eq('setor_id', setor_id)
-        .maybeSingle(),
-    ])
+      const [
+        { data: respostas },
+        { data: avaliacoes },
+        { data: indicadores },
+        { data: controles },
+        { data: caracterizacao },
+      ] = await Promise.all([
+        sb.schema('drps').from('respostas').select('respostas')
+          .eq('aplicacao_id', aplicacao_id).eq('setor_id', setor_id),
+        sb.schema('drps').from('avaliacoes_probabilidade')
+          .select('topico_id, classificacao, justificativa')
+          .eq('aplicacao_id', aplicacao_id).eq('setor_id', setor_id),
+        sb.schema('drps').from('indicadores_saude_ocupacional').select('*')
+          .eq('aplicacao_id', aplicacao_id).eq('setor_id', setor_id).maybeSingle(),
+        sb.schema('drps').from('empresa_controles')
+          .select('controles_catalogo(codigo, nome)').eq('aplicacao_id', aplicacao_id),
+        sb.schema('drps').from('caracterizacoes_setor')
+          .select('processos_ambientes, atividades')
+          .eq('aplicacao_id', aplicacao_id).eq('setor_id', setor_id).maybeSingle(),
+      ])
 
-    // ── 6. Calcular escores DRPS por tópico ─────────────────────────────────
-    const escores: Record<string, number> = {}
-    for (const topico of topicos!) {
-      const questoesTopico = questoes!.filter(q => q.topico_id === topico.id)
-      const valores: number[] = []
-      for (const r of respostas ?? []) {
-        for (const q of questoesTopico) {
-          const v = r.respostas[q.codigo]
-          if (v !== null && v !== undefined) {
-            const n = Number(v)
-            valores.push(q.logica === 'I' ? 4 - n : n)
+      // Escores por tópico
+      const escores: Record<string, number> = {}
+      for (const topico of topicos!) {
+        const qsT = questoes!.filter(q => q.topico_id === topico.id)
+        const valores: number[] = []
+        for (const r of respostas ?? []) {
+          for (const q of qsT) {
+            const v = r.respostas[q.codigo]
+            if (v !== null && v !== undefined) {
+              valores.push(q.logica === 'I' ? 4 - Number(v) : Number(v))
+            }
           }
         }
+        if (valores.length > 0)
+          escores[topico.id] = valores.reduce((a, b) => a + b, 0) / valores.length
       }
-      if (valores.length > 0) {
-        escores[topico.id] = valores.reduce((a, b) => a + b, 0) / valores.length
-      }
-    }
 
-    // ── 7. Montar contexto compartilhado ────────────────────────────────────
-    const topicoMap = Object.fromEntries(topicos!.map(t => [t.id, t]))
-    const segStr = [empresa.segmento, empresa.porte_empresa, empresa.regime_predominante]
-      .filter(Boolean).join(' · ')
+      const topicoMap = Object.fromEntries(topicos!.map(t => [t.id, t]))
+      const segStr = [empresa.segmento, empresa.porte_empresa, empresa.regime_predominante]
+        .filter(Boolean).join(' · ')
 
-    const escoresStr = topicos!.map(t => {
-      const s = escores[t.id]
-      return s !== undefined
-        ? `${t.codigo} — ${t.nome}: ${s.toFixed(2)} (${gravidadeLabel(s)})`
-        : `${t.codigo} — ${t.nome}: sem dados`
-    }).join('\n')
+      const escoresStr = topicos!.map(t => {
+        const s = escores[t.id]
+        return s !== undefined
+          ? `${t.codigo} — ${t.nome}: ${s.toFixed(2)} (${gravidadeLabel(s)})`
+          : `${t.codigo} — ${t.nome}: sem dados`
+      }).join('\n')
 
-    const avaliacoesStr = (avaliacoes ?? []).map(a => {
-      const t = topicoMap[a.topico_id]
-      return `${t?.codigo ?? '?'} — ${t?.nome ?? '?'}: Prob ${probLabel(a.classificacao)} | ${a.justificativa ?? 'Sem justificativa'}`
-    }).join('\n') || 'Avaliação qualitativa não preenchida'
+      const avaliacoesStr = (avaliacoes ?? []).map(a => {
+        const t = topicoMap[a.topico_id]
+        return `${t?.codigo ?? '?'} — ${t?.nome ?? '?'}: Prob ${probLabel(a.classificacao)} | ${a.justificativa ?? 'Sem justificativa'}`
+      }).join('\n') || 'Avaliação qualitativa não preenchida'
 
-    const isoStr = indicadores ? [
-      `Afastamentos: ${indicadores.b1_quantidade ?? 'N/A'} | CID: ${indicadores.b1_cid10 ?? 'N/A'} | S-2210: ${indicadores.b1_registro_s2210 ?? 'N/A'}`,
-      `Atestados: CID ${indicadores.b2_cid_predominante ?? 'N/A'} | Padrão: ${indicadores.b2_padrao ?? 'N/A'} | Qtd: ${indicadores.b2_quantidade ?? 'N/A'}`,
-      `CAT: ${indicadores.b3_quantidade ?? 'N/A'} | Natureza: ${indicadores.b3_natureza ?? 'N/A'} | S-2210: ${indicadores.b3_s2210_enviado ?? 'N/A'}`,
-      `PCMSO atualizado: ${indicadores.b4_pcmso_atualizado ?? 'N/A'} | S-2220: ${indicadores.b4_s2220_enviado ?? 'N/A'}`,
-      `S-2240 coerente: ${indicadores.b5_coerente_s2240 ?? 'N/A'} | Divergências: ${indicadores.b5_divergencias ?? 'Nenhuma'}`,
-      `Observação avaliador: ${indicadores.observacao_avaliador ?? 'Nenhuma'}`,
-    ].join('\n') : 'Indicadores de saúde ocupacional não preenchidos'
+      const isoStr = indicadores ? [
+        `Afastamentos: ${indicadores.b1_quantidade ?? 'N/A'} | CID: ${indicadores.b1_cid10 ?? 'N/A'} | S-2210: ${indicadores.b1_registro_s2210 ?? 'N/A'}`,
+        `Atestados: CID ${indicadores.b2_cid_predominante ?? 'N/A'} | Padrão: ${indicadores.b2_padrao ?? 'N/A'} | Qtd: ${indicadores.b2_quantidade ?? 'N/A'}`,
+        `CAT: ${indicadores.b3_quantidade ?? 'N/A'} | Natureza: ${indicadores.b3_natureza ?? 'N/A'} | S-2210: ${indicadores.b3_s2210_enviado ?? 'N/A'}`,
+        `PCMSO atualizado: ${indicadores.b4_pcmso_atualizado ?? 'N/A'} | S-2220: ${indicadores.b4_s2220_enviado ?? 'N/A'}`,
+        `S-2240 coerente: ${indicadores.b5_coerente_s2240 ?? 'N/A'} | Divergências: ${indicadores.b5_divergencias ?? 'Nenhuma'}`,
+        `Observação avaliador: ${indicadores.observacao_avaliador ?? 'Nenhuma'}`,
+      ].join('\n') : 'Indicadores de saúde ocupacional não preenchidos'
 
-    const controlesStr = (controles ?? [])
-      .map((c: any) => c.controles_catalogo?.nome)
-      .filter(Boolean)
-      .join(', ') || 'Nenhum declarado'
+      const controlesStr = (controles ?? [])
+        .map((c: any) => c.controles_catalogo?.nome).filter(Boolean).join(', ') || 'Nenhum declarado'
 
-    const contexto = [
-      `EMPRESA: ${empresa.razao_social} | Segmento: ${segStr} | Colaboradores: ${empresa.total_colaboradores ?? 'N/A'}`,
-      `SETOR ANALISADO: ${setor.nome} | Colaboradores no setor: ${setor.total_colaboradores ?? 'N/A'}`,
-      `PROCESSOS E AMBIENTES: ${caracterizacao?.processos_ambientes ?? 'Não caracterizado'}`,
-      `ATIVIDADES: ${caracterizacao?.atividades ?? 'Não caracterizado'}`,
-      '',
-      'ESCORES DRPS (escala 0-4, limiares: Baixa≤1,66 | Média>1,66≤2,32 | Alta>2,32):',
-      escoresStr,
-      '',
-      'AVALIAÇÃO QUALITATIVA DE PROBABILIDADE (pela psicóloga):',
-      avaliacoesStr,
-      '',
-      'INDICADORES DE SAÚDE OCUPACIONAL:',
-      isoStr,
-      '',
-      'CONTROLES PSICOSSOCIAIS JÁ IMPLANTADOS:',
-      controlesStr,
-    ].join('\n')
+      const contexto = [
+        `EMPRESA: ${empresa.razao_social} | Segmento: ${segStr} | Colaboradores: ${empresa.total_colaboradores ?? 'N/A'}`,
+        `SETOR ANALISADO: ${setor.nome} | Colaboradores no setor: ${setor.total_colaboradores ?? 'N/A'}`,
+        `PROCESSOS E AMBIENTES: ${caracterizacao?.processos_ambientes ?? 'Não caracterizado'}`,
+        `ATIVIDADES: ${caracterizacao?.atividades ?? 'Não caracterizado'}`,
+        '', 'ESCORES DRPS (escala 0-4, limiares: Baixa≤1,66 | Média>1,66≤2,32 | Alta>2,32):', escoresStr,
+        '', 'AVALIAÇÃO QUALITATIVA DE PROBABILIDADE (pela psicóloga):', avaliacoesStr,
+        '', 'INDICADORES DE SAÚDE OCUPACIONAL:', isoStr,
+        '', 'CONTROLES PSICOSSOCIAIS JÁ IMPLANTADOS:', controlesStr,
+      ].join('\n')
 
-    // ── 8. Agente de Psicologia Organizacional ──────────────────────────────
-    let resultadoPsicologia: unknown = null
-
-    if (modo === 'psicologia' || modo === 'ambos') {
-      const systemPsico = `Você é um psicólogo organizacional especialista em psicodinâmica do trabalho e gestão de riscos psicossociais. Sua análise é técnica, rigorosa e fundamentada em evidências. Nunca usa termos clínicos individuais — a unidade de análise é sempre o grupo, o setor e o ambiente de trabalho.
+      // ── Agente de Psicologia ────────────────────────────────────────────────
+      let resultadoPsicologia: unknown = null
+      if (modo === 'psicologia' || modo === 'ambos') {
+        await writer.write(sseEvent({ type: 'status', message: 'Agente de Psicologia processando...' }))
+        const systemPsico = `Você é um psicólogo organizacional especialista em psicodinâmica do trabalho e gestão de riscos psicossociais. Sua análise é técnica, rigorosa e fundamentada em evidências. Nunca usa termos clínicos individuais — a unidade de análise é sempre o grupo, o setor e o ambiente de trabalho.
 
 Produza a análise técnica psicossocial EXCLUSIVAMENTE em JSON válido, sem texto antes ou depois.
 Fundamente cada análise nos 9 frameworks: JD-R, Karasek, Siegrist, Warr, Dejours, Clot, Lazarus & Folkman, Bion, Schein/Seligman.
@@ -286,15 +265,14 @@ SCHEMA JSON:
   "recursos_protetivos": "string",
   "conclusao_tecnica_aep": "string"
 }`
+        resultadoPsicologia = await callClaudeStreaming(systemPsico, contexto, writer)
+      }
 
-      resultadoPsicologia = await callClaude(systemPsico, contexto)
-    }
-
-    // ── 9. Agente de Gestão Organizacional ─────────────────────────────────
-    let resultadoGestao: unknown = null
-
-    if (modo === 'gestao' || modo === 'ambos') {
-      const systemGestao = `Você é um especialista em gestão organizacional e gestão de pessoas. Traduz riscos psicossociais em ações estruturais concretas e impacto financeiro mensurável. Sua linguagem é de negócio — direta, baseada em dados, sem termos clínicos.
+      // ── Agente de Gestão ────────────────────────────────────────────────────
+      let resultadoGestao: unknown = null
+      if (modo === 'gestao' || modo === 'ambos') {
+        await writer.write(sseEvent({ type: 'status', message: 'Agente de Gestão processando...' }))
+        const systemGestao = `Você é um especialista em gestão organizacional e gestão de pessoas. Traduz riscos psicossociais em ações estruturais concretas e impacto financeiro mensurável. Sua linguagem é de negócio — direta, baseada em dados, sem termos clínicos.
 
 Produza o diagnóstico organizacional EXCLUSIVAMENTE em JSON válido, sem texto antes ou depois.
 
@@ -334,43 +312,50 @@ SCHEMA JSON:
     "resumo_executivo": "string — 3-4 linhas para diretoria"
   }
 }`
+        const userGestao = resultadoPsicologia
+          ? `${contexto}\n\nANÁLISE PSICOLÓGICA JÁ REALIZADA:\n${JSON.stringify(resultadoPsicologia, null, 2)}`
+          : contexto
+        resultadoGestao = await callClaudeStreaming(systemGestao, userGestao, writer)
+      }
 
-      const userGestao = resultadoPsicologia
-        ? `${contexto}\n\nANÁLISE PSICOLÓGICA JÁ REALIZADA:\n${JSON.stringify(resultadoPsicologia, null, 2)}`
-        : contexto
+      // ── Persistir ───────────────────────────────────────────────────────────
+      const gerado_em = new Date().toISOString()
+      const upsertData: Record<string, unknown> = {
+        aplicacao_id, setor_id, modelo_usado: MODELO, gerado_em, validado: false,
+      }
+      if (resultadoPsicologia !== null) upsertData.output_psicologia = resultadoPsicologia
+      if (resultadoGestao !== null) upsertData.output_gestao = resultadoGestao
 
-      resultadoGestao = await callClaude(systemGestao, userGestao)
+      const { error: eUpsert } = await sb.schema('drps').from('analises_agente')
+        .upsert(upsertData, { onConflict: 'aplicacao_id,setor_id' })
+      if (eUpsert) console.error('Erro ao salvar analises_agente:', eUpsert.message)
+
+      // Envia resultado final
+      await writer.write(sseEvent({
+        type: 'result',
+        psicologia: resultadoPsicologia,
+        gestao: resultadoGestao,
+        setor_id,
+        gerado_em,
+      }))
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Erro interno'
+      console.error('agente-psicossocial:', msg)
+      await writer.write(sseEvent({ type: 'error', error: msg }))
+    } finally {
+      await writer.close()
     }
-
-    // ── 10. Persistir em drps.analises_agente ───────────────────────────────
-    // acoes_inventario não incluído: preserva aprovações existentes no UPDATE
-    const upsertData: Record<string, unknown> = {
-      aplicacao_id,
-      setor_id,
-      modelo_usado: MODELO,
-      gerado_em: new Date().toISOString(),
-      validado: false,
-    }
-    if (resultadoPsicologia !== null) upsertData.output_psicologia = resultadoPsicologia
-    if (resultadoGestao !== null) upsertData.output_gestao = resultadoGestao
-
-    const { error: eUpsert } = await sb.schema('drps').from('analises_agente')
-      .upsert(upsertData, { onConflict: 'aplicacao_id,setor_id' })
-
-    if (eUpsert) console.error('Erro ao salvar analises_agente:', eUpsert.message)
-
-    const gerado_em = upsertData.gerado_em as string
-    return new Response(
-      JSON.stringify({ psicologia: resultadoPsicologia, gestao: resultadoGestao, setor_id, gerado_em }),
-      { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-    )
-
-  } catch (err) {
-    const msg = err instanceof Error ? err.message : 'Erro interno'
-    console.error('agente-psicossocial:', msg)
-    return new Response(
-      JSON.stringify({ error: msg }),
-      { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-    )
   }
+
+  // Dispara o processamento sem await — a resposta streaming mantém a função viva
+  process()
+
+  return new Response(readable, {
+    headers: {
+      ...corsHeaders,
+      'Content-Type': 'text/event-stream',
+      'Cache-Control': 'no-cache',
+      'X-Accel-Buffering': 'no',
+    },
+  })
 })

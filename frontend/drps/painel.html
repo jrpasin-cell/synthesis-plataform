@@ -2513,24 +2513,61 @@ async function executarAgentes(setorId) {
   if (!wrap || !aplicacaoAtual) return;
   const btn = document.getElementById('btn-executar-agentes');
   if (btn) { btn.disabled = true; btn.textContent = '⏳ Processando…'; }
-  wrap.innerHTML = '<div class="agentes-loading">Executando agentes de IA — pode levar 30–60 segundos…</div>';
+  wrap.innerHTML = '<div class="agentes-loading">Iniciando agentes de IA — análise completa leva 2-4 minutos…</div>';
   try {
-    const { data, error } = await sb.functions.invoke('agente-psicossocial', {
-      body: { aplicacao_id: aplicacaoAtual.id, setor_id: setorId, modo: 'ambos' }
-    });
-    if (error) throw new Error(error.message || JSON.stringify(error));
-    if (data?.error) throw new Error(data.error);
-    analiseMap[setorId] = {
-      setor_id: setorId,
-      output_psicologia: data.psicologia,
-      output_gestao: data.gestao,
-      modelo_usado: 'claude-sonnet-4-5',
-      validado: false,
-      acoes_inventario: analiseMap[setorId]?.acoes_inventario || null,
-      gerado_em: data.gerado_em,
-    };
-    renderAnaliseOutput(setorId);
-    showToast('Agentes executados com sucesso.');
+    // Usa fetch com SSE para evitar idle timeout — a função retorna stream de eventos
+    const { data: { session } } = await sb.auth.getSession();
+    const token = session?.access_token || window.SYNTHESIS_CONFIG.SUPABASE_ANON_KEY;
+    const resp = await fetch(
+      `${window.SYNTHESIS_CONFIG.SUPABASE_URL}/functions/v1/agente-psicossocial`,
+      {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'apikey': window.SYNTHESIS_CONFIG.SUPABASE_ANON_KEY,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ aplicacao_id: aplicacaoAtual.id, setor_id: setorId, modo: 'ambos' }),
+      }
+    );
+    if (!resp.ok) { const t = await resp.text(); throw new Error(`HTTP ${resp.status}: ${t}`); }
+
+    const reader = resp.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = '';
+
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true });
+      const lines = buffer.split('\n');
+      buffer = lines.pop() ?? '';
+      for (const line of lines) {
+        if (!line.startsWith('data: ')) continue;
+        let evt;
+        try { evt = JSON.parse(line.slice(6)); } catch { continue; }
+        if (evt.type === 'ping') continue;
+        if (evt.type === 'status') {
+          const el = wrap.querySelector('.agentes-loading');
+          if (el) el.textContent = evt.message;
+        } else if (evt.type === 'result') {
+          analiseMap[setorId] = {
+            setor_id: setorId,
+            output_psicologia: evt.psicologia,
+            output_gestao: evt.gestao,
+            modelo_usado: 'claude-sonnet-4-5',
+            validado: false,
+            acoes_inventario: analiseMap[setorId]?.acoes_inventario || null,
+            gerado_em: evt.gerado_em,
+          };
+          renderAnaliseOutput(setorId);
+          showToast('Agentes executados com sucesso.');
+          return;
+        } else if (evt.type === 'error') {
+          throw new Error(evt.error);
+        }
+      }
+    }
   } catch (err) {
     wrap.innerHTML = `<div class="agentes-erro">Erro ao executar agentes: ${escapeHtml(err.message || 'desconhecido')}</div>`;
     showToast('Erro: ' + (err.message || 'desconhecido'), 'error');
