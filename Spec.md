@@ -69,8 +69,40 @@ Confirmação: `Deployed Functions on project fmlsvuxvicqvqyeedoth: agente-psico
   - Status: `Elevated error rates on requests to multiple models`
   - Componentes afetados: claude.ai, Console, API (api.anthropic.com), Claude Code — todos com Partial Outage.
   - Referência: https://status.claude.com
-- A Edge Function, o deploy e as queries ao banco estão todos corretos — o erro é externo.
-- **Ação:** retesar quando a Anthropic normalizar o serviço (verificar status.claude.com antes de novo teste).
+- Erro externo — código da função está correto.
+
+**Testes 4 e 5 — Timeout (`Exit code 28` / curl `--max-time 120`)**
+- Após normalização da Anthropic (status voltou a "All Systems Operational"), os testes continuaram falhando por timeout.
+- Com `--max-time 180` e flag `-v`, o erro real foi revelado:
+
+**Teste 6 — Erro: `WORKER_RESOURCE_LIMIT`**
+- Resposta HTTP com header `sb-error-code: WORKER_RESOURCE_LIMIT`
+- Mensagem: `Function failed due to not having enough compute resources`
+- Tempo total da requisição: **2min30s exatos (150s)**
+- Causa raiz: **limite de wall-clock do plano gratuito do Supabase = 150 segundos**
+- A chamada ao Claude API (`claude-sonnet-4-5` com `max_tokens: 8192`) para gerar análise completa de 13 tópicos com 9 frameworks leva mais de 150s.
+- O código da função, o deploy e a API da Anthropic estão todos corretos — é um limite de infraestrutura.
+
+---
+
+### Diagnóstico e Solução Necessária
+
+O problema é o **plano gratuito do Supabase** (Free tier), que impõe:
+- Wall-clock limit: **150 segundos** por invocação
+- CPU time limit: 60 segundos
+
+A análise psicossocial completa (13 tópicos, 9 frameworks, JSON estruturado) requer mais tempo de resposta do modelo.
+
+**Opções para resolver (em ordem de preferência):**
+
+| Opção | Impacto | Complexidade |
+|---|---|---|
+| **A — Upgrade Supabase para Pro** | Wall-clock sobe para 400s — resolve sem alterar código | Nenhuma — só billing |
+| **B — Trocar para `claude-haiku-4-5`** | Resposta 5-10x mais rápida, mas análise menos profunda | Alterar 1 linha no `index.ts` |
+| **C — Reduzir `max_tokens` para 3000** | Respostas mais curtas, pode truncar análises longas | Alterar 1 linha no `index.ts` |
+| **D — Dividir em chamadas menores** | Chamar a função por grupo de tópicos (T01-T06 / T07-T13) | Refatoração média |
+
+**Recomendação:** Opção A (upgrade Supabase Pro) para não sacrificar qualidade da análise da Dra. Cláudia. Se preferir manter plano gratuito, Opção B (haiku) com Opção C combinadas como interim.
 
 ---
 
@@ -82,7 +114,8 @@ Confirmação: `Deployed Functions on project fmlsvuxvicqvqyeedoth: agente-psico
 | Deploy no Supabase | ✅ Deployada |
 | GRANTs service_role | ✅ Aplicados no banco |
 | ANTHROPIC_API_KEY (secret) | ✅ Configurado |
-| Teste end-to-end | ⏳ Aguardando normalização da API Anthropic |
+| Teste end-to-end | ❌ Bloqueado por WORKER_RESOURCE_LIMIT (plano gratuito Supabase) |
+| **Próxima ação** | **Decidir entre Opção A (upgrade) ou B/C (otimizar código)** |
 
 ---
 
