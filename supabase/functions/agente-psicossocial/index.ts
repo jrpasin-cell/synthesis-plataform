@@ -24,6 +24,36 @@ function sseEvent(data: unknown): Uint8Array {
   return new TextEncoder().encode(`data: ${JSON.stringify(data)}\n\n`)
 }
 
+// Extrai o primeiro objeto JSON válido do texto, mesmo que venha dentro de
+// bloco markdown. Usa balanceamento de chaves para lidar com JSONs grandes
+// onde a regex não-greedy falha.
+function extractJson(raw: string): unknown {
+  const text = raw.trim()
+
+  // Tentativa 1: parse direto
+  try { return JSON.parse(text) } catch { /* continue */ }
+
+  // Tentativa 2: balanceamento de chaves (robusto com JSONs grandes)
+  const start = text.indexOf('{')
+  if (start !== -1) {
+    let depth = 0, inStr = false, esc = false, end = -1
+    for (let i = start; i < text.length; i++) {
+      const c = text[i]
+      if (esc)               { esc = false; continue }
+      if (c === '\\' && inStr) { esc = true;  continue }
+      if (c === '"')           { inStr = !inStr; continue }
+      if (inStr)               continue
+      if (c === '{') depth++
+      else if (c === '}') { if (--depth === 0) { end = i; break } }
+    }
+    if (end !== -1) {
+      try { return JSON.parse(text.slice(start, end + 1)) } catch { /* continue */ }
+    }
+  }
+
+  throw new Error('Agente não retornou JSON válido. Prévia: ' + text.slice(0, 300))
+}
+
 // Chama Anthropic com streaming e encaminha pings via writer para manter
 // a conexão cliente viva. Retorna o JSON completo ao final.
 async function callClaudeStreaming(
@@ -81,14 +111,7 @@ async function callClaudeStreaming(
     }
   }
 
-  const text = fullText.trim()
-  try { return JSON.parse(text) } catch { /* continue */ }
-  const mdMatch = text.match(/```(?:json)?\n?([\s\S]*?)\n?```/)
-  if (mdMatch) { try { return JSON.parse(mdMatch[1]) } catch { /* continue */ } }
-  const s = text.indexOf('{'), e = text.lastIndexOf('}')
-  if (s !== -1 && e !== -1) { try { return JSON.parse(text.slice(s, e + 1)) } catch { /* continue */ } }
-
-  throw new Error('Agente não retornou JSON válido. Prévia: ' + text.slice(0, 300))
+  return extractJson(fullText)
 }
 
 // ─── handler ──────────────────────────────────────────────────────────────────
