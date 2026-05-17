@@ -129,18 +129,26 @@ A análise psicossocial completa (13 tópicos, 9 frameworks, JSON estruturado) r
 | `IDLE_TIMEOUT` (150s sem dados no Pro) | Edge Function retorna `text/event-stream` imediatamente; envia pings a cada chunk da Anthropic | `e18e27c` |
 | Frontend usava `sb.functions.invoke()` (não suporta SSE) | Substituído por `fetch` + `ReadableStream` que consome eventos `ping/status/result/error` | `e18e27c` |
 
-**Teste end-to-end aprovado:** setor MECANICO, modo `psicologia`, tempo total **2min25s**, análise completa com 9 tópicos, 9 frameworks, alertas críticos e conclusão técnica para AEP. JSON salvo em `drps.analises_agente`. ✅
+**Teste end-to-end aprovado (CLI):** setor MECANICO, modo `psicologia`, tempo total **2min25s**, análise completa com 9 tópicos, 9 frameworks, alertas críticos e conclusão técnica para AEP. JSON salvo em `drps.analises_agente`. ✅
 
-**Status final da Edge Function:**
+**Teste 7 — Bug crítico: painel travado em "Verificando sessão"**
+- Causa: `} // fim _removidoPlanos` — brace de fechamento sem abertura correspondente na linha 2094 do `painel.html`, resquício de refatoração anterior. Causava `SyntaxError` ao carregar o script, impedindo qualquer execução JS.
+- Detectado por: `node --check` extraindo o bloco `<script>` do HTML.
+- Correção: remoção da linha. Commit `721b409`.
+- Resultado: painel volta a carregar normalmente.
 
-| Item | Status |
-|---|---|
-| Código no GitHub | ✅ `e18e27c` |
-| Deploy no Supabase | ✅ Deployada (Pro) |
-| GRANTs service_role | ✅ Aplicados |
-| ANTHROPIC_API_KEY | ✅ Configurado |
-| Streaming SSE | ✅ Funcionando |
-| Teste end-to-end | ✅ **APROVADO — 17/05/2026** |
+**Status consolidado — 17 Mai 2026:**
+
+| Item | Status | Commit |
+|---|---|---|
+| Código no GitHub | ✅ | `721b409` |
+| Deploy no Supabase | ✅ Deployada (Pro) | `e18e27c` |
+| GRANTs service_role | ✅ Aplicados no banco | — |
+| ANTHROPIC_API_KEY | ✅ Configurado | — |
+| Streaming SSE | ✅ Funcionando | `e18e27c` |
+| Teste CLI end-to-end | ✅ Aprovado 17/05/2026 | — |
+| Painel carregando | ✅ Fix aplicado | `721b409` |
+| Teste no painel (UI) | ⏳ Em validação pelo usuário | — |
 
 ---
 
