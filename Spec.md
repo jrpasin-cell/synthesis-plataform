@@ -137,18 +137,49 @@ A análise psicossocial completa (13 tópicos, 9 frameworks, JSON estruturado) r
 - Correção: remoção da linha. Commit `721b409`.
 - Resultado: painel volta a carregar normalmente.
 
-**Status consolidado — 17 Mai 2026:**
+**Teste 8 — Erro no painel: "Agente não retornou JSON válido"**
+- Contexto: painel carregou corretamente após fix da brace. Ao clicar "Executar Agentes", o streaming funcionou (pings chegando), mas ao final retornou erro de parse.
+- Causa raiz: Claude retorna o JSON dentro de bloco markdown ` ```json ``` ` e insere **quebras de linha literais** dentro de valores string durante o streaming, invalidando o JSON.
+- Correções aplicadas (commit `cbeef77`):
+  1. **`cleanJsonStrings()`** — varre o candidato JSON antes do `JSON.parse`, converte `\n`/`\r`/`\t` literais dentro de strings em `\\n`/`\\r`/`\\t`
+  2. **Instrução no prompt** — adicionado em ambos os agentes: `JSON CRÍTICO: todas as strings em UMA ÚNICA LINHA — nunca use quebra de linha literal dentro de valores string`
+- **Status: correções deployadas, aguardando validação no painel.**
+
+---
+
+## ⏳ PONTO DE RETOMADA — Próxima sessão
+
+**Contexto:** Fase 1 implementada e deployada. Agentes funcionam via CLI (teste aprovado). Pendente: validação completa no painel (UI) pelo usuário.
+
+**O que fazer ao abrir amanhã:**
+1. Testar no painel: aba "Análise e Avaliação" → selecionar setor → "▶ Executar Agentes"
+2. Se funcionar: atualizar Spec.md marcando ✅ e commitar
+3. Se ainda der erro de JSON: verificar logs da Edge Function no dashboard (`supabase.com/dashboard/project/fmlsvuxvicqvqyeedoth/functions`) e ajustar conforme o erro exato
+4. Após validação do painel: testar modo `ambos` (psicologia + gestão juntos)
+5. Pós-validação: iniciar Fase 2 (Planos de Ação — aguardando escopo Dra. Cláudia)
+
+**Commits relevantes desta sessão (16-17/Mai/2026):**
+
+| Commit | O que foi |
+|---|---|
+| `cbeef77` | Fix JSON: cleanJsonStrings + instrução no prompt ← **último** |
+| `b947bdc` | Extrator JSON com balanceamento de chaves |
+| `721b409` | Fix brace solta que travava o painel |
+| `e18e27c` | Streaming SSE end-to-end (Edge Function + frontend) |
+| `f825e8e` | Fix coluna segmento_outro inexistente |
+
+**Estado atual da infraestrutura:**
 
 | Item | Status | Commit |
 |---|---|---|
-| Código no GitHub | ✅ | `721b409` |
-| Deploy no Supabase | ✅ Deployada (Pro) | `e18e27c` |
-| GRANTs service_role | ✅ Aplicados no banco | — |
-| ANTHROPIC_API_KEY | ✅ Configurado | — |
-| Streaming SSE | ✅ Funcionando | `e18e27c` |
+| Código no GitHub | ✅ | `cbeef77` |
+| Deploy no Supabase Pro | ✅ | `cbeef77` |
+| GRANTs service_role | ✅ | — |
+| ANTHROPIC_API_KEY | ✅ | — |
+| Streaming SSE | ✅ | `e18e27c` |
 | Teste CLI end-to-end | ✅ Aprovado 17/05/2026 | — |
-| Painel carregando | ✅ Fix aplicado | `721b409` |
-| Teste no painel (UI) | ⏳ Em validação pelo usuário | — |
+| Fix JSON parse | ✅ Deployado | `cbeef77` |
+| **Teste painel (UI)** | **⏳ PENDENTE VALIDAÇÃO** | — |
 
 ---
 
