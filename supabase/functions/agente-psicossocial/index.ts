@@ -20,6 +20,8 @@ function probLabel(n: number): string {
   return ['', 'Baixa', 'Média', 'Alta'][n] ?? 'N/A'
 }
 
+// Usa streaming da Anthropic para evitar idle timeout do Supabase (150s sem dados).
+// Acumula o texto completo e retorna o JSON ao final.
 async function callClaude(system: string, user: string): Promise<unknown> {
   const resp = await fetch(ANTHROPIC_URL, {
     method: 'POST',
@@ -31,6 +33,7 @@ async function callClaude(system: string, user: string): Promise<unknown> {
     body: JSON.stringify({
       model: MODELO,
       max_tokens: 8192,
+      stream: true,
       system,
       messages: [{ role: 'user', content: user }],
     }),
@@ -41,9 +44,38 @@ async function callClaude(system: string, user: string): Promise<unknown> {
     throw new Error(`Anthropic API ${resp.status}: ${err}`)
   }
 
-  const data = await resp.json()
-  const text: string = data.content[0].text.trim()
+  // Lê o stream SSE e acumula o texto gerado
+  const reader = resp.body!.getReader()
+  const decoder = new TextDecoder()
+  let fullText = ''
+  let buffer = ''
 
+  while (true) {
+    const { done, value } = await reader.read()
+    if (done) break
+    buffer += decoder.decode(value, { stream: true })
+    const lines = buffer.split('\n')
+    buffer = lines.pop() ?? ''
+    for (const line of lines) {
+      if (!line.startsWith('data: ')) continue
+      const payload = line.slice(6).trim()
+      if (payload === '[DONE]') continue
+      try {
+        const evt = JSON.parse(payload)
+        if (evt.type === 'content_block_delta' && evt.delta?.type === 'text_delta') {
+          fullText += evt.delta.text
+        }
+        if (evt.type === 'message_delta' && evt.delta?.stop_reason === 'error') {
+          throw new Error('Anthropic stream encerrado com erro')
+        }
+      } catch (e) {
+        if (e instanceof SyntaxError) continue
+        throw e
+      }
+    }
+  }
+
+  const text = fullText.trim()
   // Try direct parse, then strip markdown, then search for JSON object
   try { return JSON.parse(text) } catch { /* continue */ }
   const mdMatch = text.match(/```(?:json)?\n?([\s\S]*?)\n?```/)
