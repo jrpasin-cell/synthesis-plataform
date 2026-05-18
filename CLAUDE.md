@@ -3,6 +3,8 @@
 > Este arquivo orienta o comportamento do Claude ao trabalhar neste repositório.
 > Não repete o PRD nem a Spec — define princípios, fronteiras e regras de trabalho.
 
+**Documentação de arquitetura:** [`docs/architecture/learning-governance.md`](docs/architecture/learning-governance.md) — política detalhada de memória, validação humana, aprendizado supervisionado, versionamento e rollback dos agentes. Estado atual documentado em 2026-05-18.
+
 ---
 
 ## 1. Identidade do Sistema
