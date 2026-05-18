@@ -1199,7 +1199,8 @@ async function carregarPainel(aplicacaoId) {
     sb.schema('drps').from('indicadores_saude_ocupacional')
       .select('*').eq('aplicacao_id',aplicacaoId),
     sb.schema('drps').from('analises_agente')
-      .select('setor_id,output_psicologia,output_gestao,modelo_usado,validado,acoes_inventario,gerado_em').eq('aplicacao_id',aplicacaoId),
+      .select('setor_id,psicologo_output_completo,gestao_output_completo,acoes_inventario,gerado_em')
+      .eq('aplicacao_id',aplicacaoId).eq('ativa',true),
   ]);
   if (setResp.error||respResp.error) { console.error(setResp.error||respResp.error); return; }
 
@@ -1215,7 +1216,7 @@ async function carregarPainel(aplicacaoId) {
   indicadoresMap = {};
   (isoResp.data||[]).forEach(r=>{ indicadoresMap[r.setor_id] = r; });
   analiseMap = {};
-  (analiseResp.data||[]).forEach(r=>{ analiseMap[r.setor_id] = r; });
+  (analiseResp.data||[]).forEach(r=>{ analiseMap[r.setor_id] = { ...r, output_psicologia: r.psicologo_output_completo, output_gestao: r.gestao_output_completo }; });
 
   // Atualiza seletores de setor
   const setorOpts = '<option value="">Selecione um setor…</option>' +
@@ -2579,13 +2580,14 @@ async function carregarAnaliseExistente(setorId) {
   if (!wrap || !aplicacaoAtual) return;
   wrap.innerHTML = '<div class="agentes-loading">Carregando análise do banco…</div>';
   const { data, error } = await sb.schema('drps').from('analises_agente')
-    .select('setor_id,output_psicologia,output_gestao,modelo_usado,validado,acoes_inventario,gerado_em')
+    .select('setor_id,psicologo_output_completo,gestao_output_completo,acoes_inventario,gerado_em')
     .eq('aplicacao_id', aplicacaoAtual.id)
     .eq('setor_id', setorId)
+    .eq('ativa', true)
     .maybeSingle();
   if (error) { wrap.innerHTML = `<div class="agentes-erro">Erro ao carregar: ${escapeHtml(error.message)}</div>`; return; }
   if (!data) { wrap.innerHTML = '<div class="empty-state">Nenhuma análise salva para este setor.</div>'; return; }
-  analiseMap[setorId] = data;
+  analiseMap[setorId] = { ...data, output_psicologia: data.psicologo_output_completo, output_gestao: data.gestao_output_completo };
   renderAnaliseOutput(setorId);
   showToast('Análise recarregada do banco.');
 }
@@ -2790,7 +2792,8 @@ async function aprovarAcaoInventario(setorId, topicoCodigo, tipo, textoAprovado)
   const { error } = await sb.schema('drps').from('analises_agente')
     .update({ acoes_inventario: acoes })
     .eq('aplicacao_id', aplicacaoAtual.id)
-    .eq('setor_id', setorId);
+    .eq('setor_id', setorId)
+    .eq('ativa', true);
   if (error) { showToast('Erro ao salvar: ' + error.message, 'error'); return; }
   if (analiseMap[setorId]) analiseMap[setorId].acoes_inventario = acoes;
   showToast('Medida aprovada e salva no inventário.');
