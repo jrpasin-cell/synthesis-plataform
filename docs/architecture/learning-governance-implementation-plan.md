@@ -3,7 +3,14 @@
 **Documento:** `docs/architecture/learning-governance-implementation-plan.md`
 **Base:** `docs/architecture/learning-governance.md`
 **Criado em:** 2026-05-18
+**Atualizado em:** 2026-05-18 — decisões arquiteturais incorporadas
 **Estado de partida:** Fase 1 concluída — agentes funcionando, validação por boolean, sem versionamento
+
+**Decisões arquiteturais registradas em 2026-05-18:**
+- Backup de `analises_agente` obrigatório antes de qualquer migration que altere a tabela
+- Nova execução do agente gera novo registro (INSERT, não upsert)
+- Análise anterior preservada no banco — nunca sobrescrita
+- Somente uma análise por setor/aplicação marcada como `ativa = true` — essa alimenta os documentos
 
 ---
 
@@ -17,15 +24,11 @@ Transformar a governança de memória definida em `learning-governance.md` em et
 
 Estes riscos existem **hoje** e precisam ser resolvidos antes de qualquer nova funcionalidade de aprendizado.
 
-### Risco 1 — Output original sobrescrito ao reexecutar (ALTO)
+### ~~Risco 1 — Output original sobrescrito ao reexecutar~~ — RESOLVIDO POR DECISÃO ARQUITETURAL
 
-**Situação:** o upsert `onConflict: 'aplicacao_id,setor_id'` na Edge Function substitui `output_psicologia` e `output_gestao` ao rodar novamente para o mesmo setor. O output anterior se perde sem rastro.
+**Decisão (2026-05-18):** nova execução do agente gera um novo INSERT. Análise anterior permanece preservada. O campo `ativa` controla qual análise está vigente para os documentos. A constraint `UNIQUE (aplicacao_id, setor_id)` será removida.
 
-**Impacto:** viola o princípio de imutabilidade documentado na seção 5 do `learning-governance.md`. Qualquer análise já aprovada pode ser destruída por uma reexecução acidental.
-
-**Correção necessária:** gravar o output anterior em tabela histórico antes de sobrescrever. Requer migration + alteração na Edge Function.
-
-**Prioridade:** corrigir antes de qualquer outro passo.
+**Não requer tabela de histórico separada** — o histórico vive na própria `analises_agente` com `ativa = false`.
 
 ---
 
@@ -70,18 +73,27 @@ Estes riscos existem **hoje** e precisam ser resolvidos antes de qualquer nova f
 As fases são sequenciais. Cada fase deve ser validada antes da próxima começar.
 
 ```
-FASE A — Correção de riscos (banco)
+PRÉ-REQUISITO ABSOLUTO (antes de qualquer migration)
+  Passo 0: Backup — clonar drps.analises_agente para tabela de segurança
+
+FASE A — Banco
   Passo 1: Migration — GRANTs service_role formalizados
-  Passo 2: Migration — documentar estado atual de analises_agente (sem alterar produção)
-  Passo 3: Migration — tabela drps.versoes_prompt
-  Passo 4: Migration — campos de governança em analises_agente (ALTER TABLE)
-  Passo 5: Migration — tabela drps.analises_agente_historico
+  Passo 2: Migration — documentar estado atual de analises_agente (CREATE IF NOT EXISTS)
+  Passo 3: Migration — tabela drps.versoes_prompt + seed v1.0
+  Passo 4: Migration — ALTER TABLE analises_agente:
+             • Adicionar: ativa (boolean), gerada_por, versao_prompt,
+               status_validacao, codigo_rejeicao, output_*_validado,
+               validada_por, validada_em, justificativa_validacao
+             • Remover: constraint UNIQUE (aplicacao_id, setor_id)
+             • Setar: ativa = true em todos os registros existentes
+  [NOTA: analises_agente_historico NÃO é necessário — histórico vive na própria tabela]
 
 FASE B — Edge Function (sem impacto na UI)
+  Passo 5: Substituir upsert por INSERT + setar ativa = false nos anteriores
   Passo 6: Gravar versao_prompt + gerada_por em cada análise
-  Passo 7: Corrigir upsert — salvar output anterior no histórico antes de sobrescrever
 
 FASE C — UI de validação granular (aba Análise e Avaliação)
+  Passo 7: Adaptar aba A&A para múltiplas análises por setor (exibir ativa, listar histórico)
   Passo 8: Substituir boolean validado por status granular (aprovado/editado/rejeitado)
   Passo 9: Adicionar códigos de rejeição + justificativa obrigatória
 
@@ -98,21 +110,23 @@ FASE D — Infraestrutura de aprendizado (futuro)
 
 ## 3. Migrations Necessárias
 
-Seis migrations novas, em ordem de execução:
+Seis migrations novas, em ordem de execução. **Passo 0 (backup) precede todas.**
 
 | # | Migration | Tipo | O que faz | Risco |
 |---|---|---|---|---|
+| — | **Passo 0 — backup** | SQL manual | Clonar `analises_agente` → `analises_agente_bkp_20260518` | Zero |
 | 017 | `017_grants_service_role.sql` | GRANT | Formaliza os GRANTs já aplicados manualmente | Zero — já estão no banco |
-| 018 | `018_analises_agente_schema.sql` | CREATE TABLE | Documenta o estado atual da tabela (não executa em produção onde já existe) | Baixo |
-| 019 | `019_versoes_prompt.sql` | CREATE TABLE | Cria `drps.versoes_prompt` + seed com v1.0 dos dois agentes | Zero |
-| 020 | `020_analises_agente_governanca.sql` | ALTER TABLE | Adiciona campos: `gerada_por`, `versao_prompt`, `status_validacao`, `codigo_rejeicao`, `output_*_validado`, `validada_por`, `validada_em`, `justificativa_validacao` | Baixo — ADD COLUMN com DEFAULT |
-| 021 | `021_analises_agente_historico.sql` | CREATE TABLE | Cria tabela de histórico de reexecuções | Zero |
-| 022 | `022_validacoes_agente.sql` | CREATE TABLE | Log append-only de validações humanas | Zero |
-| 023 | `023_correcoes_aprendizado.sql` | CREATE TABLE | Fila de correções candidatas a aprendizado | Zero |
+| 018 | `018_analises_agente_schema.sql` | CREATE TABLE | Documenta estado atual da tabela (`CREATE IF NOT EXISTS`) | Baixo |
+| 019 | `019_versoes_prompt.sql` | CREATE TABLE | Cria `drps.versoes_prompt` + seed v1.0 psicologia e gestão | Zero |
+| 020 | `020_analises_agente_governanca.sql` | ALTER TABLE | Adiciona: `ativa` (bool, default true), `gerada_por`, `versao_prompt`, `status_validacao`, `codigo_rejeicao`, `output_*_validado`, `validada_por`, `validada_em`, `justificativa_validacao` — Remove: `UNIQUE (aplicacao_id, setor_id)` — Seta: `ativa = true` em todos os registros existentes | Médio — ALTER TABLE + DROP CONSTRAINT |
+| 021 | `021_validacoes_agente.sql` | CREATE TABLE | Log append-only de validações humanas | Zero |
+| 022 | `022_correcoes_aprendizado.sql` | CREATE TABLE | Fila de correções candidatas a aprendizado | Zero |
 
-**Nota sobre migration 018:** em produção, a tabela já existe. A migration deve incluir `CREATE TABLE IF NOT EXISTS` e ser idempotente. Em ambiente novo (homologação, restauração), ela criará a tabela corretamente.
+**`analises_agente_historico` não é necessária** — o histórico de análises vive na própria `analises_agente` com `ativa = false`. Registros anteriores são preservados e acessíveis.
 
-**Nota sobre migration 020:** o ALTER TABLE adiciona campos com `DEFAULT` — não trava a tabela e não impacta queries existentes. Após executar, rodar UPDATE para sincronizar `status_validacao` com o valor atual de `validado`.
+**Nota sobre migration 018:** em produção, a tabela já existe. `CREATE TABLE IF NOT EXISTS` garante idempotência. Em ambiente novo, cria a tabela do zero.
+
+**Nota sobre migration 020:** a remoção de `UNIQUE (aplicacao_id, setor_id)` é a alteração mais sensível. Sem a constraint, múltiplos registros por setor/aplicação são permitidos — comportamento correto e intencional. A Edge Function passa a usar INSERT + controle de `ativa` em vez de upsert.
 
 ---
 
@@ -120,31 +134,24 @@ Seis migrations novas, em ordem de execução:
 
 Arquivo: `supabase/functions/agente-psicossocial/index.ts`
 
-### 4.1 Gravar `versao_prompt` e `gerada_por`
+**Dependência de todas as alterações:** migration 020 executada e validada.
+
+### 4.1 Substituir upsert por INSERT + controle de `ativa`
+
+Lógica nova em dois passos (substitui o upsert atual):
+
+1. Setar `ativa = false` em todos os registros existentes para `aplicacao_id + setor_id`
+2. Fazer INSERT do novo registro com `ativa = true`, `validado = false`, `status_validacao = 'pendente'`
+
+O resultado: nova análise fica ativa; análises anteriores ficam preservadas com `ativa = false` na mesma tabela.
+
+### 4.2 Gravar `versao_prompt` e `gerada_por`
 
 - Adicionar constante `VERSAO_PROMPT = 'v1.0'` no topo do arquivo
 - Extrair `user_id` do JWT da requisição antes de processar
-- Incluir ambos os campos no objeto do upsert
+- Incluir ambos os campos no INSERT
 
-**Dependência:** migration 020 executada e validada.
-
-### 4.2 Corrigir upsert — preservar output original
-
-Lógica a inserir antes do upsert atual:
-
-1. Consultar `analises_agente` para verificar se já existe registro para `aplicacao_id + setor_id`
-2. Se existir: inserir o output atual (antes de ser sobrescrito) em `analises_agente_historico`
-3. O upsert segue normalmente — mas o histórico foi preservado
-
-**Dependência:** migration 021 executada e validada.
-
-### 4.3 Gravar `status_validacao = 'pendente'` no upsert
-
-Substituir a gravação de `validado: false` por `status_validacao: 'pendente'` (mantendo `validado: false` por compatibilidade durante a transição).
-
-**Dependência:** migration 020 executada.
-
-### 4.4 O que NÃO alterar na Edge Function agora
+### 4.3 O que NÃO alterar na Edge Function agora
 
 - Prompts dos agentes — sem mudança de conteúdo neste plano
 - Estrutura do JSON de output — nenhuma alteração de schema
@@ -157,39 +164,46 @@ Substituir a gravação de `validado: false` por `status_validacao: 'pendente'` 
 
 Arquivo: `frontend/drps/painel.html`
 
-### 5.1 Substituir botão "Aprovar" por três ações
+**Dependência:** migration 020 executada + Fase B da Edge Function concluída.
+
+### 5.1 Adaptar para múltiplas análises por setor (Passo 7)
+
+Com o campo `ativa`, a aba A&A precisa carregar a análise correta e permitir navegar no histórico:
+
+- Query de carregamento: `WHERE aplicacao_id = X AND setor_id = Y AND ativa = true`
+- Exibir indicador de que existem análises anteriores (se `COUNT(*) WHERE ativa = false > 0`)
+- Permitir visualizar análise anterior (read-only) sem reativá-la automaticamente
+- Botão "Reativar esta análise" — seta `ativa = false` na análise atual, `ativa = true` na selecionada
+
+### 5.2 Substituir botão "Aprovar" por três ações (Passo 8)
 
 O botão atual grava `validado = true`. Substituir por:
 
 - **Aprovar** — grava `status_validacao = 'aprovado'`, `validada_por`, `validada_em`
-- **Aprovar com edição** — abre modal de edição do texto; grava `status_validacao = 'editado'`, `output_*_validado`, `justificativa_validacao`, `validada_por`, `validada_em`
-- **Rejeitar** — abre modal de rejeição; grava `status_validacao = 'rejeitado'`, `codigo_rejeicao`, `justificativa_validacao`, `validada_por`, `validada_em`
+- **Aprovar com edição** — abre modal; grava `status_validacao = 'editado'`, `output_*_validado`, `justificativa_validacao`, `validada_por`, `validada_em`
+- **Rejeitar** — abre modal; grava `status_validacao = 'rejeitado'`, `codigo_rejeicao`, `justificativa_validacao`, `validada_por`, `validada_em`
 
 **Compatibilidade retroativa:** manter `validado = true` sincronizado quando `status_validacao IN ('aprovado', 'editado')`.
 
-### 5.2 Modal de rejeição
+### 5.3 Modal de rejeição (Passo 9)
 
 Campos obrigatórios:
 - Select com os 8 códigos de rejeição (taxonomia documentada na seção 7 do `learning-governance.md`)
 - Textarea de justificativa — obrigatória quando código = `OUTRO`, recomendada nos demais
 - Botão de confirmação desabilitado até código selecionado
 
-### 5.3 Indicador visual de status
+### 5.4 Indicador visual de status
 
-Exibir o `status_validacao` de forma visível por setor na aba A&A:
+Exibir `status_validacao` por setor na aba A&A:
 - `pendente` → cinza
 - `aprovado` → verde
 - `editado` → azul
 - `rejeitado` → vermelho
 
-### 5.4 O que NÃO alterar na aba A&A agora
+### 5.5 O que NÃO alterar na aba A&A agora
 
-- Lógica de carregamento da análise existente do banco
 - Renderização dos outputs de psicologia e gestão
-- Botão "Executar Agentes" — sem mudança
-- Lógica de streaming SSE no frontend
-
-**Dependência:** migration 020 executada + Fase B da Edge Function concluída.
+- Botão "Executar Agentes" e lógica de streaming SSE no frontend
 
 ---
 
@@ -211,51 +225,71 @@ Nenhuma outra seção do `CLAUDE.md` precisa ser alterada. O conteúdo de govern
 
 | Item | Motivo |
 |---|---|
+| Tabela `analises_agente_historico` | Desnecessária — histórico vive na própria `analises_agente` com `ativa = false` |
 | Automação de detecção de padrões em `correcoes_aprendizado` | Premature — precisa de volume de dados antes de automatizar |
-| Fine-tuning ou atualização automática de prompts | Fora do escopo desta fase; requer processo deliberado e supervisionado |
+| Fine-tuning ou atualização automática de prompts | Fora do escopo; requer processo deliberado e supervisionado |
 | Remoção do campo `validado` (boolean) | Manter por compatibilidade até todas as UIs migrarem para `status_validacao` |
-| Histórico retroativo em `analises_agente_historico` | Não é possível reconstituir outputs anteriores que já foram sobrescritos |
 | Dashboard de métricas de aprendizado | Depende de volume mínimo de dados (Fase D completa + dados acumulados) |
 | Planos de Ação Psicológicos | Fase 2 do Spec — aguarda escopo da Dra. Cláudia Scheneider |
 | Integração eSocial automática | Fora do escopo atual |
+| Deleção de análises antigas | Nunca — análises com `ativa = false` são parte permanente do histórico auditável |
 
 ---
 
 ## 8. Plano de Rollback
 
-Cada passo tem uma estratégia de rollback independente.
+### Passo 0 como ponto de restauração
 
-### Rollback de migration (qualquer passo da Fase A)
+A tabela `analises_agente_bkp_20260518` criada no Passo 0 é o ponto de restauração primário para qualquer problema que afete dados em `analises_agente`. Para restaurar:
 
-- Migrations de `CREATE TABLE`: `DROP TABLE IF EXISTS` — sem impacto nos dados existentes
-- Migration de `ALTER TABLE` (020): colunas adicionadas com `ADD COLUMN` não têm rollback direto sem perda de dados. Estratégia: manter as colunas e reverter a Edge Function para não gravá-las
-- Migration de `GRANT`: não tem rollback necessário — GRANTs já estavam aplicados manualmente
+```
+INSERT INTO drps.analises_agente SELECT * FROM drps.analises_agente_bkp_20260518
+ON CONFLICT DO NOTHING;
+```
+
+### Rollback de migration (Fase A)
+
+- `CREATE TABLE`: `DROP TABLE IF EXISTS` — sem impacto nos dados existentes
+- `ALTER TABLE` (020): colunas adicionadas com `ADD COLUMN` não têm rollback direto. Estratégia: manter colunas e reverter a Edge Function para não usá-las; restaurar do backup se dados foram corrompidos
+- `DROP CONSTRAINT UNIQUE`: não tem rollback direto via SQL simples — restaurar do backup e recriar a constraint
+- `GRANT`: sem rollback necessário — GRANTs já estavam aplicados manualmente
 
 ### Rollback da Edge Function (Fase B)
 
-- A Edge Function tem deploy versionado no Supabase
-- Para reverter: redeployar o commit anterior (`cbeef77`)
-- Os dados já gravados com os novos campos não são afetados — os campos têm DEFAULT e aceitam nulo
+- Deploy versionado no Supabase — reverter é redeployar o commit anterior (`cbeef77`)
+- Registros com `ativa = false` gravados pela nova versão não causam problema — a UI antiga buscava por `UNIQUE`, então não verá os duplicados
+
+### Rollback de análise individual (operacional)
+
+- Se uma análise nova foi gerada mas está incorreta: o analista pode reativar a análise anterior diretamente pela aba A&A (Passo 7 — botão "Reativar esta análise")
+- A análise nova permanece no banco com `ativa = false` — não é deletada
 
 ### Rollback da UI (Fase C)
 
-- O frontend é HTML/JS estático no Netlify
-- Reverter: republicar a versão anterior do `painel.html` via git revert + push + Netlify rebuild
-- Os dados gravados com `status_validacao` continuam válidos — a UI apenas não os exibe
+- Frontend HTML/JS estático no Netlify
+- Reverter: git revert + push + Netlify rebuild
+- Dados gravados com `status_validacao` continuam válidos — a UI antiga usará `validado` (boolean) que permanece sincronizado
 
 ### Critério de ativação do rollback
 
-Ativar rollback imediatamente se qualquer um dos seguintes ocorrer após um deploy:
+Ativar rollback imediatamente se qualquer um dos seguintes ocorrer:
 - Erro em qualquer chamada ao agente que antes funcionava
 - Documentos exportáveis exibindo dados incorretos ou em branco
 - Falha de RLS ou `permission denied` na Edge Function
-- Análise aprovada desaparecendo da aba A&A
+- Análise com `ativa = true` desaparecendo da aba A&A
+- Múltiplas análises com `ativa = true` para o mesmo setor/aplicação (inconsistência de dados)
 
 ---
 
 ## 9. Critérios de Teste
 
 Cada passo tem critérios de aceite antes de avançar para o próximo.
+
+### Pré-requisito — Backup (Passo 0)
+
+| Item | Critério de aceite |
+|---|---|
+| Backup de `analises_agente` | `SELECT COUNT(*) FROM drps.analises_agente_bkp_20260518` retorna o mesmo número de linhas que `SELECT COUNT(*) FROM drps.analises_agente` |
 
 ### Fase A — Banco
 
@@ -264,22 +298,22 @@ Cada passo tem critérios de aceite antes de avançar para o próximo.
 | 1 (GRANTs) | Chamada à Edge Function via curl sem `permission denied` |
 | 2 (schema analises_agente) | `SELECT *` na tabela retorna as colunas esperadas em ambiente de homologação |
 | 3 (versoes_prompt) | `SELECT COUNT(*) FROM drps.versoes_prompt` retorna 2 (psicologia + gestao v1.0) |
-| 4 (ALTER TABLE) | Todas as colunas novas existem; `SELECT status_validacao, COUNT(*) GROUP BY 1` retorna apenas 'aprovado' e 'pendente' |
-| 5 (historico) | Tabela criada; `SELECT COUNT(*) FROM drps.analises_agente_historico` retorna 0 |
+| 4 (ALTER TABLE) | Colunas novas existem; `SELECT ativa, COUNT(*) GROUP BY 1` retorna apenas `true`; `SELECT status_validacao, COUNT(*) GROUP BY 1` retorna 'aprovado' e 'pendente'; constraint UNIQUE removida |
 
 ### Fase B — Edge Function
 
 | Passo | Critério de aceite |
 |---|---|
-| 6 (versao_prompt + gerada_por) | Após análise de um setor: `versao_prompt = 'v1.0'` e `gerada_por` preenchido |
-| 7 (histórico) | Reexecutar agente para setor já analisado → `analises_agente_historico` tem 1 novo registro com output anterior |
+| 5 (INSERT + ativa) | Reexecutar agente para setor já analisado → 2 registros na tabela; 1 com `ativa = true`, 1 com `ativa = false`; nenhum dado anterior perdido |
+| 6 (versao_prompt + gerada_por) | Registro novo tem `versao_prompt = 'v1.0'` e `gerada_por` preenchido |
 
 ### Fase C — UI
 
 | Passo | Critério de aceite |
 |---|---|
-| 8 (status granular) | Os três botões funcionam; banco grava campos corretos; Inventário só exibe análises com status 'aprovado' ou 'editado' |
-| 9 (rejeição) | Modal abre, código é obrigatório, justificativa obrigatória quando 'OUTRO', banco grava `codigo_rejeicao` |
+| 7 (múltiplas análises) | Aba A&A carrega análise com `ativa = true`; exibe indicador de histórico; botão "Reativar" troca corretamente o flag `ativa` |
+| 8 (status granular) | Três botões funcionam; Inventário só exibe análises com `ativa = true` E `status_validacao IN ('aprovado', 'editado')` |
+| 9 (rejeição) | Modal abre, código obrigatório, justificativa obrigatória quando 'OUTRO', banco grava `codigo_rejeicao` |
 
 ### Fase D — Infraestrutura
 
@@ -318,12 +352,14 @@ Executar este checklist antes de cada passo que envolva migration ou deploy.
 - [ ] Verificar que análises já aprovadas continuam aparecendo corretamente no Inventário
 - [ ] Verificar que o formulário público (`formulario.html`) não foi afetado
 
-### Antes de qualquer alteração que toque `analises_agente`
+### Antes de qualquer migration que altere `analises_agente`
 
+- [ ] **Passo 0 executado e validado** — `analises_agente_bkp_20260518` existe com contagem correta
 - [ ] Confirmar que nenhum campo existente é removido ou renomeado
 - [ ] Confirmar que o campo `validado` (boolean) permanece funcional durante a transição
-- [ ] Confirmar que `output_psicologia` e `output_gestao` são somente leitura após a gravação inicial
+- [ ] Confirmar que `output_psicologia` e `output_gestao` são imutáveis após a gravação inicial
+- [ ] Confirmar que não existe mais de uma análise com `ativa = true` por setor/aplicação após a migration
 
 ---
 
-*Criado em 2026-05-18. Este plano deve ser atualizado conforme cada passo for concluído.*
+*Criado em 2026-05-18. Atualizado em 2026-05-18 com decisões arquiteturais. Atualizar status de cada passo conforme a implementação avança.*

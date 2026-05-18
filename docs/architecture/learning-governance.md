@@ -40,40 +40,56 @@ O aprendizado supervisionado nesta plataforma **não é automático**. Cada sina
 | `validado` | BOOLEAN | `false` → gerado / `true` → aprovado por Dra. Cláudia |
 | `acoes_inventario` | JSONB | Preenchido após validação: `{ "T01": { "psicologica": "...", "organizacional": "..." } }` |
 
-**Constraint:** `UNIQUE (aplicacao_id, setor_id)` — uma análise por setor por aplicação (upsert substitui).
+**Constraint atual:** `UNIQUE (aplicacao_id, setor_id)` — será removida. Ver decisões arquiteturais abaixo.
 
-### 1.2 Fluxo atual de validação (Fase 1)
+**Decisões arquiteturais (2026-05-18):**
+- Cada nova execução do agente gera um **novo registro** (INSERT, não upsert)
+- Análises anteriores são **preservadas** — nunca sobrescritas ou deletadas
+- Somente **uma análise por setor/aplicação** pode ter `ativa = true` — essa é a que alimenta os documentos
+- Quando uma nova análise é gerada, a anterior tem `ativa` setado para `false` automaticamente
+- O analista pode reativar uma análise anterior (rollback de análise) sem perder a mais recente
+- O campo `ativa` será adicionado via migration; a constraint `UNIQUE` será removida na mesma migration
 
+### 1.2 Fluxo atual de validação (Fase 1) e fluxo-alvo
+
+**Fluxo atual (upsert — a ser substituído):**
 ```
-Aba A&A: "Executar Agentes"
+Executar Agentes → upsert em analises_agente (sobrescreve) → validado = false
+→ Dra. Cláudia aprova → acoes_inventario preenchido → validado = true
+→ Inventário lê acoes_inventario
+```
+
+**Fluxo-alvo (após migrations):**
+```
+Executar Agentes
     ↓
-Edge Function → Claude API (streaming SSE)
+INSERT novo registro em analises_agente (ativa = true, validado = false)
+Setar ativa = false em todos os registros anteriores do mesmo setor/aplicacao
     ↓
-drps.analises_agente.output_psicologia + output_gestao gravados
-drps.analises_agente.validado = false
+Dra. Cláudia revisa na aba A&A (vê a análise ativa)
+Aprova / edita / rejeita
     ↓
-Dra. Cláudia revisa na aba A&A
-Edita textos das ações no inventário
-Clica "Aprovar"
+acoes_inventario preenchido, validado = true (ou status_validacao granular)
     ↓
-drps.analises_agente.acoes_inventario preenchido por tópico
-drps.analises_agente.validado = true
+Inventário lê acoes_inventario WHERE ativa = true
     ↓
-Inventário lê acoes_inventario (não os outputs brutos)
+Análises anteriores permanecem no banco com ativa = false — acessíveis para consulta e rollback
 ```
 
 ### 1.3 Gaps identificados — o que NÃO existe hoje
 
-| Gap | Impacto | Prioridade |
-|---|---|---|
-| Sem `versao_prompt` na tabela | Não é possível rastrear qual versão do prompt gerou cada análise | Alta |
-| Sem `criada_por` | Não há rastreabilidade de qual usuário acionou o agente | Alta |
-| `validado` é boolean | Não distingue "aprovado sem edição" de "aprovado com edição" de "rejeitado" | Alta |
-| Sem log de edições | O texto editado por Dra. Cláudia sobrescreve sem histórico do que foi alterado | Alta |
-| Sem justificativa de rejeição | Rejeições não têm motivo registrado — dado perdido para aprendizado | Média |
-| `analises_agente` sem migration | Tabela existe em produção sem versão controlada | Média |
-| Sem tabela de versões de prompt | Prompts dos agentes estão hardcoded na Edge Function sem controle de versão | Alta |
-| GRANTs `service_role` sem migration | Aplicados manualmente — não reproduzíveis (Spec, Teste 1) | Média |
+| Gap | Impacto | Prioridade | Resolução |
+|---|---|---|---|
+| Upsert sobrescreve output anterior | Análise aprovada pode ser destruída por reexecução | ~~Alta~~ | ✅ Resolvido por decisão arquitetural: INSERT + campo `ativa` |
+| Sem campo `ativa` | Não há como distinguir análise vigente das anteriores | Alta | Migration 020 |
+| `UNIQUE (aplicacao_id, setor_id)` impede múltiplos registros | Bloqueia o INSERT de nova análise | Alta | Remover na migration 020 |
+| Sem `versao_prompt` na tabela | Não é possível rastrear qual prompt gerou cada análise | Alta | Migration 020 |
+| Sem `gerada_por` | Sem rastreabilidade de quem acionou o agente | Alta | Migration 020 |
+| `validado` é boolean | Não distingue aprovado / editado / rejeitado | Alta | Migration 020 |
+| Sem justificativa de rejeição | Rejeições não têm motivo registrado | Média | Migration 020 |
+| `analises_agente` sem migration | Tabela existe em produção sem versão controlada | Média | Migration 018 |
+| Sem tabela de versões de prompt | Prompts hardcoded na Edge Function | Alta | Migration 019 |
+| GRANTs `service_role` sem migration | Aplicados manualmente — não reproduzíveis | Média | Migration 017 |
 
 ---
 
