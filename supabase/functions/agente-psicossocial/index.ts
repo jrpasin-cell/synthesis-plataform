@@ -88,10 +88,11 @@ async function callClaudeStreaming(
       'Content-Type': 'application/json',
       'x-api-key': Deno.env.get('ANTHROPIC_API_KEY')!,
       'anthropic-version': '2023-06-01',
+      'anthropic-beta': 'output-128k-2025-02-19',
     },
     body: JSON.stringify({
       model: MODELO,
-      max_tokens: 8192,
+      max_tokens: 32000,
       stream: true,
       system,
       messages: [{ role: 'user', content: user }],
