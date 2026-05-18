@@ -7,6 +7,7 @@ const corsHeaders = {
 
 const ANTHROPIC_URL = 'https://api.anthropic.com/v1/messages'
 const MODELO = 'claude-sonnet-4-5'
+const VERSAO_PROMPT = 'v1.0'
 
 // ─── helpers ──────────────────────────────────────────────────────────────────
 
@@ -165,6 +166,16 @@ Deno.serve(async (req) => {
         Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,
         { auth: { persistSession: false } }
       )
+
+      // Extrair user_id do JWT para rastreabilidade (gerado_por)
+      let gerado_por: string | null = null
+      const authHeader = req.headers.get('Authorization')
+      if (authHeader?.startsWith('Bearer ')) {
+        try {
+          const payload = JSON.parse(atob(authHeader.slice(7).split('.')[1]))
+          gerado_por = payload.sub ?? null
+        } catch { /* JWT inválido — gerado_por fica null */ }
+      }
 
       await writer.write(sseEvent({ type: 'status', message: 'Buscando dados...' }))
 
@@ -365,15 +376,32 @@ SCHEMA JSON:
 
       // ── Persistir ───────────────────────────────────────────────────────────
       const gerado_em = new Date().toISOString()
-      const upsertData: Record<string, unknown> = {
-        aplicacao_id, setor_id, modelo_usado: MODELO, gerado_em, validado: false,
-      }
-      if (resultadoPsicologia !== null) upsertData.output_psicologia = resultadoPsicologia
-      if (resultadoGestao !== null) upsertData.output_gestao = resultadoGestao
 
-      const { error: eUpsert } = await sb.schema('drps').from('analises_agente')
-        .upsert(upsertData, { onConflict: 'aplicacao_id,setor_id' })
-      if (eUpsert) console.error('Erro ao salvar analises_agente:', eUpsert.message)
+      // 1. Desativar análises anteriores do mesmo setor (preserva histórico com ativa = false)
+      const { error: eDesativa } = await sb.schema('drps').from('analises_agente')
+        .update({ ativa: false })
+        .eq('aplicacao_id', aplicacao_id)
+        .eq('setor_id', setor_id)
+        .eq('ativa', true)
+      if (eDesativa) throw new Error('Erro ao desativar análises anteriores: ' + eDesativa.message)
+
+      // 2. Inserir nova análise (outputs originais imutáveis — nunca sobrescritos)
+      const insertData: Record<string, unknown> = {
+        aplicacao_id,
+        setor_id,
+        ativa: true,
+        versao_prompt: VERSAO_PROMPT,
+        gerado_em,
+        gerado_por,
+        psicologo_validado: false,
+        gestao_validado: false,
+        status_validacao: 'pendente',
+      }
+      if (resultadoPsicologia !== null) insertData.psicologo_output_completo = resultadoPsicologia
+      if (resultadoGestao !== null) insertData.gestao_output_completo = resultadoGestao
+
+      const { error: eInsert } = await sb.schema('drps').from('analises_agente').insert(insertData)
+      if (eInsert) throw new Error('Erro ao salvar análise: ' + eInsert.message)
 
       // Envia resultado final
       await writer.write(sseEvent({
