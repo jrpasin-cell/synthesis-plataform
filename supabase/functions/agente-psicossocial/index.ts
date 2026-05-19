@@ -92,7 +92,7 @@ async function callClaudeStreaming(
     },
     body: JSON.stringify({
       model: MODELO,
-      max_tokens: 32000,
+      max_tokens: 16000,
       stream: true,
       system,
       messages: [{ role: 'user', content: user }],
