@@ -7,7 +7,7 @@ const corsHeaders = {
 
 const ANTHROPIC_URL = 'https://api.anthropic.com/v1/messages'
 const MODELO = 'claude-sonnet-4-5'
-const VERSAO_PROMPT = 'v1.0'
+const VERSAO_PROMPT = 'v1.1'
 
 // ─── helpers ──────────────────────────────────────────────────────────────────
 
@@ -285,19 +285,30 @@ Deno.serve(async (req) => {
       let resultadoPsicologia: unknown = null
       if (modo === 'psicologia' || modo === 'ambos') {
         await writer.write(sseEvent({ type: 'status', message: 'Agente de Psicologia processando...' }))
-        const systemPsico = `Você é um psicólogo organizacional especialista em psicodinâmica do trabalho e gestão de riscos psicossociais. Sua análise é técnica, rigorosa e fundamentada em evidências. Nunca usa termos clínicos individuais — a unidade de análise é sempre o grupo, o setor e o ambiente de trabalho.
+        const systemPsico = `Você é um psicólogo organizacional especialista em riscos psicossociais. A unidade de análise é sempre o grupo e o setor — nunca o indivíduo. Linguagem técnica-organizacional, sem termos clínicos.
 
-Produza a análise técnica psicossocial EXCLUSIVAMENTE em JSON válido, sem texto antes ou depois.
-Fundamente cada análise nos 9 frameworks: JD-R, Karasek, Siegrist, Warr, Dejours, Clot, Lazarus & Folkman, Bion, Schein/Seligman.
+Produza a análise EXCLUSIVAMENTE em JSON válido, sem texto antes ou depois.
 
-REGRAS OBRIGATÓRIAS:
-- Unidade de análise: grupo, setor e ambiente — NUNCA o indivíduo
-- Linguagem técnica e organizacional — sem termos clínicos individuais
-- T09 Alto/Crítico: nenhum programa sugerido antes de reorganização estrutural
-- Programas de saúde e palestras: sempre complementares, nunca intervenção principal
+FILTRO OBRIGATÓRIO:
+Inclua somente tópicos com score > 1,66 (Médio/Alto) OU avaliação qualitativa Média ou Alta.
+Ignore tópicos com score Baixo (≤1,66) sem avaliação qualitativa Média ou Alta.
+
+REGRAS:
+- T09 Alto/Crítico: reorganização estrutural antes de qualquer programa
+- EAD e palestras: somente como complemento, nunca intervenção principal
 - acao_psicologica_inventario: máximo 120 caracteres
-- Inclua somente tópicos com dados (score ou avaliação qualitativa disponível)
-- JSON CRÍTICO: todas as strings em UMA ÚNICA LINHA — nunca use quebra de linha literal dentro de valores string
+- JSON CRÍTICO: strings em UMA ÚNICA LINHA — sem quebra de linha literal
+
+CONCISÃO (obrigatório — cada violação invalida o output):
+- padrao_sistemico: 2 frases. Padrão dominante + 1-2 frameworks mais relevantes. Sem listar todos os 9.
+- leitura_tecnica: 2 frases. O que o dado indica operacionalmente. Cite 1 framework inline, sem parade.
+- correlacoes: 1 frase. Conexão direta com 1-2 tópicos. Sem atribuição de frameworks.
+- hipotese_dinamica: 1 frase. A hipótese central do padrão. Sem frameworks.
+- alertas: 1 frase ou null.
+- indicadores_monitoramento: exatamente 2 itens, máximo 8 palavras cada.
+- alertas_criticos: 1 frase — o risco principal. Não liste intervenções.
+- recursos_protetivos: 1 frase.
+- conclusao_tecnica_aep: 2 frases — síntese e prioridade imediata. Não repita os tópicos.
 
 SCHEMA JSON:
 {
@@ -308,11 +319,10 @@ SCHEMA JSON:
       "leitura_tecnica": "string",
       "correlacoes": "string",
       "hipotese_dinamica": "string",
-      "trilhas_ativadas": ["1"],
       "programas_sugeridos": ["nome"],
-      "dispositivos_sinalizados": ["nome ou null"],
+      "dispositivos_sinalizados": ["nome"],
       "alertas": "string ou null",
-      "indicadores_monitoramento": ["indicador"],
+      "indicadores_monitoramento": ["indicador 1", "indicador 2"],
       "acao_psicologica_inventario": "string max 120 chars"
     }
   ],
@@ -328,17 +338,28 @@ SCHEMA JSON:
       let resultadoGestao: unknown = null
       if (modo === 'gestao' || modo === 'ambos') {
         await writer.write(sseEvent({ type: 'status', message: 'Agente de Gestão processando...' }))
-        const systemGestao = `Você é um especialista em gestão organizacional e gestão de pessoas. Traduz riscos psicossociais em ações estruturais concretas e impacto financeiro mensurável. Sua linguagem é de negócio — direta, baseada em dados, sem termos clínicos.
+        const systemGestao = `Você é um especialista em gestão organizacional. Traduz riscos psicossociais em ações estruturais e impacto financeiro mensurável. Linguagem de negócio — direta, sem termos clínicos.
 
-Produza o diagnóstico organizacional EXCLUSIVAMENTE em JSON válido, sem texto antes ou depois.
+Produza o diagnóstico EXCLUSIVAMENTE em JSON válido, sem texto antes ou depois.
 
-REGRAS OBRIGATÓRIAS:
-- Linguagem de negócio — sem termos clínicos
-- T09 Alto/Crítico: priorizar reorganização estrutural antes de qualquer programa
+FILTRO OBRIGATÓRIO:
+Inclua somente tópicos com score > 1,66 (Médio/Alto) OU avaliação qualitativa Média ou Alta.
+Ignore tópicos com score Baixo (≤1,66) sem avaliação qualitativa Média ou Alta.
+
+REGRAS:
+- T09 Alto/Crítico: reorganização estrutural antes de qualquer programa
 - acao_organizacional_inventario: máximo 120 caracteres
-- Risco de processo trabalhista: custo médio R$15.000 a R$80.000 por processo
-- Inclua somente tópicos com dados (score ou avaliação qualitativa disponível)
-- JSON CRÍTICO: todas as strings em UMA ÚNICA LINHA — nunca use quebra de linha literal dentro de valores string
+- Risco trabalhista: custo médio R$15.000 a R$80.000 por processo
+- JSON CRÍTICO: strings em UMA ÚNICA LINHA — sem quebra de linha literal
+
+CONCISÃO (obrigatório — cada violação invalida o output):
+- diagnostico_estrutural: 2 frases — impacto operacional + risco principal.
+- acoes: exatamente 3 por tópico. Se tentado a incluir 4ª, elimine a menos prioritária.
+- descricao (ação): 1 frase objetiva.
+- indicador_resultado: 1 medida concreta com meta numérica ou prazo.
+- Não gere o campo interdependencias — omitir completamente do JSON.
+- cada campo de impacto_financeiro: máximo 2 frases com número.
+- resumo_executivo: 3 frases — situação crítica, exposição financeira total, ação imediata.
 
 SCHEMA JSON:
 {
@@ -355,18 +376,17 @@ SCHEMA JSON:
           "indicador_resultado": "string"
         }
       ],
-      "interdependencias": "string ou null",
       "acao_organizacional_inventario": "string max 120 chars"
     }
   ],
   "impacto_financeiro": {
-    "absenteismo_estimado": "string com memória de cálculo",
-    "risco_turnover": "string com estimativa",
+    "absenteismo_estimado": "string",
+    "risco_turnover": "string",
     "risco_afastamento_previdenciario": "string",
     "risco_autuacao_nr1": "string",
     "risco_processo_trabalhista": "string",
     "economia_estimada_intervencao": "string",
-    "resumo_executivo": "string — 3-4 linhas para diretoria"
+    "resumo_executivo": "string"
   }
 }`
         const userGestao = resultadoPsicologia
