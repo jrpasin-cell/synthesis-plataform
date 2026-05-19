@@ -2,7 +2,7 @@
 
 **Documento:** `docs/architecture/learning-governance.md`
 **Criado em:** 2026-05-18
-**Estado documentado em:** 2026-05-18
+**Estado documentado em:** 2026-05-19 (Fase A + B concluídas)
 **Escopo:** Agente de Psicologia Organizacional + Agente de Gestão Organizacional
 **Referências:** `Spec.md` (Fase 1 concluída), `supabase/functions/agente-psicossocial/index.ts`, `migrations/`
 
@@ -16,50 +16,90 @@ O aprendizado supervisionado nesta plataforma **não é automático**. Cada sina
 
 ---
 
-## 1. Estado Atual — 2026-05-18
+## 1. Estado Atual — 2026-05-19
 
 ### 1.1 O que está implementado
 
 **Edge Function:** `supabase/functions/agente-psicossocial/index.ts`
 - Dois agentes em uma função: Psicologia Organizacional + Gestão Organizacional
-- Modelo: `claude-sonnet-4-5`
+- Modelo: `claude-sonnet-4-5` | `max_tokens: 16000` | beta `output-128k-2025-02-19`
 - Comunicação: streaming SSE (`text/event-stream`)
 - Modos: `psicologia` | `gestao` | `ambos`
-- Deploy: Supabase Pro (`fmlsvuxvicqvqyeedoth`), wall-clock 400s
+- Deploy: Supabase Pro (`fmlsvuxvicqvqyeedoth`), wall-clock 400s, versão 16
+- `VERSAO_PROMPT = 'v1.1'` — prompts com filtro Médio/Alto/Crítico e limites de concisão
 
-**Tabela `drps.analises_agente`** (criada manualmente — sem migration em arquivo):
+**Tabela `drps.analises_agente`** — schema real confirmado em produção (migrations 018 + 020):
 
-| Campo | Tipo | Descrição |
-|---|---|---|
-| `aplicacao_id` | UUID | FK para `drps.aplicacoes` |
-| `setor_id` | UUID | FK para `drps.setores` |
-| `output_psicologia` | JSONB | Output bruto do Agente de Psicologia |
-| `output_gestao` | JSONB | Output bruto do Agente de Gestão |
-| `modelo_usado` | TEXT | `'claude-sonnet-4-5'` |
-| `gerado_em` | TIMESTAMPTZ | Timestamp da geração |
-| `validado` | BOOLEAN | `false` → gerado / `true` → aprovado por Dra. Cláudia |
-| `acoes_inventario` | JSONB | Preenchido após validação: `{ "T01": { "psicologica": "...", "organizacional": "..." } }` |
+| Campo | Tipo | Descrição | Origem |
+|---|---|---|---|
+| `id` | UUID PK | `gen_random_uuid()` | original |
+| `aplicacao_id` | UUID | FK `drps.aplicacoes` ON DELETE CASCADE | original |
+| `setor_id` | UUID | FK `drps.setores` ON DELETE CASCADE | original |
+| `gerado_em` | TIMESTAMPTZ | Timestamp da geração | original |
+| `gerado_por` | UUID | FK `core.usuarios` — quem executou | original |
+| `psicologo_output_completo` | JSONB | Output bruto imutável do Agente de Psicologia | original |
+| `psicologo_narrativa_aep` | TEXT | Narrativa AEP (campo auxiliar) | original |
+| `psicologo_validado` | BOOLEAN DEFAULT false | Aprovação da análise de psicologia | original |
+| `psicologo_validado_em` | TIMESTAMPTZ | Timestamp da aprovação | original |
+| `psicologo_validado_por` | UUID | FK `core.usuarios` | original |
+| `gestao_output_completo` | JSONB | Output bruto imutável do Agente de Gestão | original |
+| `gestao_narrativa_relatorio` | TEXT | Narrativa relatório (campo auxiliar) | original |
+| `gestao_validado` | BOOLEAN DEFAULT false | Aprovação da análise de gestão | original |
+| `gestao_validado_em` | TIMESTAMPTZ | Timestamp da aprovação | original |
+| `gestao_validado_por` | UUID | FK `core.usuarios` | original |
+| `acoes_inventario` | JSONB | `{ "T01": { "psicologica": "...", "organizacional": "..." } }` | original |
+| `status` | TEXT | `rascunho`/`validado`/`incorporado` — fluxo de incorporação | original |
+| `incorporado_em` | TIMESTAMPTZ | Timestamp de incorporação | original |
+| `ativa` | BOOLEAN DEFAULT true | ✅ Análise vigente por setor/aplicação | migration 020 |
+| `versao_prompt` | TEXT DEFAULT 'v1.0' | ✅ Rastreabilidade do prompt | migration 020 |
+| `status_validacao` | TEXT | ✅ pendente/aprovado/editado/rejeitado | migration 020 |
+| `codigo_rejeicao` | TEXT | ✅ Taxonomia de 8 códigos | migration 020 |
+| `output_psicologia_validado` | JSONB | ✅ Versão editada (nulo se sem edição) | migration 020 |
+| `output_gestao_validado` | JSONB | ✅ Versão editada (nulo se sem edição) | migration 020 |
+| `justificativa_validacao` | TEXT | ✅ Obrigatório quando editado/rejeitado | migration 020 |
 
-**Constraint atual:** `UNIQUE (aplicacao_id, setor_id)` — será removida. Ver decisões arquiteturais abaixo.
+> **Campos que NÃO existem no banco real** (documentação anterior estava errada): `output_psicologia`, `output_gestao`, `modelo_usado`, `validado` (global boolean).
 
-**Decisões arquiteturais (2026-05-18):**
-- Cada nova execução do agente gera um **novo registro** (INSERT, não upsert)
-- Análises anteriores são **preservadas** — nunca sobrescritas ou deletadas
-- Somente **uma análise por setor/aplicação** pode ter `ativa = true` — essa é a que alimenta os documentos
-- Quando uma nova análise é gerada, a anterior tem `ativa` setado para `false` automaticamente
-- O analista pode reativar uma análise anterior (rollback de análise) sem perder a mais recente
-- O campo `ativa` será adicionado via migration; a constraint `UNIQUE` será removida na mesma migration
+**Constraints ativas:**
+- `PRIMARY KEY (id)`
+- ~~`UNIQUE (aplicacao_id, setor_id)`~~ — removida na migration 020
+- `CREATE UNIQUE INDEX idx_analises_agente_ativa_unica WHERE ativa = true` — garante somente uma análise ativa por setor/aplicação
+- `CHECK status IN ('rascunho', 'validado', 'incorporado')`
+- `CHECK status_validacao IN ('pendente', 'aprovado', 'editado', 'rejeitado')`
+- `CHECK codigo_rejeicao IN ('LINGUAGEM_CLINICA', 'INDIVIDUALIZACAO', ...)`
 
-### 1.2 Fluxo atual de validação (Fase 1) e fluxo-alvo
+**Decisões arquiteturais (2026-05-18) — implementadas:**
+- ✅ Cada nova execução do agente gera um **novo registro** (INSERT, não upsert)
+- ✅ Análises anteriores são **preservadas** com `ativa = false` — nunca sobrescritas ou deletadas
+- ✅ Somente **uma análise por setor/aplicação** pode ter `ativa = true` (índice parcial)
+- ✅ Quando uma nova análise é gerada, a anterior tem `ativa = false` automaticamente
+- Rollback de análise individual (reativar `ativa = true` em análise anterior): pendente na UI (Fase C)
 
-**Fluxo atual (upsert — a ser substituído):**
+### 1.2 Fluxo de validação — estado atual (2026-05-19)
+
+**Fluxo anterior (upsert — ✅ substituído na Fase B):**
 ```
 Executar Agentes → upsert em analises_agente (sobrescreve) → validado = false
 → Dra. Cláudia aprova → acoes_inventario preenchido → validado = true
 → Inventário lê acoes_inventario
 ```
 
-**Fluxo-alvo (após migrations):**
+**Fluxo atual implementado (Fase A + B concluídas):**
+```
+Executar Agentes
+    ↓
+UPDATE ativa = false nas análises anteriores do mesmo setor/aplicação
+INSERT novo registro (ativa = true, status_validacao = 'pendente', gerado_por, versao_prompt)
+    ↓
+Dra. Cláudia revisa na aba A&A (carrega WHERE ativa = true)
+Edita texto → acoes_inventario atualizado (UPDATE WHERE ativa = true)
+    ↓
+Inventário lê acoes_inventario da análise com ativa = true
+    ↓
+Análises anteriores permanecem com ativa = false — acessíveis, não deletadas
+```
+
+**Fluxo-alvo completo (após Fase C):**
 ```
 Executar Agentes
     ↓
@@ -76,20 +116,24 @@ Inventário lê acoes_inventario WHERE ativa = true
 Análises anteriores permanecem no banco com ativa = false — acessíveis para consulta e rollback
 ```
 
-### 1.3 Gaps identificados — o que NÃO existe hoje
+### 1.3 Gaps — estado 2026-05-19
 
-| Gap | Impacto | Prioridade | Resolução |
+| Gap | Impacto | Status | Resolução |
 |---|---|---|---|
-| Upsert sobrescreve output anterior | Análise aprovada pode ser destruída por reexecução | ~~Alta~~ | ✅ Resolvido por decisão arquitetural: INSERT + campo `ativa` |
-| Sem campo `ativa` | Não há como distinguir análise vigente das anteriores | Alta | Migration 020 |
-| `UNIQUE (aplicacao_id, setor_id)` impede múltiplos registros | Bloqueia o INSERT de nova análise | Alta | Remover na migration 020 |
-| Sem `versao_prompt` na tabela | Não é possível rastrear qual prompt gerou cada análise | Alta | Migration 020 |
-| Sem `gerada_por` | Sem rastreabilidade de quem acionou o agente | Alta | Migration 020 |
-| `validado` é boolean | Não distingue aprovado / editado / rejeitado | Alta | Migration 020 |
-| Sem justificativa de rejeição | Rejeições não têm motivo registrado | Média | Migration 020 |
-| `analises_agente` sem migration | Tabela existe em produção sem versão controlada | Média | Migration 018 |
-| Sem tabela de versões de prompt | Prompts hardcoded na Edge Function | Alta | Migration 019 |
-| GRANTs `service_role` sem migration | Aplicados manualmente — não reproduzíveis | Média | Migration 017 |
+| Upsert sobrescreve output anterior | Análise aprovada destruída por reexecução | ✅ Resolvido | INSERT + `ativa` (Fase B) |
+| Sem campo `ativa` | Não há como distinguir análise vigente | ✅ Resolvido | Migration 020 |
+| `UNIQUE (aplicacao_id, setor_id)` bloqueia múltiplos registros | Impede INSERT | ✅ Resolvido | Migration 020 — removida; substituída por índice parcial |
+| Sem `versao_prompt` na tabela | Sem rastreabilidade do prompt | ✅ Resolvido | Migration 020 + VERSAO_PROMPT na Edge Function |
+| Sem `gerada_por` | Sem rastreabilidade de quem executou | ✅ Resolvido | Campo existia; Edge Function passou a gravar via JWT |
+| `validado` é boolean global | Não distingue aprovado/editado/rejeitado | ✅ Campo criado | `status_validacao` (migration 020) — UI ainda em Fase C |
+| Sem justificativa de rejeição | Rejeições sem motivo | ✅ Campo criado | `justificativa_validacao` + `codigo_rejeicao` (migration 020) — UI em Fase C |
+| `analises_agente` sem migration | Tabela sem versão controlada | ✅ Resolvido | Migration 018 (CREATE IF NOT EXISTS com schema real) |
+| Sem tabela de versões de prompt | Prompts hardcoded | ✅ Resolvido | Migration 019 — `drps.versoes_prompt` criada; v1.0 e v1.1 registradas |
+| GRANTs `service_role` sem migration | Não reproduzíveis | ✅ Resolvido | Migration 017 |
+| `status_validacao` não atualizado na aprovação | UI não grava status ao aprovar ação | ⚠️ Pendente | Fase C — `aprovarAcaoInventario` precisa atualizar status |
+| `validada_por`/`validada_em` nunca gravados | Sem rastreabilidade do validador | ⚠️ Pendente | Fase C — gravar usuário e timestamp na aprovação |
+| Sem UI de histórico de análises | Análises com `ativa=false` não acessíveis | ⚠️ Pendente | Fase C — listar histórico e botão "Reativar" |
+| `output_*_validado` sempre null | Edições humanas não separadas do output bruto | ⚠️ Pendente | Fase C — modal "aprovar com edição" |
 
 ---
 
@@ -130,15 +174,17 @@ Montada a cada chamada à Edge Function. Composta por:
 
 ## 4. Memória Persistente de Aplicação
 
-**Estado atual:** ✅ Parcialmente implementada — gaps identificados na seção 1.3
+**Estado atual:** ✅ Implementada (Fase A + B concluídas — 2026-05-19)
 
 ### 4.1 O que existe — `drps.analises_agente`
 
-Persiste o output completo de cada chamada ao agente por setor/aplicação. Estrutura atual documentada na seção 1.1.
+Persiste o output completo de cada execução por setor/aplicação. Schema real documentado na seção 1.1.
 
-**Limitação crítica:** o upsert `onConflict: 'aplicacao_id,setor_id'` substitui o output anterior. Se o agente for reexecutado para o mesmo setor, o output anterior se perde.
+**Imutabilidade garantida:** `psicologo_output_completo` e `gestao_output_completo` nunca recebem UPDATE após inserção. A Edge Function usa INSERT (não upsert). Análises anteriores são preservadas com `ativa = false`.
 
-### 4.2 O que precisa ser criado — migration `017_analises_agente_governanca.sql`
+**Histórico de reexecuções:** vive na própria tabela. Registros com `ativa = false` são o histórico auditável.
+
+### 4.2 O que foi implementado — migrations 017–020 (✅ executadas em 2026-05-19)
 
 Campos a adicionar na tabela existente:
 
@@ -180,18 +226,20 @@ ALTER TABLE drps.analises_agente
 
 ## 5. Output Original da IA
 
-**Princípio inviolável:** os campos `output_psicologia` e `output_gestao` são imutáveis após a primeira gravação.
+**Princípio inviolável:** os campos `psicologo_output_completo` e `gestao_output_completo` são imutáveis após a primeira gravação.
+
+**Estado atual:** ✅ Implementado (Fase B — 2026-05-19)
 
 **Por que isso importa:**
 - Auditabilidade legal (NR-1): rastreabilidade entre documento técnico e análise original
 - Base de dados para aprendizado supervisionado futuro
 - Detecção de deriva: comparar outputs ao longo do tempo exige a versão original intacta
 
-**Regra prática:** nunca usar `UPDATE output_psicologia` ou `UPDATE output_gestao` para registrar edições humanas. As edições vão para `output_psicologia_validado` e `output_gestao_validado` (campos a criar, seção 4.2).
+**Regra prática:** nunca usar `UPDATE psicologo_output_completo` ou `UPDATE gestao_output_completo`. Edições humanas vão para `output_psicologia_validado` e `output_gestao_validado` (campos existem desde migration 020; UI de preenchimento pendente na Fase C).
 
-**Problema atual:** o upsert atual `onConflict: 'aplicacao_id,setor_id'` **substitui o output original** se o agente for reexecutado. Isso viola o princípio de imutabilidade.
+**Como está garantido:** a Edge Function usa INSERT (não UPDATE). Cada reexecução cria um novo registro. O registro anterior tem `ativa = false` mas permanece intacto no banco.
 
-**Solução a implementar:** histórico de reexecuções em tabela separada (`drps.analises_agente_historico` — seção 14).
+**Tabela histórica separada:** não necessária — o histórico vive na própria `analises_agente` com `ativa = false`.
 
 ---
 
@@ -254,25 +302,30 @@ Rejeições com código `OUTRO` sem `justificativa_validacao` não devem ser ace
 
 ## 8. Versionamento de Aprendizado
 
-**Estado atual:** ❌ Não existe — prompts estão hardcoded na Edge Function sem controle de versão.
+**Estado atual:** ✅ Infraestrutura criada (migration 019 — 2026-05-19). Versões v1.0 e v1.1 registradas.
 
-**Versão atual implícita dos prompts:** `v1.0` (hardcoded em `index.ts`, commit `cbeef77`, 2026-05-17).
+**Versão ativa dos prompts:** `v1.1` — filtro Médio/Alto/Crítico, limites de concisão, sem parade de frameworks. Commit `e758687`, deploy versão 16.
 
-### 8.1 O que precisa ser criado — tabela `drps.versoes_prompt`
+**Versão anterior:** `v1.0` — `ativa = false`, registrada para auditoria e rollback.
+
+### 8.1 Tabela `drps.versoes_prompt` — ✅ criada
 
 ```sql
-CREATE TABLE drps.versoes_prompt (
-  id             UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  versao         TEXT NOT NULL UNIQUE,      -- ex: 'v1.0', 'v1.1', 'v2.0'
-  tipo_agente    TEXT NOT NULL CHECK (tipo_agente IN ('psicologia', 'gestao')),
-  prompt_sistema TEXT NOT NULL,             -- texto completo do system prompt
-  modelo_ia      TEXT NOT NULL,             -- ex: 'claude-sonnet-4-5'
-  ativa          BOOLEAN NOT NULL DEFAULT true,
-  notas          TEXT,                      -- o que mudou e por quê
-  criada_em      TIMESTAMPTZ NOT NULL DEFAULT now(),
-  criada_por     UUID REFERENCES core.usuarios(id)
-);
+-- Estrutura criada via migration 019
+-- Campos: id, versao, tipo_agente, modelo_ia, ativa, notas, criada_em, criada_por
+-- UNIQUE (versao, tipo_agente)
 ```
+
+**Estado atual das versões:**
+
+| versao | tipo_agente | ativa | notas |
+|---|---|---|---|
+| v1.0 | psicologia | false | Versão inicial — commit cbeef77 |
+| v1.0 | gestao | false | Versão inicial — commit cbeef77 |
+| v1.1 | psicologia | true | Filtro Médio/Alto/Crítico + concisão — commit e758687 |
+| v1.1 | gestao | true | Filtro Médio/Alto/Crítico + concisão — commit e758687 |
+
+**Nota:** `drps.versoes_prompt` armazena notas e metadados. O texto completo do prompt vive no código (`index.ts`) versionado pelo Git — o banco não armazena o texto integral do prompt (`prompt_sistema` não foi incluído na migration para evitar duplicação com o Git).
 
 ### 8.2 Ciclo de vida de uma versão de prompt
 
@@ -322,7 +375,7 @@ Campo versao_prompt em analises_agente passa a registrar a nova versão
 
 ## 10. Isolamento entre Agentes
 
-**Estado atual:** ✅ Parcialmente — os dois agentes rodam na mesma Edge Function e produzem outputs separados (`output_psicologia` e `output_gestao`), mas compartilham uma única linha na tabela.
+**Estado atual:** ✅ Implementado — os dois agentes rodam na mesma Edge Function e produzem outputs separados em campos distintos (`psicologo_output_completo` e `gestao_output_completo`), compartilhando uma única linha na tabela.
 
 **Princípio a manter na evolução:**
 
@@ -381,19 +434,28 @@ Independentemente do número de correções acumuladas:
 
 **Estado atual:** ✅ Parcialmente implementado (Fase 1) — validação por boolean, sem log de edições.
 
-### Fluxo atual (Fase 1)
+### Fluxo atual — Fase A + B implementadas (2026-05-19)
 
 ```
-Agentes geram output → gravado em analises_agente (validado = false)
+Agentes geram output
     ↓
-Dra. Cláudia revisa na aba A&A
+UPDATE ativa = false nos registros anteriores do setor
+INSERT novo registro (ativa = true, status_validacao = 'pendente', gerado_por, versao_prompt)
     ↓
-Edita textos → acoes_inventario preenchido → validado = true
+Dra. Cláudia revisa na aba A&A (carrega análise WHERE ativa = true)
+    ↓
+Edita textos → acoes_inventario atualizado (UPDATE WHERE ativa = true)
     ↓
 Inventário lê acoes_inventario
 ```
 
-### Fluxo-alvo (após migration 017)
+**O que ainda falta para o fluxo completo (Fase C):**
+- status_validacao não é atualizado ao aprovar ações individuais
+- validada_por e validada_em não são gravados
+- Sem UI para visualizar histórico (análises ativa=false)
+- Sem modal de rejeição com codigo_rejeicao
+
+### Fluxo-alvo completo (após Fase C)
 
 ```
 Agentes geram output → gravado (status_validacao = 'pendente', gerada_por, versao_prompt)
@@ -446,15 +508,16 @@ A cada trimestre ou 50 análises aprovadas (o que ocorrer primeiro):
 
 ## 15. Regras para Futuras Tabelas no Supabase
 
-### Tabelas a criar (ordem recomendada)
+### Tabelas — estado 2026-05-19
 
-| Tabela | Depende de | Propósito |
-|---|---|---|
-| `drps.versoes_prompt` | — | Versionamento de prompts dos agentes |
-| Migration `017` (ALTER TABLE) | `drps.versoes_prompt` | Adicionar campos de governança a `analises_agente` |
-| `drps.analises_agente_historico` | Migration `017` | Histórico de reexecuções (preserva outputs anteriores) |
-| `drps.validacoes_agente` | Migration `017` | Log detalhado de cada ato de validação humana |
-| `drps.correcoes_aprendizado` | `drps.validacoes_agente` | Fila de correções candidatas a incorporação |
+| Tabela | Status | Migration | Propósito |
+|---|---|---|---|
+| `drps.versoes_prompt` | ✅ Criada | 019 | Versionamento de prompts |
+| `drps.analises_agente` | ✅ Documentada + expandida | 018 + 020 | Histórico de análises com `ativa` |
+| `drps.analises_agente_bkp_20260518` | ✅ Criada (snapshot) | SQL manual | Backup antes da Fase A |
+| `drps.analises_agente_historico` | ❌ Não necessária | — | Histórico vive na própria `analises_agente` com `ativa=false` |
+| `drps.validacoes_agente` | ❌ Pendente | 021 (planejada) | Log append-only de validações humanas — Fase D |
+| `drps.correcoes_aprendizado` | ❌ Pendente | 022 (planejada) | Fila de candidatos a aprendizado — Fase D |
 
 ### Regras de design para todas essas tabelas
 
@@ -489,7 +552,7 @@ CREATE TABLE drps.analises_agente_historico (
 );
 ```
 
-### GRANTs obrigatórios (pendente desde Spec Teste 1)
+### GRANTs obrigatórios — ✅ formalizados na migration 017
 
 Toda nova migration de tabelas nos schemas `drps` e `core` deve incluir:
 
@@ -505,15 +568,16 @@ GRANT ALL ON ALL SEQUENCES IN SCHEMA drps TO service_role;
 
 | Princípio | Estado |
 |---|---|
-| Output original da IA: imutável após gravação | ⚠️ Violado atualmente pelo upsert — a corrigir na migration 017 |
-| Validação humana obrigatória antes de exportar | ✅ Implementado (boolean) — a evoluir para status granular |
-| Aprendizado nunca automático — sempre deliberado | ✅ Por design — sem infraestrutura ainda |
-| Isolamento de agentes: correções de psicologia não influenciam gestão | ✅ Por design |
+| Output original da IA: imutável após gravação | ✅ Garantido — INSERT puro, sem UPDATE nos campos de output |
+| Validação humana obrigatória antes de exportar | ⚠️ Parcial — acoes_inventario funciona; status granular pendente (Fase C) |
+| Aprendizado nunca automático — sempre deliberado | ✅ Por design — versoes_prompt com ciclo deliberado implementado |
+| Isolamento de agentes: correções de psicologia não influenciam gestão | ✅ Implementado — campos separados, versoes_prompt por tipo_agente |
 | Core determinístico: cálculo nunca delegado à IA | ✅ Implementado e mantido |
 | Dados individuais: nunca no ciclo de aprendizado | ✅ Por design |
-| Rollback sempre possível — nenhuma versão apagada | ❌ Sem infraestrutura ainda |
-| Deriva: monitorada ativamente | ❌ Sem infraestrutura ainda |
+| Rollback sempre possível — nenhuma versão apagada | ✅ Parcial — análises com ativa=false preservadas; versões de prompt preservadas; botão "Reativar" pendente na UI |
+| Deriva: monitorada ativamente | ❌ Sem mecanismo automático — protocolo trimestral documentado, sem infraestrutura |
 
 ---
 
-*Documento criado em 2026-05-18. Próxima revisão recomendada: após implementação da migration 017 e tabela `drps.versoes_prompt`.*
+*Documento criado em 2026-05-18. Atualizado em 2026-05-19 após conclusão das Fases A e B.*
+*Próxima revisão recomendada: após implementação da Fase C (UI de validação granular).*

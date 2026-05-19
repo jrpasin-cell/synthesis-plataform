@@ -147,39 +147,46 @@ A análise psicossocial completa (13 tópicos, 9 frameworks, JSON estruturado) r
 
 ---
 
-## ⏳ PONTO DE RETOMADA — Próxima sessão
+## ✅ ESTADO ATUAL — 2026-05-19
 
-**Contexto:** Fase 1 implementada e deployada. Agentes funcionam via CLI (teste aprovado). Pendente: validação completa no painel (UI) pelo usuário.
+**Fase 1 validada em produção. Governança de análises (Fase A + B) implementada.**
 
-**O que fazer ao abrir amanhã:**
-1. Testar no painel: aba "Análise e Avaliação" → selecionar setor → "▶ Executar Agentes"
-2. Se funcionar: atualizar Spec.md marcando ✅ e commitar
-3. Se ainda der erro de JSON: verificar logs da Edge Function no dashboard (`supabase.com/dashboard/project/fmlsvuxvicqvqyeedoth/functions`) e ajustar conforme o erro exato
-4. Após validação do painel: testar modo `ambos` (psicologia + gestão juntos)
-5. Pós-validação: iniciar Fase 2 (Planos de Ação — aguardando escopo Dra. Cláudia)
-
-**Commits relevantes desta sessão (16-17/Mai/2026):**
+### Commits da Fase 1 (16-17/Mai/2026)
 
 | Commit | O que foi |
 |---|---|
-| `cbeef77` | Fix JSON: cleanJsonStrings + instrução no prompt ← **último** |
-| `b947bdc` | Extrator JSON com balanceamento de chaves |
-| `721b409` | Fix brace solta que travava o painel |
-| `e18e27c` | Streaming SSE end-to-end (Edge Function + frontend) |
 | `f825e8e` | Fix coluna segmento_outro inexistente |
+| `e18e27c` | Streaming SSE end-to-end (Edge Function + frontend) |
+| `721b409` | Fix brace solta que travava o painel |
+| `b947bdc` | Extrator JSON com balanceamento de chaves |
+| `cbeef77` | Fix JSON: cleanJsonStrings + instrução no prompt |
 
-**Estado atual da infraestrutura:**
+### Commits da Governança de Análises (18-19/Mai/2026)
+
+| Commit | O que foi |
+|---|---|
+| `90747a0` | Fase A — migrations 017-020 (banco) |
+| `779d414` | Fase B — substituir upsert por INSERT + controle de ativa |
+| `7c4ef0c` | Fix frontend: queries com nomes reais de campo + ativa=true |
+| `4dd3cc9` | max_tokens 32000 + beta output-128k |
+| `7884198` | max_tokens reduzido para 16000 (evitar timeout 400s) |
+| `e758687` | Prompts v1.1 — filtro Médio/Alto/Crítico + concisão |
+
+### Estado atual da infraestrutura
 
 | Item | Status | Commit |
 |---|---|---|
-| Código no GitHub | ✅ | `cbeef77` |
-| Deploy no Supabase Pro | ✅ | `cbeef77` |
-| GRANTs service_role | ✅ | — |
+| Código no GitHub | ✅ | `e758687` |
+| Deploy no Supabase Pro | ✅ versão 16 | `e758687` |
+| GRANTs service_role | ✅ migration 017 | `90747a0` |
 | ANTHROPIC_API_KEY | ✅ | — |
 | Streaming SSE | ✅ | `e18e27c` |
-| Teste CLI end-to-end | ✅ Aprovado 17/05/2026 | — |
-| Fix JSON parse | ✅ Deployado | `cbeef77` |
-| **Teste painel (UI)** | **⏳ PENDENTE VALIDAÇÃO** | — |
+| Persistência INSERT + ativa | ✅ | `779d414` |
+| Histórico de análises preservado | ✅ ativa=false | `779d414` |
+| Rastreabilidade gerado_por | ✅ extraído do JWT | `779d414` |
+| Versionamento de prompts | ✅ v1.1 ativa | `e758687` |
+| Frontend queries corrigidas | ✅ | `7c4ef0c` |
+| **Próxima fase** | Fase C — UI validação granular | — |
 
 ---
 
@@ -424,38 +431,64 @@ Produza o diagnóstico organizacional estruturado em JSON:
 }
 ```
 
-### 2.6 Persistência do output
+### 2.6 Persistência do output — ✅ implementado (2026-05-19)
+
+O upsert original foi substituído por INSERT com controle de `ativa`. Campos reais do banco:
 
 ```typescript
-// Salvar output completo em drps.analises_agente
+// 1. Desativar análises anteriores do mesmo setor
 await supabase.schema('drps').from('analises_agente')
-  .upsert({
+  .update({ ativa: false })
+  .eq('aplicacao_id', aplicacao_id)
+  .eq('setor_id', setor_id)
+  .eq('ativa', true)
+
+// 2. Inserir nova análise (outputs originais imutáveis)
+await supabase.schema('drps').from('analises_agente')
+  .insert({
     aplicacao_id,
     setor_id,
-    output_psicologia: resultadoPsicologia,   // JSON completo
-    output_gestao: resultadoGestao,           // JSON completo
-    modelo_usado: 'claude-sonnet-4-5',
+    psicologo_output_completo: resultadoPsicologia,  // nome real no banco
+    gestao_output_completo: resultadoGestao,          // nome real no banco
+    ativa: true,
+    versao_prompt: VERSAO_PROMPT,   // ex: 'v1.1'
     gerado_em: new Date().toISOString(),
-    validado: false,
-    acoes_inventario: null  // preenchido após validação na aba A&A
-  }, { onConflict: 'aplicacao_id,setor_id' })
+    gerado_por: userIdDoJWT,        // extraído do JWT da requisição
+    psicologo_validado: false,
+    gestao_validado: false,
+    status_validacao: 'pendente',
+  })
 ```
 
-### 2.7 Resposta da Edge Function
+**Campos reais de `drps.analises_agente` (schema confirmado em produção):**
+- `psicologo_output_completo` (JSONB) — output bruto imutável do Agente de Psicologia
+- `gestao_output_completo` (JSONB) — output bruto imutável do Agente de Gestão
+- `ativa` (BOOLEAN DEFAULT true) — controla qual análise está vigente
+- `versao_prompt` (TEXT) — rastreabilidade do prompt usado
+- `gerado_por` (UUID) — FK core.usuarios, extraído do JWT
+- `status_validacao` (TEXT) — pendente/aprovado/editado/rejeitado
+- `acoes_inventario` (JSONB) — preenchido após aprovação na aba A&A
+- **Não existem:** `output_psicologia`, `output_gestao`, `modelo_usado`, `validado` (boolean global)
+
+### 2.7 Resposta da Edge Function — SSE
+
+A função retorna `text/event-stream` (SSE), não JSON direto. Eventos: `ping`, `status`, `result`, `error`.
 
 ```typescript
-// Retorna o output completo para o frontend renderizar
-return new Response(JSON.stringify({
-  psicologia: resultadoPsicologia,
-  gestao: resultadoGestao,
-  setor_id,
-  gerado_em: new Date().toISOString()
-}), { headers: { 'Content-Type': 'application/json' } })
+// Eventos enviados durante o processamento:
+{ type: 'status', message: 'Buscando dados...' }
+{ type: 'ping' }                                    // a cada chunk da Anthropic
+{ type: 'result', psicologia: {...}, gestao: {...}, setor_id, gerado_em }
+{ type: 'error', error: 'mensagem' }                // em caso de falha
 ```
 
-### 2.8 Tratamento de erro de upsert (bug atual)
+Frontend consome via `fetch` + `ReadableStream` (não `sb.functions.invoke`).
 
-O bug de upsert está provavelmente na constraint `UNIQUE (aplicacao_id, setor_id)` de `drps.analises_agente`. Verificar se a tabela tem essa constraint e usar `onConflict: 'aplicacao_id,setor_id'` explicitamente no upsert.
+### 2.8 Upsert + constraint UNIQUE — ✅ resolvido (2026-05-19)
+
+- Constraint `UNIQUE (aplicacao_id, setor_id)` removida via migration 020
+- Substituída por índice parcial: `CREATE UNIQUE INDEX WHERE ativa = true`
+- Upsert eliminado; lógica atual: UPDATE ativa=false → INSERT (ver 2.6)
 
 ---
 

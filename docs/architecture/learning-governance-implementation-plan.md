@@ -3,8 +3,9 @@
 **Documento:** `docs/architecture/learning-governance-implementation-plan.md`
 **Base:** `docs/architecture/learning-governance.md`
 **Criado em:** 2026-05-18
-**Atualizado em:** 2026-05-18 — decisões arquiteturais incorporadas
+**Atualizado em:** 2026-05-19 — Fases A e B concluídas e validadas
 **Estado de partida:** Fase 1 concluída — agentes funcionando, validação por boolean, sem versionamento
+**Estado atual:** Fase A ✅ | Fase B ✅ | Fase C ⏳ pendente | Fase D ⏳ pendente
 
 **Decisões arquiteturais registradas em 2026-05-18:**
 - Backup de `analises_agente` obrigatório antes de qualquer migration que altere a tabela
@@ -74,32 +75,35 @@ As fases são sequenciais. Cada fase deve ser validada antes da próxima começa
 
 ```
 PRÉ-REQUISITO ABSOLUTO (antes de qualquer migration)
-  Passo 0: Backup — clonar drps.analises_agente para tabela de segurança
+  ✅ Passo 0: Backup — drps.analises_agente_bkp_20260518 criada (0 registros)
 
-FASE A — Banco
-  Passo 1: Migration — GRANTs service_role formalizados
-  Passo 2: Migration — documentar estado atual de analises_agente (CREATE IF NOT EXISTS)
-  Passo 3: Migration — tabela drps.versoes_prompt + seed v1.0
-  Passo 4: Migration — ALTER TABLE analises_agente:
-             • Adicionar: ativa (boolean), gerada_por, versao_prompt,
-               status_validacao, codigo_rejeicao, output_*_validado,
-               validada_por, validada_em, justificativa_validacao
-             • Remover: constraint UNIQUE (aplicacao_id, setor_id)
-             • Setar: ativa = true em todos os registros existentes
-  [NOTA: analises_agente_historico NÃO é necessário — histórico vive na própria tabela]
+FASE A — Banco ✅ CONCLUÍDA (2026-05-19, commit 90747a0)
+  ✅ Passo 1: Migration 017 — GRANTs service_role formalizados
+  ✅ Passo 2: Migration 018 — schema real de analises_agente documentado (CREATE IF NOT EXISTS)
+  ✅ Passo 3: Migration 019 — drps.versoes_prompt criada + seed v1.0
+  ✅ Passo 4: Migration 020 — ALTER TABLE analises_agente:
+             • Adicionados: ativa, versao_prompt, status_validacao, codigo_rejeicao,
+               output_psicologia_validado, output_gestao_validado, justificativa_validacao
+             • Removida: constraint UNIQUE (aplicacao_id, setor_id)
+             • Criado: índice parcial WHERE ativa = true
+             • Setado: ativa = true em registros existentes (tabela estava vazia)
+  [NOTA: analises_agente_historico NÃO necessária — histórico vive na própria tabela]
 
-FASE B — Edge Function (sem impacto na UI)
-  Passo 5: Substituir upsert por INSERT + setar ativa = false nos anteriores
-  Passo 6: Gravar versao_prompt + gerada_por em cada análise
+FASE B — Edge Function ✅ CONCLUÍDA (2026-05-19, commit 779d414 + e758687)
+  ✅ Passo 5: Upsert substituído por UPDATE ativa=false + INSERT com ativa=true
+  ✅ Passo 6: versao_prompt (v1.1) e gerado_por (extraído do JWT) gravados em cada análise
+  ✅ Extra: max_tokens 16000 + beta output-128k; prompts v1.1 com filtro Médio/Alto/Crítico
+  ✅ Extra: frontend corrigido — queries usam nomes reais de campo + filtro ativa=true
 
-FASE C — UI de validação granular (aba Análise e Avaliação)
+FASE C — UI de validação granular (aba Análise e Avaliação) ⏳ PENDENTE
   Passo 7: Adaptar aba A&A para múltiplas análises por setor (exibir ativa, listar histórico)
-  Passo 8: Substituir boolean validado por status granular (aprovado/editado/rejeitado)
-  Passo 9: Adicionar códigos de rejeição + justificativa obrigatória
+  Passo 8: Substituir botão "Aprovar ação" por status granular (aprovado/editado/rejeitado)
+           + gravar validada_por e validada_em
+  Passo 9: Adicionar modal de rejeição com codigo_rejeicao + justificativa obrigatória
 
-FASE D — Infraestrutura de aprendizado (futuro)
-  Passo 10: Migration — drps.validacoes_agente (log append-only de validações)
-  Passo 11: Migration — drps.correcoes_aprendizado (fila de candidatos a aprendizado)
+FASE D — Infraestrutura de aprendizado (futuro) ⏳ PENDENTE
+  Passo 10: Migration 021 — drps.validacoes_agente (log append-only de validações)
+  Passo 11: Migration 022 — drps.correcoes_aprendizado (fila de candidatos a aprendizado)
   Passo 12: UI de revisão da fila (painel admin)
   Passo 13: Protocolo de detecção de deriva (queries + procedimento trimestral)
 ```
@@ -112,15 +116,19 @@ FASE D — Infraestrutura de aprendizado (futuro)
 
 Seis migrations novas, em ordem de execução. **Passo 0 (backup) precede todas.**
 
-| # | Migration | Tipo | O que faz | Risco |
+| # | Migration | Tipo | Status | O que faz |
 |---|---|---|---|---|
-| — | **Passo 0 — backup** | SQL manual | Clonar `analises_agente` → `analises_agente_bkp_20260518` | Zero |
-| 017 | `017_grants_service_role.sql` | GRANT | Formaliza os GRANTs já aplicados manualmente | Zero — já estão no banco |
-| 018 | `018_analises_agente_schema.sql` | CREATE TABLE | Documenta estado atual da tabela (`CREATE IF NOT EXISTS`) | Baixo |
-| 019 | `019_versoes_prompt.sql` | CREATE TABLE | Cria `drps.versoes_prompt` + seed v1.0 psicologia e gestão | Zero |
-| 020 | `020_analises_agente_governanca.sql` | ALTER TABLE | Adiciona: `ativa` (bool, default true), `gerada_por`, `versao_prompt`, `status_validacao`, `codigo_rejeicao`, `output_*_validado`, `validada_por`, `validada_em`, `justificativa_validacao` — Remove: `UNIQUE (aplicacao_id, setor_id)` — Seta: `ativa = true` em todos os registros existentes | Médio — ALTER TABLE + DROP CONSTRAINT |
-| 021 | `021_validacoes_agente.sql` | CREATE TABLE | Log append-only de validações humanas | Zero |
-| 022 | `022_correcoes_aprendizado.sql` | CREATE TABLE | Fila de correções candidatas a aprendizado | Zero |
+| — | **Passo 0 — backup** | SQL manual | ✅ 2026-05-19 | `analises_agente_bkp_20260518` criada (0 registros) |
+| 017 | `017_grants_service_role.sql` | GRANT | ✅ 2026-05-19 | GRANTs service_role em drps e core |
+| 018 | `018_analises_agente_schema.sql` | CREATE TABLE | ✅ 2026-05-19 | Schema real documentado (CREATE IF NOT EXISTS) |
+| 019 | `019_versoes_prompt.sql` | CREATE TABLE | ✅ 2026-05-19 | drps.versoes_prompt + seed v1.0 |
+| 020 | `020_analises_agente_governanca.sql` | ALTER TABLE | ✅ 2026-05-19 | Adiciona ativa, versao_prompt, status_validacao, codigo_rejeicao, output_*_validado, justificativa_validacao — Remove UNIQUE — Cria índice parcial WHERE ativa=true |
+| 021 | `021_validacoes_agente.sql` | CREATE TABLE | ⏳ Fase D | Log append-only de validações humanas |
+| 022 | `022_correcoes_aprendizado.sql` | CREATE TABLE | ⏳ Fase D | Fila de correções candidatas a aprendizado |
+
+**Nota migration 018:** o schema real descoberto em produção divergia da documentação. Os nomes reais dos campos são `psicologo_output_completo` e `gestao_output_completo` (não `output_psicologia`/`output_gestao`). Não existem `modelo_usado` nem `validado` global. A migration 018 documenta o schema real.
+
+**Nota migration 020:** `gerada_por` não foi adicionado pois já existia no banco como `gerado_por`. Os campos `validada_por`/`validada_em` também já existiam como `psicologo_validado_por/em` e `gestao_validado_por/em` separados por agente.
 
 **`analises_agente_historico` não é necessária** — o histórico de análises vive na própria `analises_agente` com `ativa = false`. Registros anteriores são preservados e acessíveis.
 
@@ -130,33 +138,38 @@ Seis migrations novas, em ordem de execução. **Passo 0 (backup) precede todas.
 
 ---
 
-## 4. Alterações na Edge Function
+## 4. Alterações na Edge Function — ✅ CONCLUÍDAS (2026-05-19)
 
 Arquivo: `supabase/functions/agente-psicossocial/index.ts`
 
-**Dependência de todas as alterações:** migration 020 executada e validada.
+### 4.1 ✅ Upsert substituído por INSERT + controle de `ativa`
 
-### 4.1 Substituir upsert por INSERT + controle de `ativa`
+Implementado em dois passos:
+1. `UPDATE ativa = false` nos registros anteriores do mesmo `aplicacao_id + setor_id`
+2. `INSERT` novo registro com `ativa = true`, `status_validacao = 'pendente'`
 
-Lógica nova em dois passos (substitui o upsert atual):
+Resultado: nova análise ativa; análises anteriores preservadas com `ativa = false`.
 
-1. Setar `ativa = false` em todos os registros existentes para `aplicacao_id + setor_id`
-2. Fazer INSERT do novo registro com `ativa = true`, `validado = false`, `status_validacao = 'pendente'`
+### 4.2 ✅ `versao_prompt` e `gerado_por` gravados
 
-O resultado: nova análise fica ativa; análises anteriores ficam preservadas com `ativa = false` na mesma tabela.
+- Constante `VERSAO_PROMPT = 'v1.1'` no topo do arquivo (era `'v1.0'`)
+- `gerado_por` extraído do JWT da requisição (`payload.sub`) — null se anon key
+- Ambos incluídos no INSERT
 
-### 4.2 Gravar `versao_prompt` e `gerada_por`
+### 4.3 ✅ Prompts v1.1 — otimizações adicionais implementadas
 
-- Adicionar constante `VERSAO_PROMPT = 'v1.0'` no topo do arquivo
-- Extrair `user_id` do JWT da requisição antes de processar
-- Incluir ambos os campos no INSERT
+Além do plano original:
+- Filtro: somente tópicos com score > 1,66 OU qualitativo Médio/Alta
+- Limites de concisão por campo (sem parade de frameworks)
+- `max_tokens: 16000` + beta `output-128k-2025-02-19`
+- `interdependencias` removido do schema do agente de gestão
 
-### 4.3 O que NÃO alterar na Edge Function agora
+### 4.4 O que NÃO foi alterado
 
-- Prompts dos agentes — sem mudança de conteúdo neste plano
-- Estrutura do JSON de output — nenhuma alteração de schema
-- Lógica de streaming SSE — funcionando, não tocar
-- `cleanJsonStrings()` e `extractJson()` — não remover
+- Lógica de streaming SSE — intacta
+- `cleanJsonStrings()` e `extractJson()` — intactos
+- Cálculo de escores DRPS — intacto (determinístico, nunca delegado à IA)
+- Formato do evento `result` retornado ao frontend — intacto
 
 ---
 
@@ -291,21 +304,21 @@ Cada passo tem critérios de aceite antes de avançar para o próximo.
 |---|---|
 | Backup de `analises_agente` | `SELECT COUNT(*) FROM drps.analises_agente_bkp_20260518` retorna o mesmo número de linhas que `SELECT COUNT(*) FROM drps.analises_agente` |
 
-### Fase A — Banco
+### Fase A — Banco ✅ APROVADA
 
-| Passo | Critério de aceite |
-|---|---|
-| 1 (GRANTs) | Chamada à Edge Function via curl sem `permission denied` |
-| 2 (schema analises_agente) | `SELECT *` na tabela retorna as colunas esperadas em ambiente de homologação |
-| 3 (versoes_prompt) | `SELECT COUNT(*) FROM drps.versoes_prompt` retorna 2 (psicologia + gestao v1.0) |
-| 4 (ALTER TABLE) | Colunas novas existem; `SELECT ativa, COUNT(*) GROUP BY 1` retorna apenas `true`; `SELECT status_validacao, COUNT(*) GROUP BY 1` retorna 'aprovado' e 'pendente'; constraint UNIQUE removida |
+| Passo | Critério de aceite | Resultado |
+|---|---|---|
+| 1 (GRANTs) | Chamada à Edge Function sem `permission denied` | ✅ |
+| 2 (schema analises_agente) | SELECT retorna colunas esperadas | ✅ |
+| 3 (versoes_prompt) | COUNT(*) retorna 2 (psicologia + gestao v1.0) — depois v1.1 adicionada | ✅ 4 registros (v1.0 + v1.1) |
+| 4 (ALTER TABLE) | Colunas novas existem; UNIQUE removida; índice parcial criado | ✅ |
 
-### Fase B — Edge Function
+### Fase B — Edge Function ✅ APROVADA
 
-| Passo | Critério de aceite |
-|---|---|
-| 5 (INSERT + ativa) | Reexecutar agente para setor já analisado → 2 registros na tabela; 1 com `ativa = true`, 1 com `ativa = false`; nenhum dado anterior perdido |
-| 6 (versao_prompt + gerada_por) | Registro novo tem `versao_prompt = 'v1.0'` e `gerada_por` preenchido |
+| Passo | Critério de aceite | Resultado |
+|---|---|---|
+| 5 (INSERT + ativa) | Reexecutar agente → 2 registros; 1 ativa=true, 1 ativa=false; dados anteriores intactos | ✅ Testado com setor LIMPEZA (3 registros) e MECANICO |
+| 6 (versao_prompt + gerado_por) | Registro tem versao_prompt='v1.1' e gerado_por preenchido (quando logado) | ✅ gerado_por preenchido via JWT do painel |
 
 ### Fase C — UI
 
@@ -357,9 +370,9 @@ Executar este checklist antes de cada passo que envolva migration ou deploy.
 - [ ] **Passo 0 executado e validado** — `analises_agente_bkp_20260518` existe com contagem correta
 - [ ] Confirmar que nenhum campo existente é removido ou renomeado
 - [ ] Confirmar que o campo `validado` (boolean) permanece funcional durante a transição
-- [ ] Confirmar que `output_psicologia` e `output_gestao` são imutáveis após a gravação inicial
+- [ ] Confirmar que `psicologo_output_completo` e `gestao_output_completo` são imutáveis após a gravação inicial
 - [ ] Confirmar que não existe mais de uma análise com `ativa = true` por setor/aplicação após a migration
 
 ---
 
-*Criado em 2026-05-18. Atualizado em 2026-05-18 com decisões arquiteturais. Atualizar status de cada passo conforme a implementação avança.*
+*Criado em 2026-05-18. Atualizado em 2026-05-19 — Fase A e Fase B concluídas e validadas. Fase C (UI validação granular) e Fase D (infraestrutura de aprendizado) pendentes.*
