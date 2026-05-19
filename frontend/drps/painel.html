@@ -358,6 +358,26 @@ tbody tr:last-child td { border-bottom: 0; }
   .mapa-risco-grid { grid-template-columns:56px 1fr 1fr 1fr; gap:3px; }
   .mapa-cell { min-height:56px; padding:5px; }
 }
+/* ── VALIDAÇÃO GRANULAR DA ANÁLISE (Fase C) ────────────────────── */
+.analise-validacao-bar { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px; padding:11px 15px; border-radius:8px; border:1px solid var(--cinza-brd); margin-bottom:14px; background:var(--cinza); }
+.validacao-status-wrap { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+.validacao-status-label { font-size:12px; color:var(--texto-mid); }
+.val-status-badge { display:inline-block; font-size:10.5px; font-weight:700; padding:3px 10px; border-radius:20px; text-transform:uppercase; letter-spacing:0.06em; }
+.status-pendente  { background:rgba(140,140,140,0.15); color:#888; }
+.status-aprovado  { background:rgba(34,139,34,0.14);   color:#1a7a1a; }
+.status-editado   { background:rgba(0,100,200,0.14);   color:#0050a0; }
+.status-rejeitado { background:rgba(200,40,40,0.14);   color:#b82020; }
+.validacao-btns { display:flex; gap:6px; flex-wrap:wrap; flex-shrink:0; }
+.btn-val-aprovar  { padding:5px 12px; border:none; border-radius:6px; font-size:12px; cursor:pointer; font-family:inherit; font-weight:600; background:#228b22; color:#fff; }
+.btn-val-editar   { padding:5px 12px; border:none; border-radius:6px; font-size:12px; cursor:pointer; font-family:inherit; font-weight:600; background:#0050a0; color:#fff; }
+.btn-val-rejeitar { padding:5px 12px; border:none; border-radius:6px; font-size:12px; cursor:pointer; font-family:inherit; font-weight:600; background:#b82020; color:#fff; }
+.btn-val-aprovar:hover,.btn-val-editar:hover,.btn-val-rejeitar:hover { opacity:.82; }
+.historico-toggle { font-size:12px; color:var(--texto-mid); cursor:pointer; text-decoration:underline; display:inline-block; margin-bottom:10px; }
+.historico-lista  { background:var(--cinza); border:1px solid var(--cinza-brd); border-radius:8px; padding:8px 14px; margin-bottom:12px; }
+.historico-item   { display:flex; align-items:center; gap:10px; padding:7px 0; border-bottom:1px solid var(--cinza-brd); flex-wrap:wrap; }
+.historico-item:last-child { border-bottom:none; }
+.historico-item-info { flex:1; font-size:12.5px; line-height:1.5; }
+.historico-item-meta { font-size:11px; color:var(--texto-lt); }
 /* ──────────────────────────────────────────────────────────── */
 
 /* ── RELATÓRIOS TÉCNICOS ──────────────────────────────────────── */
@@ -778,6 +798,64 @@ tbody tr:last-child td { border-bottom: 0; }
   </div>
 </div>
 
+<div class="modal-overlay" id="modal-rejeicao">
+  <div class="modal">
+    <div class="modal-header">
+      <div><h3>Rejeitar Análise</h3><div class="modal-sub">A rejeição fica registrada como dado de treinamento para melhoria dos agentes.</div></div>
+      <button class="modal-close" id="modal-rejeicao-close">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="criterio-grupo">
+        <div class="criterio-grupo-titulo">Motivo da rejeição *</div>
+        <div class="field">
+          <select id="rejeicao-codigo" style="width:100%;padding:8px 10px;border:1px solid var(--cinza-brd);border-radius:6px;font-family:inherit;font-size:13px;background:var(--branco);color:var(--texto)">
+            <option value="">Selecione o motivo…</option>
+            <option value="LINGUAGEM_CLINICA">Linguagem clínica individual</option>
+            <option value="INDIVIDUALIZACAO">Individualização — identificou pessoa específica</option>
+            <option value="PRESCRICAO_EXCESSIVA">Prescrição excessiva — excede o escopo psicossocial</option>
+            <option value="INCONSISTENCIA_DADOS">Inconsistência com os dados calculados</option>
+            <option value="EAD_COMO_PRINCIPAL">EAD proposto como intervenção principal</option>
+            <option value="PROPORCAO_INCORRETA">Proporção psicológica / organizacional inadequada</option>
+            <option value="QUALIDADE_INSUFICIENTE">Análise superficial ou genérica</option>
+            <option value="OUTRO">Outro — especificar na justificativa (obrigatório)</option>
+          </select>
+        </div>
+      </div>
+      <div class="criterio-grupo">
+        <div class="criterio-grupo-titulo">Justificativa <span id="rejeicao-just-req" style="font-weight:400;color:var(--texto-lt)">(recomendada)</span></div>
+        <div class="field">
+          <textarea id="rejeicao-justificativa" rows="4" placeholder="Descreva o problema identificado na análise…"></textarea>
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn-sm btn-ghost-sm" id="modal-rejeicao-cancel">Cancelar</button>
+        <button type="button" class="btn-sm btn-primary-sm" id="btn-confirmar-rejeicao" disabled style="background:#b82020;border-color:#b82020">Confirmar rejeição</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modal-edicao-validacao">
+  <div class="modal">
+    <div class="modal-header">
+      <div><h3>Aprovar com Edição</h3><div class="modal-sub">Registre o que foi alterado em relação à sugestão original da IA.</div></div>
+      <button class="modal-close" id="modal-edicao-close">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="criterio-grupo">
+        <div class="criterio-grupo-titulo">Justificativa das edições realizadas *</div>
+        <div class="field">
+          <textarea id="edicao-justificativa" rows="4" placeholder="Descreva o que foi alterado em relação à sugestão original da IA…"></textarea>
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn-sm btn-ghost-sm" id="modal-edicao-cancel">Cancelar</button>
+        <button type="button" class="btn-sm btn-primary-sm" id="btn-confirmar-edicao">Confirmar aprovação com edição</button>
+      </div>
+    </div>
+  </div>
+</div>
+
 <div class="toast" id="toast"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
@@ -1011,7 +1089,8 @@ let controlesSet = new Set();
 let planosLista  = [];
 let caracterizacoesMap = {}; // setorId → row de drps.caracterizacoes_setor
 let indicadoresMap = {}; // setorId → row de drps.indicadores_saude_ocupacional
-let analiseMap = {}; // setorId → row de drps.analises_agente
+let analiseMap = {}; // setorId → row de drps.analises_agente (ativa=true)
+let analiseHistoricoMap = {}; // setorId → array de rows com ativa=false
 let _caractTimer = null;
 let catalogoCodigoToId = {}; // codigo → uuid (drps.controles_catalogo)
 
@@ -1160,6 +1239,26 @@ function computeGravidade() {
   });
   document.getElementById('analise-setor-sel').addEventListener('change', renderAnalise);
 
+  // Modal: rejeição de análise
+  const mRej = document.getElementById('modal-rejeicao');
+  document.getElementById('modal-rejeicao-close').addEventListener('click',  ()=>mRej.classList.remove('show'));
+  document.getElementById('modal-rejeicao-cancel').addEventListener('click', ()=>mRej.classList.remove('show'));
+  mRej.addEventListener('click', e=>{ if(e.target===mRej) mRej.classList.remove('show'); });
+  document.getElementById('rejeicao-codigo').addEventListener('change', function() {
+    document.getElementById('btn-confirmar-rejeicao').disabled = !this.value;
+    const req = document.getElementById('rejeicao-just-req');
+    if (this.value === 'OUTRO') { req.textContent = '(obrigatória)'; req.style.color = '#b82020'; }
+    else { req.textContent = '(recomendada)'; req.style.color = 'var(--texto-lt)'; }
+  });
+  document.getElementById('btn-confirmar-rejeicao').addEventListener('click', confirmarRejeicao);
+
+  // Modal: aprovação com edição
+  const mEdicao = document.getElementById('modal-edicao-validacao');
+  document.getElementById('modal-edicao-close').addEventListener('click',  ()=>mEdicao.classList.remove('show'));
+  document.getElementById('modal-edicao-cancel').addEventListener('click', ()=>mEdicao.classList.remove('show'));
+  mEdicao.addEventListener('click', e=>{ if(e.target===mEdicao) mEdicao.classList.remove('show'); });
+  document.getElementById('btn-confirmar-edicao').addEventListener('click', confirmarEdicaoValidacao);
+
   // Constrói o formulário de critérios no modal (uma vez)
   construirFormCriterios();
 
@@ -1199,7 +1298,7 @@ async function carregarPainel(aplicacaoId) {
     sb.schema('drps').from('indicadores_saude_ocupacional')
       .select('*').eq('aplicacao_id',aplicacaoId),
     sb.schema('drps').from('analises_agente')
-      .select('setor_id,psicologo_output_completo,gestao_output_completo,acoes_inventario,gerado_em')
+      .select('id,setor_id,psicologo_output_completo,gestao_output_completo,acoes_inventario,gerado_em,status_validacao,versao_prompt')
       .eq('aplicacao_id',aplicacaoId).eq('ativa',true),
   ]);
   if (setResp.error||respResp.error) { console.error(setResp.error||respResp.error); return; }
@@ -2281,6 +2380,7 @@ function renderAnalise() {
         <button class="btn-sm btn-primary-sm" id="btn-executar-agentes">▶ Executar Agentes</button>
       </div>
     </div>
+    <div id="analise-historico-bar"></div>
     <div id="agentes-output-wrap">
       ${analiseExistente ? '' : '<div class="empty-state">Nenhuma análise gerada ainda para este setor. Clique em "Executar Agentes" para iniciar.</div>'}
     </div>
@@ -2295,6 +2395,9 @@ function renderAnalise() {
   document.getElementById('btn-executar-agentes').addEventListener('click', () => executarAgentes(setorId));
   const btnRecarregar = document.getElementById('btn-recarregar-agente');
   if (btnRecarregar) btnRecarregar.addEventListener('click', () => carregarAnaliseExistente(setorId));
+
+  // Carrega indicador de histórico (análises anteriores com ativa=false)
+  if (aplicacaoAtual) carregarHistoricoAnalises(setorId);
 
   // ── Células editáveis de Fonte Geradora ────────────────────────
   wrap.querySelectorAll('.fonte-editavel').forEach(div => {
@@ -2556,6 +2659,8 @@ async function executarAgentes(setorId) {
             output_gestao: evt.gestao,
             modelo_usado: 'claude-sonnet-4-5',
             validado: false,
+            status_validacao: 'pendente',
+            versao_prompt: 'v1.1',
             acoes_inventario: analiseMap[setorId]?.acoes_inventario || null,
             gerado_em: evt.gerado_em,
           };
@@ -2580,7 +2685,7 @@ async function carregarAnaliseExistente(setorId) {
   if (!wrap || !aplicacaoAtual) return;
   wrap.innerHTML = '<div class="agentes-loading">Carregando análise do banco…</div>';
   const { data, error } = await sb.schema('drps').from('analises_agente')
-    .select('setor_id,psicologo_output_completo,gestao_output_completo,acoes_inventario,gerado_em')
+    .select('id,setor_id,psicologo_output_completo,gestao_output_completo,acoes_inventario,gerado_em,status_validacao,versao_prompt')
     .eq('aplicacao_id', aplicacaoAtual.id)
     .eq('setor_id', setorId)
     .eq('ativa', true)
@@ -2588,7 +2693,9 @@ async function carregarAnaliseExistente(setorId) {
   if (error) { wrap.innerHTML = `<div class="agentes-erro">Erro ao carregar: ${escapeHtml(error.message)}</div>`; return; }
   if (!data) { wrap.innerHTML = '<div class="empty-state">Nenhuma análise salva para este setor.</div>'; return; }
   analiseMap[setorId] = { ...data, output_psicologia: data.psicologo_output_completo, output_gestao: data.gestao_output_completo };
+  delete analiseHistoricoMap[setorId];
   renderAnaliseOutput(setorId);
+  carregarHistoricoAnalises(setorId);
   showToast('Análise recarregada do banco.');
 }
 
@@ -2606,7 +2713,22 @@ function renderAnaliseOutput(setorId) {
   const geradoEm = analise.gerado_em ? new Date(analise.gerado_em).toLocaleString('pt-BR') : '—';
   const topicoCodeMap = Object.fromEntries(topicos.map(t => [t.codigo, t.nome]));
 
-  let html = `<div class="agentes-meta">Gerado em ${escapeHtml(geradoEm)} · ${escapeHtml(analise.modelo_usado || 'claude-sonnet-4-5')}</div>`;
+  const statusVal  = analise.status_validacao || 'pendente';
+  const statusLabels = { pendente:'Pendente', aprovado:'Aprovado', editado:'Aprovado com edição', rejeitado:'Rejeitado' };
+  const statusTxt  = statusLabels[statusVal] || 'Pendente';
+  let html = `<div class="analise-validacao-bar">
+    <div class="validacao-status-wrap">
+      <span class="validacao-status-label">Validação:</span>
+      <span class="val-status-badge status-${statusVal}">${escapeHtml(statusTxt)}</span>
+      ${analise.versao_prompt ? `<span style="font-size:11px;color:var(--texto-lt)">Prompt ${escapeHtml(analise.versao_prompt)}</span>` : ''}
+    </div>
+    <div class="validacao-btns">
+      <button class="btn-val-aprovar"  id="btn-val-aprovar">✓ Aprovar</button>
+      <button class="btn-val-editar"   id="btn-val-editar">✎ Aprovar com edição</button>
+      <button class="btn-val-rejeitar" id="btn-val-rejeitar">✕ Rejeitar</button>
+    </div>
+  </div>`;
+  html += `<div class="agentes-meta">Gerado em ${escapeHtml(geradoEm)} · ${escapeHtml(analise.modelo_usado || 'claude-sonnet-4-5')}</div>`;
 
   if (psico?.padrao_sistemico) {
     html += `<div class="agentes-card"><div class="agentes-card-titulo">Padrão Sistêmico</div>
@@ -2702,6 +2824,14 @@ function renderAnaliseOutput(setorId) {
       if (ta) aprovarAcaoInventario(setorId, codigo, tipo, ta.value.trim());
     });
   });
+
+  // Bind botões de validação global da análise
+  const btnValAprovar  = wrap.querySelector('#btn-val-aprovar');
+  const btnValEditar   = wrap.querySelector('#btn-val-editar');
+  const btnValRejeitar = wrap.querySelector('#btn-val-rejeitar');
+  if (btnValAprovar)  btnValAprovar.addEventListener('click',  async () => { if (await validarAnalise(setorId, 'aprovado', {})) { showToast('Análise aprovada.'); renderAnaliseOutput(setorId); } });
+  if (btnValEditar)   btnValEditar.addEventListener('click',   () => abrirModalEdicaoValidacao(setorId));
+  if (btnValRejeitar) btnValRejeitar.addEventListener('click', () => abrirModalRejeicao(setorId));
 }
 
 function buildPsicoPane(tp, codigo, acaoAprovada) {
@@ -2807,6 +2937,143 @@ async function aprovarAcaoInventario(setorId, topicoCodigo, tipo, textoAprovado)
       parent.appendChild(d);
     }
   }
+}
+
+// ============================================================
+//  VALIDAÇÃO GRANULAR DA ANÁLISE (Fase C)
+// ============================================================
+
+let _rejeicaoSetorId = null;
+let _edicaoSetorId   = null;
+
+async function validarAnalise(setorId, status, dados) {
+  if (!aplicacaoAtual) return false;
+  const payload = {
+    status_validacao: status,
+    validado: (status === 'aprovado' || status === 'editado'),
+    ...dados,
+  };
+  const { error } = await sb.schema('drps').from('analises_agente')
+    .update(payload)
+    .eq('aplicacao_id', aplicacaoAtual.id)
+    .eq('setor_id', setorId)
+    .eq('ativa', true);
+  if (error) { showToast('Erro ao salvar validação: ' + error.message, 'error'); return false; }
+  if (analiseMap[setorId]) Object.assign(analiseMap[setorId], payload);
+  return true;
+}
+
+function abrirModalRejeicao(setorId) {
+  _rejeicaoSetorId = setorId;
+  document.getElementById('rejeicao-codigo').value = '';
+  document.getElementById('rejeicao-justificativa').value = '';
+  document.getElementById('btn-confirmar-rejeicao').disabled = true;
+  document.getElementById('rejeicao-just-req').textContent = '(recomendada)';
+  document.getElementById('rejeicao-just-req').style.color = 'var(--texto-lt)';
+  document.getElementById('modal-rejeicao').classList.add('show');
+}
+
+async function confirmarRejeicao() {
+  const codigo = document.getElementById('rejeicao-codigo').value;
+  const just   = document.getElementById('rejeicao-justificativa').value.trim();
+  if (!codigo) { showToast('Selecione o motivo da rejeição.', 'error'); return; }
+  if (codigo === 'OUTRO' && !just) { showToast('Justificativa obrigatória para o código OUTRO.', 'error'); return; }
+  const ok = await validarAnalise(_rejeicaoSetorId, 'rejeitado', {
+    codigo_rejeicao: codigo,
+    justificativa_validacao: just || null,
+  });
+  if (ok) {
+    document.getElementById('modal-rejeicao').classList.remove('show');
+    showToast('Análise rejeitada e registrada.');
+    renderAnaliseOutput(_rejeicaoSetorId);
+  }
+}
+
+function abrirModalEdicaoValidacao(setorId) {
+  _edicaoSetorId = setorId;
+  document.getElementById('edicao-justificativa').value = '';
+  document.getElementById('modal-edicao-validacao').classList.add('show');
+  setTimeout(() => document.getElementById('edicao-justificativa').focus(), 80);
+}
+
+async function confirmarEdicaoValidacao() {
+  const just = document.getElementById('edicao-justificativa').value.trim();
+  if (!just) { showToast('Justificativa obrigatória para aprovação com edição.', 'error'); return; }
+  const ok = await validarAnalise(_edicaoSetorId, 'editado', { justificativa_validacao: just });
+  if (ok) {
+    document.getElementById('modal-edicao-validacao').classList.remove('show');
+    showToast('Análise aprovada com edição.');
+    renderAnaliseOutput(_edicaoSetorId);
+  }
+}
+
+async function carregarHistoricoAnalises(setorId) {
+  if (!aplicacaoAtual) return;
+  const bar = document.getElementById('analise-historico-bar');
+  if (!bar) return;
+  const { data, error } = await sb.schema('drps').from('analises_agente')
+    .select('id,gerado_em,status_validacao,versao_prompt')
+    .eq('aplicacao_id', aplicacaoAtual.id)
+    .eq('setor_id', setorId)
+    .eq('ativa', false)
+    .order('gerado_em', { ascending: false });
+  if (error || !data?.length) { bar.innerHTML = ''; return; }
+  analiseHistoricoMap[setorId] = data;
+  const n = data.length;
+  bar.innerHTML = `<span class="historico-toggle" id="historico-toggle-${setorId}" onclick="toggleHistorico('${setorId}')">
+    ${n} análise${n > 1 ? 's' : ''} anterior${n > 1 ? 'es' : ''} disponível${n > 1 ? 'eis' : ''} — ver histórico ▼
+  </span>
+  <div id="historico-lista-${setorId}" style="display:none"></div>`;
+}
+
+function toggleHistorico(setorId) {
+  const lista   = document.getElementById(`historico-lista-${setorId}`);
+  const toggle  = document.getElementById(`historico-toggle-${setorId}`);
+  if (!lista) return;
+  const isOpen = lista.style.display !== 'none';
+  lista.style.display = isOpen ? 'none' : 'block';
+  toggle.innerHTML = toggle.innerHTML.replace(isOpen ? '▲' : '▼', isOpen ? '▼' : '▲')
+    .replace(isOpen ? 'ocultar histórico' : 'ver histórico', isOpen ? 'ver histórico' : 'ocultar histórico');
+  if (!isOpen) renderHistoricoLista(setorId);
+}
+
+function renderHistoricoLista(setorId) {
+  const lista = document.getElementById(`historico-lista-${setorId}`);
+  if (!lista) return;
+  const historico = analiseHistoricoMap[setorId] || [];
+  if (!historico.length) { lista.innerHTML = '<div class="historico-lista"><p style="color:var(--texto-lt);font-size:12.5px">Nenhum histórico disponível.</p></div>'; return; }
+  const statusLabels = { pendente:'Pendente', aprovado:'Aprovado', editado:'Aprovado c/ edição', rejeitado:'Rejeitado' };
+  const itens = historico.map(h => {
+    const dt = h.gerado_em ? new Date(h.gerado_em).toLocaleString('pt-BR') : '—';
+    const st = h.status_validacao || 'pendente';
+    return `<div class="historico-item">
+      <div class="historico-item-info">
+        <div>Gerado em ${escapeHtml(dt)}</div>
+        <div class="historico-item-meta">Prompt ${escapeHtml(h.versao_prompt || '—')} &nbsp;·&nbsp; <span class="val-status-badge status-${st}" style="font-size:10px;padding:2px 7px">${escapeHtml(statusLabels[st] || st)}</span></div>
+      </div>
+      <button class="btn-sm btn-ghost-sm" onclick="reativarAnalise('${h.id}','${setorId}')">↑ Reativar</button>
+    </div>`;
+  }).join('');
+  lista.innerHTML = `<div class="historico-lista">${itens}</div>`;
+}
+
+async function reativarAnalise(analiseId, setorId) {
+  if (!aplicacaoAtual) return;
+  if (!confirm('Reativar esta análise anterior? A análise atual será movida para o histórico.')) return;
+  const { error: e1 } = await sb.schema('drps').from('analises_agente')
+    .update({ ativa: false })
+    .eq('aplicacao_id', aplicacaoAtual.id)
+    .eq('setor_id', setorId)
+    .eq('ativa', true);
+  if (e1) { showToast('Erro ao desativar análise atual: ' + e1.message, 'error'); return; }
+  const { error: e2 } = await sb.schema('drps').from('analises_agente')
+    .update({ ativa: true })
+    .eq('id', analiseId);
+  if (e2) { showToast('Erro ao reativar análise: ' + e2.message, 'error'); return; }
+  showToast('Análise reativada com sucesso.');
+  delete analiseMap[setorId];
+  delete analiseHistoricoMap[setorId];
+  await carregarAnaliseExistente(setorId);
 }
 
 // ============================================================
