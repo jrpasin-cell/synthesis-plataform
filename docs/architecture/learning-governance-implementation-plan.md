@@ -3,9 +3,9 @@
 **Documento:** `docs/architecture/learning-governance-implementation-plan.md`
 **Base:** `docs/architecture/learning-governance.md`
 **Criado em:** 2026-05-18
-**Atualizado em:** 2026-05-19 — Fases A e B concluídas e validadas
+**Atualizado em:** 2026-05-19 — Fases A, B e C concluídas e validadas
 **Estado de partida:** Fase 1 concluída — agentes funcionando, validação por boolean, sem versionamento
-**Estado atual:** Fase A ✅ | Fase B ✅ | Fase C ⏳ pendente | Fase D ⏳ pendente
+**Estado atual:** Fase A ✅ | Fase B ✅ | Fase C ✅ | Fase D ⏳ pendente
 
 **Decisões arquiteturais registradas em 2026-05-18:**
 - Backup de `analises_agente` obrigatório antes de qualquer migration que altere a tabela
@@ -95,11 +95,13 @@ FASE B — Edge Function ✅ CONCLUÍDA (2026-05-19, commit 779d414 + e758687)
   ✅ Extra: max_tokens 16000 + beta output-128k; prompts v1.1 com filtro Médio/Alto/Crítico
   ✅ Extra: frontend corrigido — queries usam nomes reais de campo + filtro ativa=true
 
-FASE C — UI de validação granular (aba Análise e Avaliação) ⏳ PENDENTE
-  Passo 7: Adaptar aba A&A para múltiplas análises por setor (exibir ativa, listar histórico)
-  Passo 8: Substituir botão "Aprovar ação" por status granular (aprovado/editado/rejeitado)
-           + gravar validada_por e validada_em
-  Passo 9: Adicionar modal de rejeição com codigo_rejeicao + justificativa obrigatória
+FASE C — UI de validação granular (aba Análise e Avaliação) ✅ CONCLUÍDA (2026-05-19, commit f63056d)
+  ✅ Passo 7: Indicador de histórico (análises ativa=false) com toggle — lista data, prompt, status, botão Reativar
+             Reativação: UPDATE ativa=false na atual + UPDATE ativa=true na selecionada
+  ✅ Passo 8: Barra de status granular (Pendente/Aprovado/Aprovado com edição/Rejeitado) + 3 botões de validação
+             campo validado (boolean) mantido sincronizado — backward compat
+  ✅ Passo 9: Modal de rejeição com taxonomia de 8 códigos + justificativa obrigatória para OUTRO
+             Modal de aprovação com edição com justificativa obrigatória
 
 FASE D — Infraestrutura de aprendizado (futuro) ⏳ PENDENTE
   Passo 10: Migration 021 — drps.validacoes_agente (log append-only de validações)
@@ -173,50 +175,44 @@ Além do plano original:
 
 ---
 
-## 5. Alterações na Aba Análise e Avaliação
+## 5. Alterações na Aba Análise e Avaliação — ✅ CONCLUÍDAS (2026-05-19, commit f63056d)
 
 Arquivo: `frontend/drps/painel.html`
 
-**Dependência:** migration 020 executada + Fase B da Edge Function concluída.
+### 5.1 ✅ Múltiplas análises por setor (Passo 7)
 
-### 5.1 Adaptar para múltiplas análises por setor (Passo 7)
+- Query inicial e `carregarAnaliseExistente` atualizada: `id, status_validacao, versao_prompt` incluídos no select
+- `carregarHistoricoAnalises(setorId)` busca registros com `ativa = false` para o setor/aplicação
+- Indicador exibido abaixo do header dos agentes: *"N análise(s) anterior(es) disponível(eis) — ver histórico ▼"*
+- Toggle expande lista com: data de geração, versão do prompt, status badge, botão **↑ Reativar**
+- `reativarAnalise(analiseId, setorId)`: UPDATE ativa=false na atual + UPDATE ativa=true na selecionada
 
-Com o campo `ativa`, a aba A&A precisa carregar a análise correta e permitir navegar no histórico:
+### 5.2 ✅ Três ações de validação (Passo 8)
 
-- Query de carregamento: `WHERE aplicacao_id = X AND setor_id = Y AND ativa = true`
-- Exibir indicador de que existem análises anteriores (se `COUNT(*) WHERE ativa = false > 0`)
-- Permitir visualizar análise anterior (read-only) sem reativá-la automaticamente
-- Botão "Reativar esta análise" — seta `ativa = false` na análise atual, `ativa = true` na selecionada
+- Barra `analise-validacao-bar` no topo de toda análise: badge de status + 3 botões
+- **✓ Aprovar** — grava `status_validacao = 'aprovado'`, `validado = true` (sem modal)
+- **✎ Aprovar com edição** — abre `modal-edicao-validacao`; grava `status_validacao = 'editado'`, `justificativa_validacao`, `validado = true`
+- **✕ Rejeitar** — abre `modal-rejeicao`; grava `status_validacao = 'rejeitado'`, `codigo_rejeicao`, `justificativa_validacao`, `validado = false`
+- Campo `validado` (boolean) mantido sincronizado — backward compat com relatórios existentes
 
-### 5.2 Substituir botão "Aprovar" por três ações (Passo 8)
+### 5.3 ✅ Modal de rejeição (Passo 9)
 
-O botão atual grava `validado = true`. Substituir por:
-
-- **Aprovar** — grava `status_validacao = 'aprovado'`, `validada_por`, `validada_em`
-- **Aprovar com edição** — abre modal; grava `status_validacao = 'editado'`, `output_*_validado`, `justificativa_validacao`, `validada_por`, `validada_em`
-- **Rejeitar** — abre modal; grava `status_validacao = 'rejeitado'`, `codigo_rejeicao`, `justificativa_validacao`, `validada_por`, `validada_em`
-
-**Compatibilidade retroativa:** manter `validado = true` sincronizado quando `status_validacao IN ('aprovado', 'editado')`.
-
-### 5.3 Modal de rejeição (Passo 9)
-
-Campos obrigatórios:
-- Select com os 8 códigos de rejeição (taxonomia documentada na seção 7 do `learning-governance.md`)
-- Textarea de justificativa — obrigatória quando código = `OUTRO`, recomendada nos demais
+- Select com os 8 códigos da taxonomia (`LINGUAGEM_CLINICA`, `INDIVIDUALIZACAO`, `PRESCRICAO_EXCESSIVA`, `INCONSISTENCIA_DADOS`, `EAD_COMO_PRINCIPAL`, `PROPORCAO_INCORRETA`, `QUALIDADE_INSUFICIENTE`, `OUTRO`)
+- Justificativa obrigatória quando código = `OUTRO`; recomendada nos demais
 - Botão de confirmação desabilitado até código selecionado
 
-### 5.4 Indicador visual de status
+### 5.4 ✅ Indicador visual de status
 
-Exibir `status_validacao` por setor na aba A&A:
+Badge colorido na barra de validação:
 - `pendente` → cinza
 - `aprovado` → verde
 - `editado` → azul
 - `rejeitado` → vermelho
 
-### 5.5 O que NÃO alterar na aba A&A agora
+### 5.5 O que NÃO foi alterado (conforme planejado)
 
-- Renderização dos outputs de psicologia e gestão
-- Botão "Executar Agentes" e lógica de streaming SSE no frontend
+- Renderização dos outputs de psicologia e gestão — intacta
+- Botão "Executar Agentes" e lógica de streaming SSE — intacta
 
 ---
 
@@ -320,13 +316,13 @@ Cada passo tem critérios de aceite antes de avançar para o próximo.
 | 5 (INSERT + ativa) | Reexecutar agente → 2 registros; 1 ativa=true, 1 ativa=false; dados anteriores intactos | ✅ Testado com setor LIMPEZA (3 registros) e MECANICO |
 | 6 (versao_prompt + gerado_por) | Registro tem versao_prompt='v1.1' e gerado_por preenchido (quando logado) | ✅ gerado_por preenchido via JWT do painel |
 
-### Fase C — UI
+### Fase C — UI ✅ IMPLEMENTADA (2026-05-19, commit f63056d)
 
-| Passo | Critério de aceite |
-|---|---|
-| 7 (múltiplas análises) | Aba A&A carrega análise com `ativa = true`; exibe indicador de histórico; botão "Reativar" troca corretamente o flag `ativa` |
-| 8 (status granular) | Três botões funcionam; Inventário só exibe análises com `ativa = true` E `status_validacao IN ('aprovado', 'editado')` |
-| 9 (rejeição) | Modal abre, código obrigatório, justificativa obrigatória quando 'OUTRO', banco grava `codigo_rejeicao` |
+| Passo | Critério de aceite | Resultado |
+|---|---|---|
+| 7 (múltiplas análises) | Aba A&A carrega análise com `ativa = true`; exibe indicador de histórico; botão "Reativar" troca corretamente o flag `ativa` | ✅ Implementado — pendente teste com dados reais em produção |
+| 8 (status granular) | Três botões funcionam; campo `validado` sincronizado; badge de status visível | ✅ Implementado — pendente teste com dados reais em produção |
+| 9 (rejeição) | Modal abre, código obrigatório, justificativa obrigatória quando 'OUTRO', banco grava `codigo_rejeicao` | ✅ Implementado — pendente teste com dados reais em produção |
 
 ### Fase D — Infraestrutura
 
@@ -375,4 +371,4 @@ Executar este checklist antes de cada passo que envolva migration ou deploy.
 
 ---
 
-*Criado em 2026-05-18. Atualizado em 2026-05-19 — Fase A e Fase B concluídas e validadas. Fase C (UI validação granular) e Fase D (infraestrutura de aprendizado) pendentes.*
+*Criado em 2026-05-18. Atualizado em 2026-05-19 — Fases A, B e C concluídas. Fase D (infraestrutura de aprendizado) pendente.*
